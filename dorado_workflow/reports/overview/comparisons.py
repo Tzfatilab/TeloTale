@@ -228,7 +228,7 @@ def overview_composition_section(data, requested=None):
             'Plotly.newPlot(plot,figure.data,figure.layout,{responsive:true,displaylogo:false});})();</script></section>')
     omitted = data['mismatch_omitted'] if mismatch_mode else data['omitted']
     if omitted and section:
-        coverage = (f"Showing {len(rows)} barcodes and {pooled['total']:,} post-filtered reads with complete motif exports. "
+        coverage = (f"Showing {len(rows)} {'barcode' if len(rows) == 1 else 'barcodes'} and {pooled['total']:,} post-filtered reads with complete motif exports. "
                     if pooled else "No barcodes have complete motif exports. ")
         section = section.replace('</section>', '<p class="note">' + coverage +
             'Excluded because motif data is incomplete or unavailable: ' +

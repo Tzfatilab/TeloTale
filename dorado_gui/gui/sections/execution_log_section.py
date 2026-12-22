@@ -185,7 +185,7 @@ class ExecutionLogSection:
                 self.progress_bar.setValue(percent)
                 self.progress_percent_label.setText(f'{percent}%')
                 detail = '' if active == 'complete' else ' - ' + active.removesuffix('_summary.csv').lower()
-                self.progress_label.setText(f'{completed} of {total} barcodes processed{detail}')
+                self.progress_label.setText(f"{completed} of {total} {'barcode' if total == 1 else 'barcodes'} processed{detail}")
             return
 
         barcode_loading = re.fullmatch(r'Dashboard: barcode loading (\d+)/(\d+) \(([^)]+)\)', line)
@@ -199,7 +199,7 @@ class ExecutionLogSection:
                 self.progress_bar.setValue(percent)
                 self.progress_percent_label.setText(f'{percent}%')
                 active = '' if barcode_loading[3] == 'complete' else f' - {barcode_loading[3]}'
-                self.progress_label.setText(f'{completed} of {total} barcodes loaded{active}')
+                self.progress_label.setText(f"{completed} of {total} {'barcode' if total == 1 else 'barcodes'} loaded{active}")
             return
         if line.startswith('Dashboard: saved data loaded'):
             self.progress_stage_label.setText('Dashboard charts')

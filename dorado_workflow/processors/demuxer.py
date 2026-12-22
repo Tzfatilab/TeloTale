@@ -169,7 +169,7 @@ class DemuxProcessor(ProcessorBase):
                 statistics=stats
             )
 
-            self.context.logger.info(f"Demultiplexing completed: {len(barcode_dirs)} barcodes found")
+            self.context.logger.info(f"Demultiplexing completed: {len(barcode_dirs)} {'barcode' if len(barcode_dirs) == 1 else 'barcodes'} found")
             self.log_complete(result)
             return result
 
@@ -367,7 +367,7 @@ class DemuxProcessor(ProcessorBase):
             self.context.barcode_manager.register_success(barcode_name, 'demux')
 
         registered = len([b for b in barcode_dirs if b not in SKIP_FOLDERS])
-        self.context.logger.info(f"Registered {registered} barcodes")
+        self.context.logger.info(f"Registered {registered} {'barcode' if registered == 1 else 'barcodes'}")
 
     def _collect_statistics(self, barcode_dirs: Dict[str, Path], input_format: str = "bam") -> Dict[str, any]:
         """Collect statistics about the demultiplexing output.

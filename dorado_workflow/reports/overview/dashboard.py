@@ -221,7 +221,7 @@ def generate_report(results, output):
         print("Importing NanoTel results...", flush=True)
         run = import_results(results)
         comparisons = comparison_data(run)
-        print(f"Rendering five sections for {len(run.barcodes)} barcodes...", flush=True)
+        print(f"Rendering five sections for {len(run.barcodes)} {'barcode' if len(run.barcodes) == 1 else 'barcodes'}...", flush=True)
         page = render_screen(run, results_root=results, comparisons=comparisons)
         # Import/render errors still occur before creating the output directory.
         destination.mkdir(parents=True, exist_ok=False)

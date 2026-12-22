@@ -183,7 +183,7 @@ class NanoTelProcessor(ProcessorBase):
                 self.log_complete(result)
                 return result
 
-            self.context.logger.info(f"Processing {len(barcode_tasks)} barcodes")
+            self.context.logger.info(f"Processing {len(barcode_tasks)} {'barcode' if len(barcode_tasks) == 1 else 'barcodes'}")
 
             # Process each barcode
             # Note: parallel processing could be added later if needed
@@ -223,7 +223,7 @@ class NanoTelProcessor(ProcessorBase):
 
             if failed_barcodes:
                 self.context.logger.warning(
-                    f"NanoTel failed for {len(failed_barcodes)} barcodes: "
+                    f"NanoTel failed for {len(failed_barcodes)} {'barcode' if len(failed_barcodes) == 1 else 'barcodes'}: "
                     f"{', '.join(failed_barcodes)}. "
                     + ("Continuing mapping and reports for successful barcodes only."
                        if overall_success else "No barcodes completed successfully.")

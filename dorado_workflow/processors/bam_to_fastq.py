@@ -100,7 +100,7 @@ class BamToFastqProcessor(ProcessorBase):
                 self.log_complete(result)
                 return result
 
-            self.context.logger.info(f"Converting BAMs for {len(barcode_dirs)} barcodes...")
+            self.context.logger.info(f"Converting BAMs for {len(barcode_dirs)} {'barcode' if len(barcode_dirs) == 1 else 'barcodes'}...")
 
             tasks = []
             for barcode_dir in barcode_dirs:
@@ -161,7 +161,7 @@ class BamToFastqProcessor(ProcessorBase):
 
             self.context.logger.info(
                 "BAM to FASTQ conversion complete: "
-                f"{stats['successful_conversions']}/{stats['attempted_barcodes']} barcodes"
+                f"{stats['successful_conversions']}/{stats['attempted_barcodes']} {'barcode' if stats['attempted_barcodes'] == 1 else 'barcodes'}"
             )
             if stats["skipped_barcodes"]:
                 self.context.logger.warning(

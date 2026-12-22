@@ -451,7 +451,7 @@ class RAnalyzer(ProcessorBase):
             return False
 
         self.context.logger.info(
-            f"Found NanoTel summaries for {len(found_barcodes)} barcodes"
+            f"Found NanoTel summaries for {len(found_barcodes)} {'barcode' if len(found_barcodes) == 1 else 'barcodes'}"
         )
         return True
 

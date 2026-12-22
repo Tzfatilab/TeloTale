@@ -2,6 +2,12 @@
 import re
 
 
+def _barcodes(n, count=True):
+    """Return '1 barcode' / '3 barcodes', or just the word when count is False."""
+    word = 'barcode' if n == 1 else 'barcodes'
+    return f'{n} {word}' if count else word
+
+
 class RecalculationLog:
     def __init__(self, reanalysis=True):
         self.reanalysis = reanalysis
@@ -37,15 +43,15 @@ class RecalculationLog:
         # Source messages, identifiers and measurements remain in the run log.
         if re.fullmatch(r'(?:OK\s+)?NanoTel batch analysis completed successfully!?', line, re.I):
             summary = (f'Telomere filtering complete: {self.filtered_reads:,} of '
-                       f'{self.detected_reads:,} reads passed across {self.filtered_barcodes} barcodes.')
+                       f'{self.detected_reads:,} reads passed across {_barcodes(self.filtered_barcodes)}.')
             if self.empty_barcodes:
-                summary += f' {len(self.empty_barcodes)} empty barcodes skipped.'
+                summary += f' {len(self.empty_barcodes)} empty {_barcodes(len(self.empty_barcodes), count=False)} skipped.'
                 return 'WARNING: ' + summary
             return summary
         match = re.fullmatch(r'Processing complete\. Success:\s*(\d+) Skipped \(no reads\):\s*(\d+) Failed:\s*(\d+)', line, re.I)
         if match:
             successful, skipped, failed = map(int, match.groups())
-            summary = (f'Mapping filtering complete: {successful} barcodes; '
+            summary = (f'Mapping filtering complete: {_barcodes(successful)}; '
                        f'{self.mapping_reads:,} reads with selected mappings; '
                        f'{skipped} skipped; {failed} failed.')
             return ('ERROR: ' if failed else '') + summary
@@ -89,7 +95,7 @@ class RecalculationLog:
         match = re.match(r'Found (\d+) NanoTel summary files$', line, re.I)
         if match:
             self.total = int(match[1])
-            return f"{'Refiltering' if self.reanalysis else 'Filtering'} {self.total} barcodes"
+            return f"{'Refiltering' if self.reanalysis else 'Filtering'} {_barcodes(self.total)}"
         match = re.match(r'(?:Processing NanoTel file:\s*|Refiltering )(barcode\d+)(?:_summary\.csv)?', line, re.I)
         if match:
             self.barcode = match[1].lower()
