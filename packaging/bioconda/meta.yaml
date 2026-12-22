@@ -25,82 +25,106 @@ package:
 
 build:
   number: 0
-  noarch: python
 
-requirements:
-  host:
-    - python >=3.10
-    - pip
-    - setuptools >=68
-    - wheel
-  run:
-    - python >=3.10
-    - reportlab >=4,<5
-    - pyside6 >=6.10,<7
-    - minimap2
-    - samtools
-    - ont-modkit
-    - r-base
-    - r-optparse
-    - bioconductor-biocgenerics
-    - bioconductor-s4vectors
-    - bioconductor-iranges
-    - bioconductor-biostrings
-    - r-conflicted
-    - r-dplyr
-    - r-readr
-    - r-tidyr
-    - r-purrr
-    - r-stringr
-    - r-ggplot2
-    - r-future
-    - r-logr
-    - r-testit
-    - r-survival
-    - r-plotly
-    - r-shiny
-    - r-htmlwidgets
-    - r-htmltools
-    - r-rcolorbrewer
-    - r-gridextra
-    - r-fuzzyjoin
-    - r-readxl
-    - r-jsonlite
+# Two packages from one recipe, because Conda has no optional dependencies:
+# - {{ name|lower }}: the app with the Python analysis. No R needed.
+# - {{ name|lower }}-r: adds R, the R packages and Modkit, for runs that still use R
+#   (methylation, TVR patterns, Kaplan-Meier, or the R engine chosen in Settings).
+outputs:
+  - name: {{ name|lower }}
+    script: build.sh
+    build:
+      noarch: python
+    requirements:
+      host:
+        - python >=3.10
+        - pip
+        - setuptools >=68
+        - wheel
+      run:
+        - python >=3.10
+        - numpy >=1.26
+        - openpyxl >=3.1,<4
+        - plotly >=6,<7
+        - reportlab >=4,<5
+        - pyside6 >=6.10,<7
+        - minimap2
+        - samtools
 
-    # Dependency audit result:
-    # - The Python backend uses only the standard library.
-    # - The GUI directly imports PySide6; its lower-level Qt/shiboken packages are transitive.
-    # - Core R-analysis and NanoTel direct dependencies are listed explicitly above.
-    # The dependency set passed the real-data tests in an isolated Linux environment on 2026-08-05
-    # and from the actual locally built Conda package on 2026-08-06.
+        # Dependency audit result:
+        # - Matches the dependencies in pyproject.toml. numpy is used by the Python
+        #   NanoTel and post-analysis; openpyxl, plotly and reportlab by the reports.
+        # - The GUI directly imports PySide6; its lower-level Qt/shiboken packages are transitive.
+        # - R and Modkit are in the -r package below.
 
-    # The source-audited direct dependencies are active above. The base-R parallel package does
-    # not need a separate Conda entry, and tibble is transitive through dplyr/readr.
-    # Intentionally not direct dependencies: r-tidyverse, r-forcats, and r-lubridate.
-    # r-tidyr remains required by the separate core R-analysis scripts.
-    # The representative NanoTel/mapping test below passed against the built package.
-    # See packaging/R_DEPENDENCIES.md for the classification and test plan.
+        # Dorado is intentionally not listed as a Conda dependency in this draft.
+        # PACKAGING TODO [DORADO] - RELEASE BLOCKER
+        # The SUP v5.2.0 model is pinned and both Dorado and its model remain external.
+        # Missing: Record the exact tested Dorado executable version and installation instructions.
+        # See packaging/DORADO_COMPATIBILITY.md for the public workflow and compatibility policy.
+    test:
+      commands:
+        # Repeat these smoke checks against the installed package before release.
+        - telomere-analyzer --help
+        - telomere-analyzer --version
+        - QT_QPA_PLATFORM=offscreen python -c "from PySide6.QtCore import QTimer; from PySide6.QtWidgets import QApplication; from dorado_gui.main import AppWindow; app = QApplication([]); window = AppWindow(); window.show(); QTimer.singleShot(250, app.quit); assert app.exec() == 0"
+        - python -c "from pathlib import Path; from dorado_workflow.managers.config_manager import ConfigManager; c = ConfigManager(); assert Path(c.config_path).is_file(); assert Path(c.get_nanotel_script_path()).is_file()"
+        - python -c "from pathlib import Path; import dorado_workflow; p = Path(dorado_workflow.__file__).parent / 'r_analysis'; assert (p / 'main_analysis_pipeline.R').is_file(); assert len(list((p / 'functions').glob('*.R'))) == 4"
+        - python -c "from importlib.util import find_spec; from pathlib import Path; p = Path(next(iter(find_spec('dorado_gui').submodule_search_locations))) / 'icons'; assert len(list(p.glob('*.png'))) == 9"
+        # The Python analysis must start without R installed.
+        - python -m dorado_workflow.nanotel_port --help
+        - python -c "import dorado_workflow.r_analysis_port.pipeline, dorado_workflow.nanotel_port.plots; from dorado_workflow.processors.r_analyzer import RAnalyzer; assert RAnalyzer.choose_engine({}) == ('python', '')"
 
-    # Modkit is installed from its existing Bioconda package because the GUI's pending
-    # methylation workflow can invoke the `modkit` command. The current integration
-    # fixture has no MM/ML tags, so a real pileup result still needs separate coverage.
+  - name: {{ name|lower }}-r
+    build:
+      noarch: generic
+    requirements:
+      run:
+        - {{ pin_subpackage(name|lower, exact=True) }}
+        # Modkit is used only by methylation analysis, which runs in R.
+        # The current integration fixture has no MM/ML tags, so a real pileup result
+        # still needs separate coverage.
+        - ont-modkit
+        - r-base
+        - r-optparse
+        - bioconductor-biocgenerics
+        - bioconductor-s4vectors
+        - bioconductor-iranges
+        - bioconductor-biostrings
+        - r-conflicted
+        - r-dplyr
+        - r-readr
+        - r-tidyr
+        - r-purrr
+        - r-stringr
+        - r-ggplot2
+        - r-future
+        - r-logr
+        - r-testit
+        - r-survival
+        - r-plotly
+        - r-shiny
+        - r-htmlwidgets
+        - r-htmltools
+        - r-rcolorbrewer
+        - r-gridextra
+        - r-fuzzyjoin
+        - r-readxl
+        - r-jsonlite
 
-    # Dorado is intentionally not listed as a Conda dependency in this draft.
-    # PACKAGING TODO [DORADO] - RELEASE BLOCKER
-    # The SUP v5.2.0 model is pinned and both Dorado and its model remain external.
-    # Missing: Record the exact tested Dorado executable version and installation instructions.
-    # See packaging/DORADO_COMPATIBILITY.md for the public workflow and compatibility policy.
-
-test:
-  commands:
-    # Repeat these smoke checks against the installed package before release.
-    - telomere-analyzer --help
-    - telomere-analyzer --version
-    - QT_QPA_PLATFORM=offscreen python -c "from PySide6.QtCore import QTimer; from PySide6.QtWidgets import QApplication; from dorado_gui.main import AppWindow; app = QApplication([]); window = AppWindow(); window.show(); QTimer.singleShot(250, app.quit); assert app.exec() == 0"
-    - python -c "from pathlib import Path; from dorado_workflow.managers.config_manager import ConfigManager; c = ConfigManager(); assert Path(c.config_path).is_file(); assert Path(c.get_nanotel_script_path()).is_file()"
-    - python -c "from pathlib import Path; import dorado_workflow; p = Path(dorado_workflow.__file__).parent / 'r_analysis'; assert (p / 'main_analysis_pipeline.R').is_file(); assert len(list((p / 'functions').glob('*.R'))) == 4"
-    - python -c "from importlib.util import find_spec; from pathlib import Path; p = Path(next(iter(find_spec('dorado_gui').submodule_search_locations))) / 'icons'; assert len(list(p.glob('*.png'))) == 9"
-    - R -e "pkgs <- c('optparse', 'BiocGenerics', 'S4Vectors', 'IRanges', 'Biostrings', 'conflicted', 'dplyr', 'readr', 'purrr', 'stringr', 'ggplot2', 'future', 'logr', 'testit', 'survival'); stopifnot(all(vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)))"
+        # Core R-analysis and NanoTel direct dependencies are listed explicitly above.
+        # The dependency set passed the real-data tests in an isolated Linux environment on 2026-08-05
+        # and from the actual locally built Conda package on 2026-08-06 (before the package split).
+        # The base-R parallel package does not need a separate Conda entry, and tibble is
+        # transitive through dplyr/readr.
+        # Intentionally not direct dependencies: r-tidyverse, r-forcats, and r-lubridate.
+        # r-tidyr remains required by the separate core R-analysis scripts.
+        # See packaging/R_DEPENDENCIES.md for the classification and test plan.
+    test:
+      commands:
+        - telomere-analyzer --version
+        - modkit --version
+        - R -e "pkgs <- c('optparse', 'BiocGenerics', 'S4Vectors', 'IRanges', 'Biostrings', 'conflicted', 'dplyr', 'readr', 'purrr', 'stringr', 'ggplot2', 'future', 'logr', 'testit', 'survival'); stopifnot(all(vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)))"
 
 about:
   summary: "Draft packaging skeleton for the telomere analysis workflow"

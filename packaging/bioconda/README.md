@@ -8,8 +8,15 @@ incomplete and cannot be submitted while `PACKAGING TODO` release blockers remai
 - `meta.yaml` describes the package source, dependencies, tests, license, and maintainers.
 - `build.sh` installs the upstream Python package into the Conda build environment.
 
+The recipe builds two packages, because Conda has no optional dependencies:
+
+- `<package>`: the app with the Python analysis, plus `minimap2` and `samtools`. No R is installed.
+- `<package>-r`: the same app plus R, the R packages and `ont-modkit`. Needed only for runs that
+  still use R: methylation analysis, TVR patterns, Kaplan-Meier results, or the R engine chosen in
+  Settings (untick "Python analysis (no R needed)").
+
 The recipe does not compile minimap2, samtools, or Modkit. Bioconda installs their existing Conda
-packages (`minimap2`, `samtools`, and `ont-modkit`) as runtime dependencies. Dorado and its
+packages as runtime dependencies. Dorado and its
 SUP v5.2.0 neural-network model remain external in this draft. Their tested compatibility and the
 three supported GUI workflows are tracked in `../DORADO_COMPATIBILITY.md`.
 
