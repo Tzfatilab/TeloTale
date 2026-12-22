@@ -1,10 +1,14 @@
 import json, math, sys
 from pathlib import Path
-SKIP = {"visdat", "cur_data", "attrs"}
+def load(path):
+    """Read a plotly JSON file with its random data id (cur_data) replaced by "ID",
+    so the whole figure, build record (attrs) included, can be compared."""
+    text = open(path).read()
+    data = json.loads(text)
+    return json.loads(text.replace(data["cur_data"], "ID")) if "cur_data" in data else data
 def walk(a, b, where, out):
     if isinstance(a, dict) and isinstance(b, dict):
         for k in a.keys() | b.keys():
-            if where == "$" and k in SKIP: continue
             if k not in a or k not in b: out.append(f"{where}.{k}: only in {'R' if k in a else 'Py'}"); continue
             walk(a[k], b[k], f"{where}.{k}", out)
     elif isinstance(a, list) and isinstance(b, list):
@@ -17,7 +21,7 @@ bad = 0
 for rf in sorted(Path(sys.argv[1]).rglob("*.plotly.json")):
     pf = Path(sys.argv[2]) / rf.relative_to(sys.argv[1])
     if not pf.exists(): print("MISSING", pf); bad += 1; continue
-    out = []; walk(json.load(open(rf)), json.load(open(pf)), "$", out)
+    out = []; walk(load(rf), load(pf), "$", out)
     print(("SAME    " if not out else "DIFFERS ") + str(rf.relative_to(sys.argv[1])))
     for line in out[:6]: print("    " + line)
     bad += bool(out)

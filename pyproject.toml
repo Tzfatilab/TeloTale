@@ -90,8 +90,6 @@ dorado_workflow = [
     "reports/assets/overview_layout.js",
     "data/NanoTel.R",
     "data/nanotel_histogram.R",
-    "data/render_nanotel_histograms.R",
-    "data/render_nanotel_plots.R",
     "r_analysis/main_analysis_pipeline.R",
     "r_analysis/batch_mapping_analysis.R",
     "r_analysis/batch_methylation_prep.R",

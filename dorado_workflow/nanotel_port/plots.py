@@ -382,10 +382,12 @@ class Figure:
         for i, args in enumerate(self.attrs or [{}]):
             entry = {"alpha_stroke": 1, "sizes": [10, 100], "spans": [1, 20]}
             if args:
-                entry.update({k: (_unbox(v) if isinstance(v, list) and k not in ("x", "y", "width") else v)
+                # R unboxes length-1 values here, x and y included (the data traces keep them boxed).
+                entry.update({k: (_unbox(v) if isinstance(v, list) and k != "width" else v)
                               for k, v in args.items()})
                 entry["inherit"] = True
-            attrs[key if i == 0 else secrets.token_hex(6)] = entry
+            # R plotly keeps one data id for every trace; the names come out as id, id.1, id.2.
+            attrs[key if i == 0 else f"{key}.{i}"] = entry
         return {"visdat": {key: ["function () ", "plotlyVisDat"]}, "cur_data": key, "attrs": attrs,
                 "layout": layout, "source": "A", "config": config or dict(DEFAULT_CONFIG),
                 "data": data, "highlight": HIGHLIGHT, "shinyEvents": SHINY_EVENTS,
@@ -561,7 +563,7 @@ def save_plot(figure: Figure, prefix: Path) -> None:
 
 
 def render(rows: list[dict], save: Path, barcode: str, max_edge: float, mismatch: int) -> None:
-    """What render_nanotel_plots.R does, for rows already in df_for_plot order."""
+    """NanoTel.R's per-read plot and histogram, for rows already in df_for_plot order."""
     length_column = "Telomere_length" + ("" if mismatch == 0 else "_mismatch")
     final = []
     for r in rows:
@@ -575,7 +577,7 @@ def render(rows: list[dict], save: Path, barcode: str, max_edge: float, mismatch
 
 
 def render_requests(requests: list[dict]) -> dict:
-    """render_nanotel_histograms.R: request id -> figure (default config)."""
+    """Report histograms (formerly data/render_nanotel_histograms.R): request id -> figure (default config)."""
     figures = {}
     for request in requests:
         lengths = [None if v is None else float(v) for v in request.get("lengths_bp") or []]
