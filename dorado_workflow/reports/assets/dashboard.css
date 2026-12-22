@@ -575,3 +575,11 @@ main h2,:is(#run-overview,.barcode-page,#read-detail) h2{font-size:var(--report-
   :is(#run-overview,.barcode-page) .barcode-stat-cards>.stat{flex:1 1 0;min-width:0}
   :is(#run-overview,.barcode-page) .barcode-stat-cards>:is(.stat-median-compact,.stat-short-compact){flex-grow:1.65}
 }
+/* A single row is too narrow for 7 or 8 cards until the window is wide enough
+   for their longest heading words ("Chromosomes"), so use two rows of four. */
+@media(min-width:1251px) and (max-width:1579px){
+  :is(#run-overview,.barcode-page) .barcode-stat-cards:has(>.stat:nth-child(7)){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:1580px) and (max-width:1769px){
+  :is(#run-overview,.barcode-page) .barcode-stat-cards:has(>.stat:nth-child(8)){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+}

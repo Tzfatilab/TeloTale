@@ -142,7 +142,7 @@ def short_table_summary_html(barcode, settings):
             + '</div><div class="short-summary-note">' + escape(note) + '</div></div>')
 
 
-def add_cutoff_line(layout, cutoff_bp, *, axis='y', unit='kb'):
+def add_cutoff_line(layout, cutoff_bp, *, axis='y', unit='kb', label_outside=False):
     """Add an explicitly labelled reference line without changing any data.
 
     Args:
@@ -150,6 +150,9 @@ def add_cutoff_line(layout, cutoff_bp, *, axis='y', unit='kb'):
         cutoff_bp: Short-telomere cutoff in base pairs; lengths below it are short.
         axis: Plot axis receiving the cutoff reference line. Default: 'y'.
         unit: Measurement or display unit. Default: 'kb'.
+        label_outside: For a horizontal line, put a short label in the right
+            margin beside the line instead of on it, so it never covers data.
+            The plot needs a right margin of about 60 px. Default: False.
 
     Returns:
         None.
@@ -161,7 +164,11 @@ def add_cutoff_line(layout, cutoff_bp, *, axis='y', unit='kb'):
                  line=dict(color='#b45309', width=1.5, dash='dash'))
     annotation = dict(name='short-telomere-cutoff-label', showarrow=False,
                       text=f'Short telomeres: < {cutoff_bp / 1000:g} kb', font=dict(size=12, color='#92400e'))
-    if axis == 'y':
+    if axis == 'y' and label_outside:
+        shape.update(xref='paper', x0=0, x1=1, yref='y', y0=value, y1=value)
+        annotation.update(xref='paper', x=1, xanchor='left', xshift=6, yref='y', y=value, yanchor='middle',
+                          align='left', text=f'Short<br>< {cutoff_bp / 1000:g} kb')
+    elif axis == 'y':
         shape.update(xref='paper', x0=0, x1=1, yref='y', y0=value, y1=value)
         annotation.update(xref='paper', x=1, xanchor='right', yref='y', y=value, yanchor='bottom')
     else:

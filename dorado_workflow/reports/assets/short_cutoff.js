@@ -74,7 +74,7 @@
       }
       for(const annotation of layout.annotations||[]){
         if(annotation.name==='short-telomere-cutoff-label'&&positive(cutoff)){
-          annotation.text='Short telomeres: < '+kb+' kb';
+          annotation.text=String(annotation.text).startsWith('Short<br>')?'Short<br>< '+kb+' kb':'Short telomeres: < '+kb+' kb';
           if(annotation.xref==='x')annotation.x=cutoff;else annotation.y=kb;
         }
         if(annotation.name==='group-statistics'){

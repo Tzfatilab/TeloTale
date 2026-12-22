@@ -126,7 +126,11 @@ def length_plot_sections(run):
                     _style_length_plot(figure['layout'])
                     from ..shared.short_telomeres import short_cutoff_bp, add_cutoff_line
                     add_cutoff_line(figure['layout'], short_cutoff_bp(run.settings, barcode),
-                                    axis='x' if kind == 'histogram' else 'y', unit='bp' if kind == 'histogram' else 'kb')
+                                    axis='x' if kind == 'histogram' else 'y', unit='bp' if kind == 'histogram' else 'kb',
+                                    label_outside=kind != 'histogram')
+                    if kind != 'histogram':
+                        # Room for the cutoff label beside the plot, clear of the lines.
+                        figure['layout']['margin']['r'] = 64
                     if kind == 'histogram':
                         # Completeness belongs to its own opt-in panels, never
                         # infer it from the chosen length-chart population.
