@@ -25,6 +25,7 @@ requires-python = ">=3.10"
 # - PySide6 installs its Essentials, Addons, and shiboken6 dependencies itself, so those
 #   transitive packages are intentionally not repeated here.
 dependencies = [
+    "numpy>=1.26",
     "openpyxl>=3.1,<4",
     "reportlab>=4,<5",
     "plotly>=6,<7",
@@ -88,6 +89,9 @@ dorado_workflow = [
     "reports/assets/barcode_scale.js",
     "reports/assets/overview_layout.js",
     "data/NanoTel.R",
+    "data/nanotel_histogram.R",
+    "data/render_nanotel_histograms.R",
+    "data/render_nanotel_plots.R",
     "r_analysis/main_analysis_pipeline.R",
     "r_analysis/batch_mapping_analysis.R",
     "r_analysis/batch_methylation_prep.R",

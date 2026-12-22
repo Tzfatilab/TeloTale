@@ -332,6 +332,15 @@ class SettingsPage(QWidget):
         km_row.addWidget(self.km_help)
         km_row.addStretch()
         analysis_layout.addLayout(km_row)
+        self.fast_nanotel = QCheckBox("Fast NanoTel (Python)")
+        self.fast_nanotel.setToolTip(
+            "Run telomere detection with the Python version of NanoTel.R: same results, "
+            "about 100x faster. Runs that use TVR patterns or Kaplan-Meier still use "
+            "NanoTel.R automatically. Turn off to always use NanoTel.R. "
+            "The run log records which one was used."
+        )
+        self.fast_nanotel.toggled.connect(self.mark_dirty)
+        analysis_layout.addWidget(self.fast_nanotel)
         # Absorb spare column height inside this card so both columns end together.
         analysis_layout.addStretch()
         left_layout.addWidget(analysis_card, 1)
@@ -511,6 +520,7 @@ class SettingsPage(QWidget):
         # Write only changed values into this organism's override dictionary.
         # Legacy profiles keep their profile-wide fallback without becoming dirty.
         effective = organism_nanotel_settings(self.draft, self.current_org)
+        c["nanotel"]["engine"] = "python" if self.fast_nanotel.isChecked() else "r"
         if self.include_km.isChecked() != effective.get("include_km", False):
             c["organism_specific"][self.current_org].setdefault("nanotel", {})["include_km"] = self.include_km.isChecked()
         for key, control in self.analysis_fields.items():
@@ -607,6 +617,7 @@ class SettingsPage(QWidget):
         self.kit.setCurrentText(kit)
         self.kit_scope.setText(f"{self.organism.currentText()} sequencing kit in this profile.")
         self.include_km.setChecked(defaults.get("include_km", False))
+        self.fast_nanotel.setChecked(self.draft["nanotel"].get("engine", "python") != "r")
         for key, control in self.analysis_fields.items():
             value = defaults[key]
             control.setValue(-1 if value is None else value * 100 if key == "min_density" else value)

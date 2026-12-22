@@ -67,6 +67,8 @@ def validate_nanotel_settings(settings):
     """
     if "include_km" in settings and type(settings["include_km"]) is not bool:
         raise ValueError("include_km must be true or false.")
+    if "engine" in settings and settings["engine"] not in ("python", "r"):
+        raise ValueError('NanoTel engine must be "python" or "r".')
     if "tvr_patterns" in settings:
         validate_tvr_patterns(settings['tvr_patterns'])
     ranges = {

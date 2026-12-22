@@ -2,7 +2,8 @@
 NanoTel Processor Module
 ========================
 
-Handles telomere analysis using the NanoTel R script.
+Handles telomere analysis using the NanoTel R script, or its Python port
+(dorado_workflow.nanotel_port) when that supports the run's settings.
 Processes FASTQ files to identify and analyze telomeric sequences.
 """
 
@@ -12,6 +13,7 @@ import gzip
 import json
 import math
 import re
+import sys
 import tempfile
 from .base import ProcessorBase, ProcessorResult, WorkflowContext
 from ..utils.cancellation import WorkflowCancelled
@@ -571,6 +573,13 @@ class NanoTelProcessor(ProcessorBase):
         nanotel_params = config.get_nanotel_params()
 
         nanotel_script = config.get_nanotel_script_path()
+        engine, reason = self.choose_engine(nanotel_params)
+        if task.get('engine_logged') is not True:
+            task['engine_logged'] = True
+            self.context.logger.info(
+                "NanoTel engine: Python port" if engine == 'python'
+                else f"NanoTel engine: R (NanoTel.R){' - ' + reason if reason else ''}"
+            )
         telomere_pattern = nanotel_params.get('telomere_pattern', 'CCCTAA')
         min_density = nanotel_params.get('min_density', 0.5)
         tvr_patterns = nanotel_params.get('tvr_patterns', [])
@@ -592,9 +601,12 @@ class NanoTelProcessor(ProcessorBase):
 
         # Build command parts as individual arguments so paths with spaces
         # (for example "Telomere Analyzer") are quoted correctly.
+        launcher = (
+            [sys.executable, "-m", "dorado_workflow.nanotel_port"] if engine == 'python'
+            else ["Rscript", "--vanilla", nanotel_script]
+        )
         command_arguments = [
-            "Rscript", "--vanilla",
-            nanotel_script,
+            *launcher,
             "-i", str(task['input_dir']),
             "--save_path", str(task['output_dir']),
             "--log_path", str(
@@ -625,7 +637,10 @@ class NanoTelProcessor(ProcessorBase):
             command_arguments.append("--include_km")
 
         if summary_only:
-            command_arguments.append(self._summary_only_flag(nanotel_script))
+            command_arguments.append(
+                "--summary_only" if engine == 'python'
+                else self._summary_only_flag(nanotel_script)
+            )
 
         if tvr_patterns:
             if isinstance(tvr_patterns, str):
@@ -635,6 +650,32 @@ class NanoTelProcessor(ProcessorBase):
             command_arguments.extend(["--tvr_patterns", str(tvr_patterns_arg)])
 
         return format_command(command_arguments)
+
+    @staticmethod
+    def choose_engine(nanotel_params: Dict) -> tuple:
+        """Pick the NanoTel implementation for these settings.
+
+        The Python port (dorado_workflow.nanotel_port) gives the same results
+        as NanoTel.R for the options it supports; anything else runs in R.
+
+        Args:
+            nanotel_params: Dict; effective NanoTel settings for this run.
+
+        Returns:
+            ('python', '') or ('r', reason shown in the log; '' when chosen).
+        """
+        if str(nanotel_params.get('engine', 'python')).lower() == 'r':
+            return 'r', 'selected in settings'
+        unsupported = []
+        if nanotel_params.get('tvr_patterns'):
+            unsupported.append('TVR patterns')
+        if km_requested(nanotel_params):
+            unsupported.append('Kaplan-Meier')
+        if len(str(nanotel_params.get('telomere_pattern', 'CCCTAA')).split()) != 1:
+            unsupported.append('more than one telomere pattern')
+        if unsupported:
+            return 'r', 'the Python port does not support ' + ', '.join(unsupported) + ' yet'
+        return 'python', ''
 
     @staticmethod
     def _summary_only_flag(nanotel_script: str) -> str:
