@@ -88,8 +88,11 @@ class NanoTelProcessor(ProcessorBase):
 
         # Rscript is needed only when NanoTel.R runs (R engine or an option
         # the Python port does not support).
-        engine, _ = self.choose_engine(self.context.config_manager.get_nanotel_params())
+        engine, reason = self.choose_engine(self.context.config_manager.get_nanotel_params())
         if engine == 'r' and not self.context.validate_tools(['Rscript']):
+            self.context.logger.error(
+                f"NanoTel needs R for this run ({reason}). Install R, or turn on "
+                "'Python analysis (no R needed)' in Settings if the run allows it.")
             return False
 
         # Validate NanoTel script exists

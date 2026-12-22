@@ -65,13 +65,19 @@ class RAnalyzer(ProcessorBase):
         self.methylation_output_dir = self.context.path_manager.get_r_methylation_output_dir_path()
 
     @staticmethod
-    def choose_engine(nanotel_params: Dict) -> str:
-        """'python' (dorado_workflow.r_analysis_port) unless R is selected in settings.
+    def choose_engine(nanotel_params: Dict, run_methylation: bool = False) -> tuple:
+        """Pick the post-analysis implementation: ('python' or 'r', reason).
 
-        The port gives the same filtering and mapping results as the R scripts;
-        the engine setting is shared with NanoTel ("engine": "python" or "r").
+        The Python port (dorado_workflow.r_analysis_port) gives the same
+        filtering and mapping results as the R scripts. Its modkit pileup
+        step could not be checked against R, so methylation runs use R.
+        The engine setting is shared with NanoTel ("engine": "python" or "r").
         """
-        return 'r' if str(nanotel_params.get('engine', 'python')).lower() == 'r' else 'python'
+        if str(nanotel_params.get('engine', 'python')).lower() == 'r':
+            return 'r', 'selected in settings'
+        if run_methylation:
+            return 'r', 'methylation analysis runs in R'
+        return 'python', ''
 
     def validate_inputs(self, run_filtration: bool = True,
                        run_mapping: bool = True,
@@ -89,12 +95,13 @@ class RAnalyzer(ProcessorBase):
         """
         self.context.logger.info("Validating post-analysis prerequisites...")
 
-        # Rscript is needed only for the R engine and for methylation, which
-        # still runs batch_methylation_prep.R.
-        engine = self.choose_engine(self.context.config_manager.get_nanotel_params())
-        if (engine == 'r' or run_methylation) and not self.context.validate_tools(['Rscript']):
-            needed = "the R post-analysis engine" if engine == 'r' else "methylation analysis"
-            self.context.logger.error(f"Rscript not found. R must be installed for {needed}.")
+        # Rscript is needed only when the R scripts run (R engine selected,
+        # or methylation analysis).
+        engine, reason = self.choose_engine(self.context.config_manager.get_nanotel_params(),
+                                            run_methylation)
+        if engine == 'r' and not self.context.validate_tools(['Rscript']):
+            self.context.logger.error(
+                f"Rscript not found. The post-analysis needs R for this run ({reason}).")
             return False
 
         # Validate NanoTel filtration prerequisites (needs summary.csv files)
@@ -257,15 +264,13 @@ class RAnalyzer(ProcessorBase):
             r_analysis_dir = r_script_path.parent
             trial_name = path_mgr.trial_name
 
-            engine = self.choose_engine(config_mgr.get_nanotel_params())
+            engine, reason = self.choose_engine(
+                config_mgr.get_nanotel_params(), bool(pipeline_config["run_methylation_analysis"]))
             if engine == 'python':
-                self.context.logger.info(
-                    "Post-analysis engine: Python port"
-                    + (" (methylation step in R)" if pipeline_config["run_methylation_analysis"] else "")
-                )
+                self.context.logger.info("Post-analysis engine: Python port")
                 launcher = [sys.executable, "-u", "-m", "dorado_workflow.r_analysis_port"]
             else:
-                self.context.logger.info("Post-analysis engine: R (selected in settings)")
+                self.context.logger.info(f"Post-analysis engine: R - {reason}")
                 launcher = ["Rscript", str(r_script_path)]
             command = format_command(launcher + [str(config_path), str(trial_name)])
 

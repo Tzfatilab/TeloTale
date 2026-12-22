@@ -295,7 +295,7 @@ def main() -> int:
     parser.add_argument("reference", type=Path)
     parser.add_argument("candidate", type=Path)
     parser.add_argument("--tolerance", type=float, default=1e-9)
-    parser.add_argument("--ignore", nargs="*", default=[])
+    parser.add_argument("--ignore", nargs="*", action="extend", default=[])
     parser.add_argument("--max-examples", type=int, default=10)
     parser.add_argument("--report", type=Path)
     parser.add_argument("--verbose", action="store_true", help="list every identical file")

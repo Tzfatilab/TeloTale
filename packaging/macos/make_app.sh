@@ -2,7 +2,7 @@
 # Build a double-clickable "Telomere Analyzer.app" for macOS.
 #
 # Run from Terminal after installing the GUI (INSTALL.md, step 2), in a shell
-# where `dorado`, `samtools`, `minimap2` and `Rscript` already work:
+# where `dorado`, `samtools` and `minimap2` (and `Rscript`, if you use R) already work:
 #
 #   bash packaging/macos/make_app.sh
 #
@@ -22,9 +22,10 @@ if [ ! -x "$GUI" ]; then
   exit 1
 fi
 
-for tool in Rscript dorado samtools minimap2; do
+for tool in dorado samtools minimap2; do
   command -v "$tool" >/dev/null || echo "Note: $tool is not in PATH; the GUI will not find it either."
 done
+command -v Rscript >/dev/null || echo "Note: Rscript is not in PATH (only needed for methylation, TVR or Kaplan-Meier runs, or the R engine)."
 
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$SCRIPT_DIR/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
