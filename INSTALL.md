@@ -4,8 +4,14 @@ Installing has four parts:
 
 1. Get Python 3.10 or newer.
 2. Download this repository and install the GUI.
-3. Install the external analysis tools (R, Dorado, samtools, minimap2, modkit).
+3. Install the external analysis tools (Dorado, samtools, minimap2; modkit and R
+   only for some analyses).
 4. Point the GUI at your Dorado models and reference genomes.
+
+**Which computer?** macOS (Apple Silicon or Intel) and Linux are supported
+directly. On Windows, install inside **WSL2** (a Linux system built into
+Windows 10 and 11), because samtools and minimap2 have no official Windows
+versions; see [Windows](#windows) below.
 
 The first download is large: the repository is about 250 MB, and the GUI
 library (PySide6) is several hundred MB more. On a slow connection each step can
@@ -57,6 +63,9 @@ python3 -m venv .venv
 
 ### Linux
 
+Most distributions include Python 3.10 or newer (`python3 --version`). On
+Ubuntu or Debian, first run `sudo apt install -y python3-venv python3-pip git`.
+
 ```bash
 python3 -m venv .venv
 ./.venv/bin/python -m pip install --upgrade pip
@@ -65,6 +74,39 @@ python3 -m venv .venv
 ```
 
 ### Windows
+
+**Recommended: WSL2.** The analysis tools run on Linux, and WSL2 gives Windows
+a full Ubuntu system whose windows (including this GUI) open on the normal
+Windows desktop.
+
+1. Open PowerShell **as administrator** and run `wsl --install -d Ubuntu`.
+   Restart when asked, then open **Ubuntu** from the Start menu and choose a
+   user name and password.
+2. In the Ubuntu window, install Git, Python, the tools and the libraries the
+   GUI needs:
+
+   ```bash
+   sudo apt update
+   sudo apt install -y git python3-venv python3-pip samtools minimap2 \
+       libxcb-cursor0 libegl1 libgl1 libxkbcommon-x11-0 libfontconfig1 libdbus-1-3
+   ```
+
+3. Follow the [Linux](#linux) steps above, inside the Ubuntu window, starting
+   with `git clone`.
+
+Notes for WSL2:
+
+- Keep sequencing data and output folders inside Ubuntu (for example
+  `~/NanoporeRuns`); folders on the Windows drive (`/mnt/c/...`) work but are
+  much slower. In File Explorer, Ubuntu's files are under **Linux**.
+- Use the Linux build of Dorado inside Ubuntu. GPU basecalling there needs an
+  NVIDIA card with a current Windows driver that supports CUDA on WSL; without
+  one, basecall elsewhere and start the GUI from FASTQ or BAM input.
+- The Linux app icon script below also works in WSL2.
+
+**Native Windows (advanced).** The GUI itself installs on Windows, but you must
+supply Windows builds of samtools and minimap2 yourself (Bioconda does not make
+them), and these setups are not tested:
 
 ```powershell
 py -m venv .venv
@@ -159,6 +201,10 @@ which Rscript dorado samtools minimap2 modkit
 
 Each missing tool prints nothing, or prints a "not found" message.
 
+Since the Python analysis became the default, R is not needed for a standard
+run (telomere detection, figures, filtering, mapping and reports). Install it
+only for the cases in the table; otherwise skip the next section.
+
 ### R packages
 
 Skip this if you will not use R (see the table above).
@@ -191,8 +237,9 @@ The last line should print `Still missing:` with nothing after it.
   `bin` folder to `PATH`, for example on macOS
   `export PATH="/Applications/dorado-1.4.0-osx-arm64/bin:$PATH"` in `~/.zshrc`.
   Download the basecalling model separately.
-- **samtools and minimap2:** `brew install samtools minimap2` on macOS, or
-  `conda install -c bioconda samtools minimap2`.
+- **samtools and minimap2:** `brew install samtools minimap2` on macOS,
+  `sudo apt install samtools minimap2` on Ubuntu/Debian (and WSL2), or
+  `conda install -c bioconda samtools minimap2` on macOS or Linux.
 - **modkit:** `conda install -c bioconda ont-modkit`, or a release from
   https://github.com/nanoporetech/modkit.
 
