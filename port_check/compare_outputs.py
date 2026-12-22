@@ -5,9 +5,18 @@ same content. Tables are compared cell by cell, rows matched on the read ID
 column when there is one; numbers are compared with a small tolerance so that
 pure formatting differences (1 vs 1.0, 0.1 vs 0.10000000001) are ignored.
 
+BAM files are compared by their records and header (samtools view -h), leaving
+out @PG lines, which record the command line and so the output paths. Other
+binary files are compared byte for byte.
+
 Usage:
     python port_check/compare_outputs.py REFERENCE_DIR CANDIDATE_DIR [--tolerance 1e-9]
         [--ignore GLOB ...] [--max-examples 10] [--report FILE]
+        [--same-root REF_PATH CAND_PATH] [--ignore-line REGEX ...]
+
+--same-root treats CAND_PATH inside the candidate's files as REF_PATH, for runs
+made in different folders; --ignore-line skips text lines matching REGEX (for
+timestamps), in text files only.
 
 Exit status is 0 when everything matches and 1 otherwise.
 """
@@ -20,6 +29,8 @@ import gzip
 import io
 import json
 import math
+import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -30,14 +41,25 @@ ID_COLUMNS = ["sequence_ID", "read_id", "Serial"]
 csv.field_size_limit(sys.maxsize)
 
 
+SETTINGS = {"roots": None, "ignore_lines": []}
+
+
 def read_text(path: Path) -> str:
     opener = gzip.open if path.suffix == ".gz" else open
     with opener(path, "rt", encoding="utf-8", newline="") as handle:
-        return handle.read()
+        text = handle.read()
+    roots = SETTINGS["roots"]
+    if roots and roots[1] in str(path):
+        text = text.replace(roots[1], roots[0])
+    return text
 
 
 def kind_of(path: Path) -> str:
     name = path.name[:-3] if path.name.endswith(".gz") else path.name
+    if name.endswith(".bam"):
+        return "bam"
+    if name.endswith((".bai", ".zip", ".xlsx", ".png", ".pdf")):
+        return "binary"
     for suffix, kind in ((".csv", "table"), (".tsv", "table"), (".json", "json"),
                          (".fasta", "fasta"), (".fa", "fasta"), (".fastq", "fasta")):
         if name.endswith(suffix):
@@ -186,6 +208,10 @@ def compare_fasta(ref: Path, cand: Path, tolerance: float, max_examples: int) ->
 
 def compare_text(ref: Path, cand: Path, tolerance: float, max_examples: int) -> list[str]:
     a, b = read_text(ref).splitlines(), read_text(cand).splitlines()
+    patterns = [re.compile(p) for p in SETTINGS["ignore_lines"]]
+    if patterns:
+        a = [x for x in a if not any(p.search(x) for p in patterns)]
+        b = [y for y in b if not any(p.search(y) for p in patterns)]
     problems = []
     if len(a) != len(b):
         problems.append(f"line count differs: R={len(a)} Py={len(b)}")
@@ -197,7 +223,27 @@ def compare_text(ref: Path, cand: Path, tolerance: float, max_examples: int) -> 
     return problems
 
 
-COMPARERS = {"table": compare_tables, "json": compare_json, "fasta": compare_fasta, "text": compare_text}
+def compare_bam(ref: Path, cand: Path, tolerance: float, max_examples: int) -> list[str]:
+    def records(path):
+        done = subprocess.run(["samtools", "view", "-h", str(path)], capture_output=True,
+                              text=True, check=True)
+        return [line for line in done.stdout.splitlines() if not line.startswith("@PG")]
+    a, b = records(ref), records(cand)
+    if a == b:
+        return []
+    problems = [f"BAM differs: R={len(a)} lines, Py={len(b)} lines"]
+    for i, (x, y) in enumerate(zip(a, b)):
+        if x != y:
+            problems.append(f"line {i + 1}: R={x[:80]!r} Py={y[:80]!r}")
+            break
+    return problems
+
+
+def compare_binary(ref: Path, cand: Path, tolerance: float, max_examples: int) -> list[str]:
+    return [] if ref.read_bytes() == cand.read_bytes() else ["bytes differ"]
+
+
+COMPARERS = {"bam": compare_bam, "binary": compare_binary, "table": compare_tables, "json": compare_json, "fasta": compare_fasta, "text": compare_text}
 
 
 def compare_dirs(reference: Path, candidate: Path, tolerance: float, ignore: list[str],
@@ -253,7 +299,11 @@ def main() -> int:
     parser.add_argument("--max-examples", type=int, default=10)
     parser.add_argument("--report", type=Path)
     parser.add_argument("--verbose", action="store_true", help="list every identical file")
+    parser.add_argument("--same-root", nargs=2, metavar=("REF_PATH", "CAND_PATH"))
+    parser.add_argument("--ignore-line", action="append", default=[])
     args = parser.parse_args()
+    SETTINGS["roots"] = args.same_root
+    SETTINGS["ignore_lines"] = args.ignore_line
 
     ok, lines = compare_dirs(args.reference, args.candidate, args.tolerance,
                              DEFAULT_IGNORE + args.ignore, args.max_examples)

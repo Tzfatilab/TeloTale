@@ -18,10 +18,7 @@ import json
 import math
 import os
 import re
-import shutil
-import subprocess
 import sys
-import tempfile
 import time
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
@@ -567,20 +564,9 @@ def write_analysis(opt, save: Path, barcode: str, rows, columns, lengths, settin
 
 
 def render_plots(opt, save: Path, barcode: str, columns, ordered, settings) -> None:
-    """Save the two analysis figures with NanoTel.R's own plotting code (Full mode)."""
-    rscript = opt.rscript or shutil.which("Rscript")
-    if not rscript:
-        raise SystemExit("Rscript not found: it is needed to draw the NanoTel figures "
-                         "(or pass --no_plots)")
-    script = Path(__file__).resolve().parents[1] / "data" / "render_nanotel_plots.R"
-    with tempfile.TemporaryDirectory(prefix="nanotel_plots_") as folder:
-        plot_input = Path(folder) / "plot_input.csv"
-        write_csv(plot_input, columns + ["TelLenMM_RunningMed", "SeqLen_minus_RunMed"], ordered)
-        command = [rscript, "--vanilla", str(script), str(plot_input), str(save), barcode,
-                   r_number(float(opt.max_edge_distance)), str(settings.max_mismatch)]
-        done = subprocess.run(command, capture_output=True, text=True)
-        if done.returncode != 0:
-            raise SystemExit("Drawing the NanoTel figures failed:\n" + done.stderr.strip())
+    """Save the two analysis figures NanoTel.R saves (Full mode), drawn in Python."""
+    from . import plots
+    plots.render(ordered, save, barcode, float(opt.max_edge_distance), settings.max_mismatch)
     print("NanoTel figures saved to: " + str(save / "report_details"), flush=True)
 
 
@@ -611,7 +597,6 @@ def parse_args(argv=None):
     p.add_argument("--max_edge_distance", type=int, default=134)
     p.add_argument("--workers", type=int, default=None, help="Python only: worker processes")
     p.add_argument("--no_plots", action="store_true", help="Python only: skip the two figures")
-    p.add_argument("--rscript", help="Python only: Rscript used to draw the figures")
     opt = p.parse_args(argv)
     if opt.subseq_length != search.SUBSEQ_LENGTH:
         raise SystemExit("Not yet ported to Python: --subseq_length other than 100. Use NanoTel.R.")

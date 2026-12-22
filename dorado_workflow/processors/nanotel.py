@@ -86,8 +86,10 @@ class NanoTelProcessor(ProcessorBase):
             self.context.logger.error(f"FASTQ path is not a directory: {fastq_dir}")
             return False
 
-        # Check if Rscript is available
-        if not self.context.validate_tools(['Rscript']):
+        # Rscript is needed only when NanoTel.R runs (R engine or an option
+        # the Python port does not support).
+        engine, _ = self.choose_engine(self.context.config_manager.get_nanotel_params())
+        if engine == 'r' and not self.context.validate_tools(['Rscript']):
             return False
 
         # Validate NanoTel script exists

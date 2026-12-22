@@ -332,11 +332,12 @@ class SettingsPage(QWidget):
         km_row.addWidget(self.km_help)
         km_row.addStretch()
         analysis_layout.addLayout(km_row)
-        self.fast_nanotel = QCheckBox("Fast NanoTel (Python)")
+        self.fast_nanotel = QCheckBox("Python analysis (no R needed)")
         self.fast_nanotel.setToolTip(
-            "Run telomere detection with the Python version of NanoTel.R: same results, "
-            "about 100x faster. Runs that use TVR patterns or Kaplan-Meier still use "
-            "NanoTel.R automatically. Turn off to always use NanoTel.R. "
+            "Run NanoTel, its figures and the filtering/mapping post-analysis with the "
+            "Python versions of the R scripts: same results, NanoTel about 100x faster. "
+            "Runs that use TVR patterns or Kaplan-Meier still use NanoTel.R, and "
+            "methylation analysis still uses R. Turn off to always use the R scripts. "
             "The run log records which one was used."
         )
         self.fast_nanotel.toggled.connect(self.mark_dirty)

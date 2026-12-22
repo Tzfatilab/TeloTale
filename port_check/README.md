@@ -53,3 +53,35 @@ compare_outputs.py compares numbers numerically.
 Run the port: `bash port_check/run_python_port.sh <fastq_pass dir> <output dir> [barcode ...]`
 (needs `~/Dorado_python_port/.venv` with numpy). Synthetic reads:
 `python port_check/make_synthetic_reads.py <dir> 3000`.
+
+## Post-analysis (r_analysis) and figures: Python vs R (2026-12-22)
+
+`dorado_workflow/r_analysis_port` ports `main_analysis_pipeline.R`, the
+filtering step (`batch_nanotel_analysis.R`) and the mapping step
+(`batch_mapping_analysis.R`, including candidate ranking, R's `merge()` row
+order and the filtered BAM). Methylation still runs `batch_methylation_prep.R`
+(it could not be checked here: no modkit and no MM/ML tags in the test data).
+`dorado_workflow/nanotel_port/plots.py` draws NanoTel's two figures and the
+report histograms (R's `pretty()`, `hist()` and FFT `density()`), so NanoTel
+needs no R either.
+
+- `run_r_analysis_check.sh <r|python> SNAPSHOT OUT` runs either version on a
+  copy of a results snapshot. On barcode02, 03 and 10 the outputs match
+  (1,822 files; filtered BAMs identical by `samtools view`; only the `@PG`
+  paths, and so the `.bai` bytes, differ). R 4 s, Python 1 s.
+- `plots/`: `make_cases.py` (22 edge-case inputs: 0, 1, 2 reads, equal
+  lengths, missing lengths incl. leading gaps, exact mode, very long reads),
+  `run_py.py`, `make_requests.py` (report histograms, with and without
+  Kaplan-Meier fields) and `cmp_json.py`. All figures match R's Plotly JSON
+  (ignoring plotly's random ids), and the real-data figures for all three
+  barcodes match too.
+- Full workflow on barcode10 (NanoTel, minimap2, post-analysis, reports):
+  all-Python 17 s, Python NanoTel + R post-analysis 23 s, all-R 475 s. All
+  outputs, including the Excel cells and zip members, match; only folder paths,
+  timestamps, and 1-ulp differences where R's readr misreads its own 17-digit
+  numbers differ.
+
+`compare_outputs.py` now also compares BAMs by records (`samtools view -h`
+without `@PG`) and other binary files by bytes; `--same-root REF CAND` (give
+the same absolute paths as the folders) treats run folders as equal and
+`--ignore-line REGEX` skips timestamp lines.
