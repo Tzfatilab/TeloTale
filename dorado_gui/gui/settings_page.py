@@ -317,31 +317,31 @@ class SettingsPage(QWidget):
         km_row = QHBoxLayout()
         km_row.setSpacing(8)
         km_row.addWidget(self.include_km)
-        self.km_help = QPushButton("?")
-        self.km_help.setAccessibleName("About Kaplan-Meier results")
-        self.km_help.setFixedSize(24, 24)
-        self.km_help.setToolTip(km_help_text)
-        self.km_help.setStyleSheet(
-            "QPushButton { color: #2563eb; background: white; border: 1px solid #94a3b8; "
-            "border-radius: 12px; padding: 0; font-weight: bold; } "
-            "QPushButton:hover, QPushButton:focus { background: #eff6ff; border-color: #2563eb; }"
-        )
-        self.km_help.clicked.connect(
-            lambda: QMessageBox.information(self, "Kaplan-Meier (KM)", km_help_text)
-        )
+        self.km_help = self.help_button("About Kaplan-Meier results", "Kaplan-Meier (KM)", km_help_text)
         km_row.addWidget(self.km_help)
         km_row.addStretch()
         analysis_layout.addLayout(km_row)
-        self.fast_nanotel = QCheckBox("Python analysis (no R needed)")
-        self.fast_nanotel.setToolTip(
-            "Run NanoTel, its figures and the filtering/mapping post-analysis with the "
-            "Python versions of the R scripts: same results, NanoTel about 100x faster. "
-            "Runs that use TVR patterns or Kaplan-Meier still use NanoTel.R, and "
-            "methylation analysis still uses R. Turn off to always use the R scripts. "
-            "The run log records which one was used."
+        python_help_text = (
+            "Runs NanoTel, its figures and the filtering and mapping post-analysis with "
+            "Python versions of the R scripts. The results are the same as with R, NanoTel "
+            "runs about 100 times faster, and R does not need to be installed.\n\n"
+            "Some runs still use R: runs with TVR patterns or Kaplan-Meier results use "
+            "NanoTel.R, and methylation analysis uses the R post-analysis. If R is needed "
+            "but not installed, the run stops and says why.\n\n"
+            "Turn this off to always use the R scripts. The run log records which one was used. "
+            "On by default."
         )
+        self.fast_nanotel = QCheckBox("Python analysis (no R needed)")
+        self.fast_nanotel.setToolTip(python_help_text)
         self.fast_nanotel.toggled.connect(self.mark_dirty)
-        analysis_layout.addWidget(self.fast_nanotel)
+        python_row = QHBoxLayout()
+        python_row.setSpacing(8)
+        python_row.addWidget(self.fast_nanotel)
+        self.python_help = self.help_button(
+            "About Python analysis", "Python analysis (no R needed)", python_help_text)
+        python_row.addWidget(self.python_help)
+        python_row.addStretch()
+        analysis_layout.addLayout(python_row)
         # Absorb spare column height inside this card so both columns end together.
         analysis_layout.addStretch()
         left_layout.addWidget(analysis_card, 1)
@@ -412,6 +412,20 @@ class SettingsPage(QWidget):
         button.setProperty("link", link)
         button.setCursor(Qt.PointingHandCursor)
         button.clicked.connect(callback)
+        return button
+
+    def help_button(self, accessible_name, title, text):
+        """Round "?" button that shows text in a dialog; the text is also its tooltip."""
+        button = QPushButton("?")
+        button.setAccessibleName(accessible_name)
+        button.setFixedSize(24, 24)
+        button.setToolTip(text)
+        button.setStyleSheet(
+            "QPushButton { color: #2563eb; background: white; border: 1px solid #94a3b8; "
+            "border-radius: 12px; padding: 0; font-weight: bold; } "
+            "QPushButton:hover, QPushButton:focus { background: #eff6ff; border-color: #2563eb; }"
+        )
+        button.clicked.connect(lambda: QMessageBox.information(self, title, text))
         return button
 
     def card(self, title="", subtitle=""):
