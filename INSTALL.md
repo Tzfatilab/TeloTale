@@ -39,10 +39,24 @@ these instead:
 
 ## 2. Download and install the GUI
 
+**TeloTale is a private repository for now.** You need a GitHub account that
+the lab has invited to `Tzfatilab/TeloTale`; accept the invitation in the email
+from GitHub, or at https://github.com/Tzfatilab/TeloTale.
+
 ```bash
-git clone https://github.com/Tzfatilab/Dorado_Automataion_API.git
-cd Dorado_Automataion_API
+git clone https://github.com/Tzfatilab/TeloTale.git
+cd TeloTale
 ```
+
+When git asks for a **Username**, enter your GitHub user name. For the
+**Password**, paste a GitHub personal access token, not your account password,
+which GitHub no longer accepts here. Create one at github.com → Settings →
+Developer settings → Personal access tokens, with read access to
+`Tzfatilab/TeloTale` (write access only if you will push changes). To avoid
+typing it again for later updates, first run
+`git config --global credential.helper osxkeychain` on macOS, which keeps it in
+the Keychain. On Linux and WSL2, `git config --global credential.helper store`
+keeps it in a plain-text file in your home folder.
 
 The commands below create a `.venv` folder inside the project, a private
 virtual environment that holds the GUI's Python packages (PySide6, Plotly,
@@ -124,7 +138,7 @@ folder, also starts it.
 The launcher works from any folder. On macOS and Linux run:
 
 ```bash
-~/Dorado_Automataion_API/.venv/bin/telomere-analyzer
+~/TeloTale/.venv/bin/telomere-analyzer
 ```
 
 Adjust the path if you cloned the repository elsewhere. A warning on startup
@@ -251,6 +265,16 @@ Dorado models and reference FASTA files are not included. In the GUI:
 2. Set the Dorado model folder, the reference genomes and the default output
    folder, then click **Save app settings**.
 3. On **Pipeline Setup**, choose the profile, input, output and analysis steps.
+
+## Switching from the earlier Dorado_Automataion_API install
+
+TeloTale is installed in its own folder, next to any earlier copy, which keeps
+working. Saved profiles and app settings are kept per user, not in the project
+folder, so the new version starts with them.
+
+To make the app icon open TeloTale instead, rerun the icon script from the
+TeloTale folder (see the app icon sections above). The earlier copy can be
+deleted once you no longer need it.
 
 ## Update
 
