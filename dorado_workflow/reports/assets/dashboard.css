@@ -454,7 +454,7 @@ button.km-info{border:0;padding:0;vertical-align:middle;cursor:pointer}button.km
 .barcode-statistics-table tr:nth-child(even) .barcode-stat-link{background:#eee8fb}
 .barcode-stat-dot{width:8px;height:8px;background:#3979e9}
 .short-stat-badge{padding:4px 12px;min-width:66px;font-size:13px;color:#59647d;background:#e9edf5;border-radius:18px}
-@media(max-width:1200px){.barcode-statistics-table{min-width:900px}.barcode-statistics-heading h2{font-size:20px}}
+@media(max-width:1200px){.barcode-statistics-table{min-width:1140px}.barcode-statistics-heading h2{font-size:20px}}
 
 .reads-toolbar>.report-section-heading{width:100%;flex:1 0 100%;margin-bottom:4px}
 .reads-toolbar>.read-controls{width:100%}
@@ -582,4 +582,11 @@ main h2,:is(#run-overview,.barcode-page,#read-detail) h2{font-size:var(--report-
 }
 @media(min-width:1580px) and (max-width:1769px){
   :is(#run-overview,.barcode-page) .barcode-stat-cards:has(>.stat:nth-child(8)){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
+/* Narrower windows: put each column's icon above its heading, so a long word
+   such as "telomeric" no longer has to fit beside the icon. Below 1200px the
+   table scrolls sideways and keeps the 1140px it needs (min-width above). */
+@media(max-width:1399px){
+  .barcode-statistics-table th:not(.short-summary-heading) .stat-column-heading{flex-direction:column;align-items:flex-start;gap:6px}
 }
