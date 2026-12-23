@@ -366,9 +366,16 @@ class Figure:
             color = f"rgba({PALETTE[i % 10]},1)"
             if "marker" not in trace:
                 trace["marker"] = {"color": color, "line": {"color": color}}
+            # Like plotly's R build, scatter traces get a default line colour,
+            # and a trace keeps an axis it names (the KM censored-read strip
+            # uses yaxis "y2").
+            if str(trace.get("type", "")).startswith("scatter") and "line" not in trace:
+                trace["line"] = {"color": color}
             trace["error_y"] = {"color": color}
             trace["error_x"] = {"color": color}
-            trace.update(xaxis="x", yaxis="y", frame=None)
+            trace.setdefault("xaxis", "x")
+            trace.setdefault("yaxis", "y")
+            trace["frame"] = None
             data.append(trace)
         if not data:
             color = f"rgba({PALETTE[0]},1)"
