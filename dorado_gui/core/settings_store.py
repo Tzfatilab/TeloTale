@@ -73,6 +73,20 @@ def remove_legacy_canonical(config):
             section["tvr_patterns"] = [p for p in section["tvr_patterns"] if p not in forbidden]
 
 
+def remove_obsolete_settings(config):
+    """Drop settings that nothing reads any more, so saved profiles lose them.
+
+    Args:
+        config: Configuration values to read or update.
+
+    Returns:
+        None.
+    """
+    # max_parallel_workers never controlled anything: barcodes run one at a
+    # time, and NanoTel picks its own worker count from the usable cores.
+    config.get("processing_options", {}).pop("max_parallel_workers", None)
+
+
 def migrate_legacy_telomere_start(config, supplied):
     """Separate the old untrimmed value from the displayed profile default.
 
@@ -268,6 +282,7 @@ class SettingsStore:
                     config = merge_config(self.defaults, data)
                     migrate_legacy_telomere_start(config, data)
                     remove_legacy_canonical(config)
+                    remove_obsolete_settings(config)
                     config["paths"] = local_paths(config["paths"], self.defaults["paths"])
                     ensure_reference_presets(config)
                     validate_config(config)

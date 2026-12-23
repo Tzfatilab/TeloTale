@@ -149,7 +149,6 @@
 
   "processing_options": {
     "parallel_processing": true,
-    "max_parallel_workers": 4,
     "copy_fastq_files": false,
     "cleanup_temp_files": false
   },
