@@ -75,7 +75,7 @@
       for(const annotation of layout.annotations||[]){
         if(annotation.name==='short-telomere-cutoff-label'&&positive(cutoff)){
           annotation.text=String(annotation.text).startsWith('Short<br>')?'Short<br>< '+kb+' kb':'Short telomeres: < '+kb+' kb';
-          if(annotation.xref==='x')annotation.x=cutoff;else annotation.y=kb;
+          if(annotation.xref==='x')annotation.x=cutoff;else if(!layout.meta?.twoPopulationSummary||annotation.yref!=='paper')annotation.y=kb;
         }
         if(annotation.name==='group-statistics'){
           const lines=String(annotation.text).split('<br>'),values=groupValues(data,annotation.x);
@@ -92,6 +92,7 @@
           annotation.text=annotation.text.replace(/Short[^<]*(?:&lt;[^<]*)?%/,unique.length===1&&positive(unique[0])?'Short (&lt; '+unique[0]/1000+' kb), %':'Short, %');
         }
       }
+      window.reportPopulationStyle?.positionCutoff(layout);
       return figure;
     };
     const toolbar=document.createElement('form');toolbar.className='short-cutoff-controls';
@@ -143,7 +144,7 @@
       if(!Object.keys(patch).length&&!colored.length)return Promise.resolve();
       const task=Promise.resolve().then(()=>colored.length?Plotly.update(graph,{
         selectedpoints:colored.map(index=>copy.data[index].selectedpoints),
-        'selected.marker.color':'#7c3aed','selected.marker.opacity':1,
+        'selected.marker.color':window.reportVisualizationTheme.barcodeDistribution.short,'selected.marker.opacity':1,
         'unselected.marker.color':'#ffffff','unselected.marker.opacity':1
       },patch,colored):Plotly.relayout(graph,patch)).finally(()=>pending.delete(graph));
       pending.set(graph,task);return task;

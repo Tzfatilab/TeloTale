@@ -1,0 +1,13 @@
+/* Shared plot export component. */
+:is(.report-section-heading,.histogram-heading,.overview-panel-header)>.graph-export-controls { position:relative; margin:0 0 0 auto!important; flex:0 0 auto; align-self:center; }
+.graph-export-controls { position:relative; display:flex; align-items:center; gap:6px!important; width:auto; }
+.graph-export-controls button { background:#FFFFFF; color:#243746; border:1px solid #B8C6D6; cursor:pointer; }
+.graph-export-controls .plot-export-toggle { display:inline-flex; align-items:center; justify-content:center; gap:6px; font:600 12px/18px "Segoe UI",Arial,sans-serif!important; padding:6px 10px!important; border-radius:6px!important; white-space:nowrap; }
+.graph-export-controls .plot-export-menu { position:absolute; right:0; top:calc(100% + 5px); z-index:1000; min-width:175px; padding:4px; background:#fff; border:1px solid #dce4ef; border-radius:8px; box-shadow:0 6px 18px #17324d1f; }
+.graph-export-controls .plot-export-menu[hidden] { display:none; }
+.graph-export-controls .plot-export-menu button { display:block; width:100%; text-align:left; font:400 12px/18px "Segoe UI",Arial,sans-serif!important; padding:7px 9px!important; border:0!important; border-radius:4px!important; white-space:nowrap; }
+.graph-export-controls [role=status] { position:absolute; right:0; top:calc(100% + 4px); z-index:2; min-width:140px; max-width:220px; padding:3px 5px; background:#fff; text-align:right; font-size:11px; }
+.report-section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.graph-export-controls button:focus-visible { outline:2px solid #1F5A85; outline-offset:2px; }
+.graph-export-controls button:disabled { opacity:.55; cursor:wait; }
+.graph-export-controls button:hover { background:#F0F5FA!important; }

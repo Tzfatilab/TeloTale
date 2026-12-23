@@ -7,9 +7,11 @@ def median_summary_html(barcode, settings, icon):
     """Show each enabled call's telomere median in the retained population."""
     from .measurement_statistics import method_statistics
     parts = []
+    results = {}
     from .repeat_categories import displayed_methods
     for method, label in displayed_methods(settings):
         result = method_statistics(barcode, settings, method, 'after')
+        results[method] = result
         attributes = ''
         if result['requested'] is False:
             display = 'Off'
@@ -19,9 +21,14 @@ def median_summary_html(barcode, settings, icon):
         else:
             display = f"{result['median_bp'] / 1000:,.2f}"
         parts.append('<div class="median-method"><h4>' + label + '</h4><strong' + attributes + '>' + display + '</strong></div>')
+    exact, mismatch = results.get('exact', {}), results.get('mismatch', {})
+    note = ('No canonical telomere call was reported for these reads; mismatch measurements are available.'
+            if exact.get('records') and exact.get('measured') == 0 and mismatch.get('measured')
+            else '')
     return ('<article class="stat stat-2 stat-median-compact"><svg aria-hidden="true" viewBox="0 0 48 48">'
             + icon + '</svg><h3>Median telomere length (kb)</h3><div class="median-method-values">'
-            + ''.join(parts) + '</div><p>After filtering</p></article>')
+            + ''.join(parts) + '</div><p>After filtering</p>'
+            + ('<p class="note">' + note + '</p>' if note else '') + '</article>')
 
 
 def mismatch_statistics(barcode, composition=None):

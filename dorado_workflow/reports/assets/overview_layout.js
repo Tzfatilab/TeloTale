@@ -14,26 +14,26 @@
       .overview-chart-grid>section.overview-full-width{grid-column:1 / -1!important}
       .overview-chart-grid>section>*{flex-shrink:0}
       .overview-plot-frame{position:relative;flex:0 0 auto;min-width:0;width:100%;overflow:hidden;isolation:isolate}
-      .overview-panel-header{flex:none;margin-bottom:2px}
-      @media(min-width:1101px){.overview-chart-grid>section:not(.overview-full-width)>.overview-panel-header{min-height:104px;box-sizing:border-box}}
+      .overview-panel-header{flex:none;margin-bottom:2px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px 12px}
+      @media(min-width:1101px){.overview-chart-grid>section:not(.overview-full-width)>.overview-panel-header{min-height:72px;box-sizing:border-box}}
       .overview-panel-header.has-view-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:20px;row-gap:4px}
       .overview-panel-header.has-view-controls h2{margin:0}
-      .overview-panel-header.has-view-controls .overview-panel-actions{justify-self:end;justify-content:flex-end;min-height:0}
-      .overview-panel-header.has-view-controls>.graph-export-controls{grid-column:1 / -1}
-      .overview-panel-header h2{font-size:var(--report-section-heading-size,23px);line-height:1.3;min-height:56px;margin:0 0 8px;display:flex;align-items:center;gap:12px}
+      .overview-panel-header .overview-panel-actions{grid-column:1/-1;grid-row:2;justify-self:start;justify-content:flex-start;min-height:0}
+      .overview-panel-header>.graph-export-controls{grid-column:2!important;grid-row:1}
+      .overview-panel-header h2{grid-column:1;grid-row:1;font-size:var(--report-section-heading-size,23px);line-height:1.3;min-height:56px;margin:0 0 8px;display:flex;align-items:center;gap:12px}
       .overview-panel-header .number{flex-shrink:0;font-size:25px;width:40px;height:40px;line-height:40px}
       .overview-panel-actions{min-height:48px;display:flex;align-items:center;flex-wrap:wrap}
       .overview-panel-actions:empty{display:none}
       .overview-full-width .overview-panel-header h2{min-height:0}
       .overview-panel-actions .barcode-scale-controls{margin:0!important;gap:6px!important}
       .overview-panel-actions button{font-size:13px!important;padding:7px 11px!important}
-      .overview-panel-header>.graph-export-controls{min-height:32px;margin:6px 0 0!important}
+      .overview-panel-header>.graph-export-controls{min-height:0;margin:0!important}
       .overview-chart-grid .js-plotly-plot{min-width:0;max-width:100%;box-sizing:border-box;margin:0!important}
       .overview-chart-grid>section>p.note:last-child{margin-top:auto;padding-top:12px;font-size:12px;line-height:1.5}
       .overview-chart-grid .read-composition-layout{min-width:0;flex:1;align-items:center}
       .overview-chart-grid .read-composition-legend{min-width:0;padding-left:12px;font-size:13px}
       @media(max-width:1100px){.overview-chart-grid{grid-template-columns:minmax(0,1fr)}.overview-panel-header h2{min-height:0}}
-      @media(max-width:1000px){.overview-panel-header.has-view-controls{grid-template-columns:minmax(0,1fr)}.overview-panel-header.has-view-controls .overview-panel-actions{justify-self:start;justify-content:flex-start}}
+
     `;
     const sections=[...grid.children].filter(n=>n.tagName==='SECTION');
     const specs=[['Telomere Length by Barcode',2,'Telomere Length by Barcode'],
@@ -55,7 +55,7 @@
       let actions=header.querySelector('.overview-panel-actions');
       if(!actions){actions=document.createElement('div');actions.className='overview-panel-actions';header.appendChild(actions);}
       const switches=section.querySelector('.barcode-scale-controls');if(switches)actions.appendChild(switches);
-      const exports=section.querySelector('.graph-export-controls');if(exports)actions.appendChild(exports);
+      const exports=section.querySelector('.graph-export-controls');if(exports)header.appendChild(exports);
       header.classList.toggle('has-view-controls',!!switches||!!exports);
       section.querySelectorAll('.histogram-heading').forEach(old=>{if(!old.children.length)old.remove();});
       for(const graph of section.querySelectorAll('.js-plotly-plot')){

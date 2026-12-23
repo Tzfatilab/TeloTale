@@ -19,6 +19,20 @@ def integer(value):
     return int(number)
 
 
+
+def interval_endpoints(start, end, *, convention, length=None):
+    """Validate native coordinates without allocating presentation Facts."""
+    if convention not in {"one_based_inclusive", "zero_based_half_open"}:
+        raise ValueError("Source coordinate convention is unknown")
+    if start in (None, "", "NA", "NaN") or end in (None, "", "NA", "NaN"):
+        raise ValueError("No interval exported")
+    a, b = integer(start), integer(end)
+    if convention == "one_based_inclusive":
+        a -= 1
+    if a < 0 or b <= a or (length is not None and b > length):
+        raise ValueError("Interval outside its coordinate space")
+    return a, b
+
 def normalize_interval(start, end, *, convention, space, evidence, length=None):
     """Retain raw coordinates and normalize within the same axis/orientation.
 
@@ -45,12 +59,7 @@ def normalize_interval(start, end, *, convention, space, evidence, length=None):
         normalized = unavailable("No interval exported")
     else:
         try:
-            a, b = integer(start), integer(end)
-            if convention == "one_based_inclusive":
-                # [1, 6] inclusive becomes [0, 6) half-open: only start shifts.
-                a -= 1
-            if a < 0 or b <= a or (length is not None and b > length):
-                raise ValueError("Interval outside its coordinate space")
+            a, b = interval_endpoints(start, end, convention=convention, length=length)
             normalized = Fact(A.AVAILABLE, {"start": a, "end": b,
                 "convention": "zero_based_half_open", "space": space}, unit="bp", evidence=evidence)
         except (ValueError, TypeError, OverflowError) as exc:

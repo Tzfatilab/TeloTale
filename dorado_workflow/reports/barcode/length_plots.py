@@ -1,4 +1,5 @@
 """Length figures synchronized with the recorded read-table populations."""
+from dorado_workflow.reports.shared.visualization import semantic_color, visualization_theme
 from html import escape
 import json
 import re
@@ -8,10 +9,19 @@ RUNNING_MEDIAN_NOTE = ('Running median: cumulative median of the measured telome
                        'missing telomere lengths are excluded. This display calculation does not change filtering.')
 
 
+def _read_length_style(role):
+    """Presentation only; shared with browser styling and exports."""
+    style = visualization_theme()['readLength'][role]
+    return dict(line={key: style[key] for key in ('color', 'width', 'dash')},
+                opacity=style['opacity'], mode=style['mode'],
+                **({'marker': {**style['marker'], 'line': dict(style['marker']['line'])}} if 'marker' in style else {}))
+
+
 def _running_median_trace(x, lengths):
     from ..shared.plot_statistics import running_medians
-    return dict(type='scatter', x=x, y=running_medians(lengths), mode='lines',
-                name='Running median telomere length', line=dict(color='#4169e1', width=2.5),
+    return dict(type='scatter', x=x, y=running_medians(lengths),
+                name='Running median telomere length',
+                **_read_length_style('median'),
                 hovertemplate='Running median telomere length: %{y:.3f}<extra></extra>')
 
 
@@ -66,11 +76,12 @@ def _style_length_plot(layout):
         and shape.get('y1') == .07
         and str(shape.get('fillcolor', '')).upper() == '#FFF8FA')]
     layout['height'] = 620
-    layout['margin'] = dict(l=80, r=30, t=24, b=140, autoexpand=False)
-    layout.setdefault('legend', {}).update(orientation='h', x=0, xanchor='left', y=-.2, yanchor='top')
+    layout['margin'] = dict(l=80, r=30, t=24, b=110, autoexpand=False)
+    layout.setdefault('yaxis', {})['domain'] = [0, 1]
+    layout.setdefault('legend', {}).update(orientation='h', x=0, xanchor='left', y=-.14, yanchor='top')
 
 
-def length_plot_sections(run):
+def length_plot_sections(run, progress=None):
     """Build both length charts from the same recorded table populations.
 
     Histogram variants share one original NanoTel R renderer invocation. Only
@@ -83,8 +94,10 @@ def length_plot_sections(run):
     from .original_histograms import original_histograms
     mode = mismatch_enabled(run.settings)
     method = 'mismatch_length' if mode is True else 'exact_length'
+    progress = progress or (lambda message: None)
     populations, requests = {}, []
-    for barcode in run.barcodes:
+    for barcode_index, barcode in enumerate(run.barcodes):
+        progress(f'Stage progress: dashboard-length-data {barcode_index}/{len(run.barcodes)} ({barcode.label})')
         all_rows = read_rows(barcode, include_unfiltered=True)
         membership = barcode.metrics.get('filtered_length_records')
         filtered = ([row for row in all_rows if not row.get('source_note')]
@@ -104,9 +117,12 @@ def length_plot_sections(run):
                 barcode=barcode.label, mismatch_allowance=int(mode), include_km=False,
                 lengths_bp=[row[method] for row in measured],
                 read_ids=[row['header'] for row in measured]))
+    progress(f'Stage progress: dashboard-length-data {len(run.barcodes)}/{len(run.barcodes)} (complete)')
+    progress('Dashboard: operation: Building NanoTel length distributions')
     histograms = original_histograms(requests)
     sections = {}
-    for barcode in run.barcodes:
+    for barcode_index, barcode in enumerate(run.barcodes):
+        progress(f'Stage progress: dashboard-length-charts {barcode_index}/{len(run.barcodes)} ({barcode.label})')
         charts = []
         for kind, number, title in [('histogram', 3, 'Telomere Length Distribution'),
                                      ('plot', 4, 'Telomere and Read Length per Read')]:
@@ -145,15 +161,22 @@ def length_plot_sections(run):
                 else:
                     note += 'Unavailable: the recorded read population or matching mode is missing.'
                 variants[population] = dict(figure=figure, note=note)
+                if kind == 'histogram':
+                    # Fit only on demand in the browser, from individual observed
+                    # measurements, never from bins or the smoothed curve.
+                    variants[population]['model_lengths_bp'] = ([row[method] for row in rows
+                        if row.get(method) is not None and row[method] > 0]
+                        if rows is not None and mode is not None else [])
             initial = variants['filtered']
             choices = json.dumps(variants, ensure_ascii=True, allow_nan=False).replace('<', '\\u003c')
             charts.append(f'<section data-length-population-chart="{kind}"><div class="histogram-heading"><h2><span class="number">{number}</span>{title}</h2>'
-                '<div class="histogram-controls" role="group" aria-label="Histogram units"></div></div>'
+                '<div class="histogram-controls" role="group" aria-label="Distribution view and units"></div></div>'
                 '<div class="saved-histogram"></div>'
                 '<script type="application/json" class="histogram-figure">{"data":[],"layout":{}}</script>'
                 f'<script type="application/json" class="length-population-figures">{choices}</script>'
                 f'<p class="note">{escape(initial["note"])}</p></section>')
         sections[barcode.id] = '<div class="charts barcode-length-charts">' + ''.join(charts) + '</div>'
+    progress(f'Stage progress: dashboard-length-charts {len(run.barcodes)}/{len(run.barcodes)} (complete)')
     return sections
 
 
@@ -163,11 +186,11 @@ def _read_length_figure(barcode, rows, method):
     x = list(range(1, len(rows) + 1))
     method_label = 'including mismatch' if method == 'mismatch_length' else 'Canonical'
     data = []
-    for key, name, color in [('length', 'Total read length', '#e8735a'),
-                             (method, 'Telomere length (' + method_label + ')', '#228b22')]:
+    for key, name, color in [('length', 'Total read length', semantic_color('read_length')),
+                             (method, 'Telomere length (' + method_label + ')', semantic_color('telomere_length'))]:
         data.append(dict(type='scatter', x=x,
             y=[row[key]/1000 if row[key] is not None else None for row in rows],
-            mode='lines+markers', name=name, line=dict(color=color), marker=dict(size=4), meta='read-links',
+            name=name, **_read_length_style('read' if key == 'length' else 'telomere'), meta='read-links',
             customdata=[[barcode.id, row['id']] for row in rows], text=[row['label'] for row in rows],
             hovertemplate='%{text}<br>' + name + ': %{y:.3f} kb<extra></extra>'))
     data.append(_running_median_trace(x, [row[method]/1000 if row[method] is not None else None for row in rows]))

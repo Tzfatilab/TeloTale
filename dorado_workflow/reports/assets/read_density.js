@@ -22,7 +22,7 @@ window.reportObservedMotifs = data => {
           observed !== motif ? 'Mismatch' : motif+(group.role === 'canonical'?' (canonical)':'');
         const key = JSON.stringify([label,group.role,motif]);
         if (!result.has(key)) result.set(key,{...group,label,searched_motif:motif,
-          color:label==='Mismatch'?'#008060':label.endsWith(' (canonical)')?'#7C3AED':group.color,positions:[]});
+          color:label==='Mismatch'?window.reportSingleReadStyle.semantic('mismatch'):label.endsWith(' (canonical)')?window.reportSingleReadStyle.semantic('canonical'):group.color,positions:[]});
         result.get(key).positions.push(position);
       }
     }
@@ -186,12 +186,12 @@ window.renderReadTracks = (parent, read, options = {}) => {
   // TVR-inclusive density is not a TVR-only density: overlaps forbid subtraction.
   const series = [
     ...(options.tsqEnabled ? [
-      ...(options.ordinaryTvrEnabled ? [['tvr_only','Density + TVRs','#D5B800','rgba(213,184,0,0.10)']] : []),
-      ['tsq_inclusive','Density + TSQ','#005566','rgba(0,85,102,0.08)']
-    ] : [['tvr_inclusive', 'Density + TVR', '#D5B800', 'rgba(213,184,0,0.10)']]),
-    ...(options.tsqEnabled && options.ordinaryTvrEnabled && !data.density?.tsq_inclusive ? [['tvr_inclusive','Density + TVRs + TSQ (legacy combined)','#005566',null]] : []),
-    ['exact', 'Telomere density' + (canonicalName ? ' (' + canonicalName + ')' : ''), '#3979CC', 'rgba(57,121,204,0.08)'],
-    ['mismatch', 'Density with mismatches', '#E87524', null]
+      ...(options.ordinaryTvrEnabled ? [['tvr_only','Density + TVRs',window.reportSingleReadStyle.semantic('tvr'),window.reportVisualization.rgba(window.reportSingleReadStyle.semantic('tvr'))]] : []),
+      ['tsq_inclusive','Density + TSQ',window.reportSingleReadStyle.semantic('tsq'),window.reportVisualization.rgba(window.reportSingleReadStyle.semantic('tsq'))]
+    ] : [['tvr_inclusive', 'Density + TVR', window.reportSingleReadStyle.semantic('tvr'), window.reportVisualization.rgba(window.reportSingleReadStyle.semantic('tvr'))]]),
+    ...(options.tsqEnabled && options.ordinaryTvrEnabled && !data.density?.tsq_inclusive ? [['tvr_inclusive','Density + TVRs + TSQ (legacy combined)',window.reportSingleReadStyle.semantic('tsq'),null]] : []),
+    ['exact', 'Telomere density' + (canonicalName ? ' (' + canonicalName + ')' : ''), window.reportSingleReadStyle.semantic('density'), window.reportVisualization.rgba(window.reportSingleReadStyle.semantic('density'),.08)],
+    ['mismatch', 'Density with mismatches', window.reportSingleReadStyle.semantic('mismatch_density'), null]
   ];
   series.forEach(([method, name, color, fill]) => {
     // NanoTel can export exact values under the mismatch name when disabled.
@@ -204,6 +204,7 @@ window.renderReadTracks = (parent, read, options = {}) => {
     // NanoTel extends the last observed density to the end of the read.
     if (x[x.length - 1] < extent) { x.push(extent); y.push(y[y.length - 1]); }
     traces.push({type: 'scatter', mode: 'lines', name, x, y,
+      meta:{preserveVisualForm:true,visualRole:method==='exact'?'density':method==='mismatch'?'mismatch_density':method==='tsq_inclusive'?'tsq':'tvr'},
       line: {color, width: method === 'exact' ? 2.2 : 1.8,
         dash: 'solid'},
       fill: fill ? 'tozeroy' : 'none', fillcolor: fill || undefined,
@@ -219,7 +220,7 @@ window.renderReadTracks = (parent, read, options = {}) => {
       x0: start / 1000, x1: end / 1000, y0: 0, y1: 1, layer: 'below',
       line: {width: 0}, fillcolor: color});
   };
-  if (exact) shade(exact[0], exact[1], 'rgba(124,58,237,0.06)');
+  if (exact) shade(exact[0], exact[1], window.reportVisualization.rgba(window.reportSingleReadStyle.semantic('canonical'),.06));
   // Function: intervalStrip.
   // Inputs: intervals (exported coordinate intervals); name (trace/column name); color (display
   // color)
@@ -230,9 +231,10 @@ window.renderReadTracks = (parent, read, options = {}) => {
       if(end>start){x.push(start/1000,end/1000,null);y.push(-.015,-.015,null);}
     });
     if(x.length) traces.push({type:'scatter',mode:'lines',name,x,y,
-      line:{color,width:5},hovertemplate:'%{fullData.name}<br>%{x:.3f} kb<extra></extra>'});
+      meta:{preserveVisualForm:true,visualRole:name==='Telomere (canonical)'?'canonical':'mismatch'},
+      line:{color,width:5,dash:'solid'},hovertemplate:'%{fullData.name}<br>%{x:.3f} kb<extra></extra>'});
   };
-  if (exact) intervalStrip([exact], 'Telomere (canonical)', '#7C3AED');
+  if (exact) intervalStrip([exact], 'Telomere (canonical)', window.reportSingleReadStyle.semantic('canonical'));
   if (mismatch) {
     const extensions=[];
     if (!exact) extensions.push(mismatch);
@@ -240,12 +242,12 @@ window.renderReadTracks = (parent, read, options = {}) => {
       if(mismatch[0]<exact[0]) extensions.push([mismatch[0],Math.min(exact[0],mismatch[1])]);
       if(mismatch[1]>exact[1]) extensions.push([Math.max(exact[1],mismatch[0]),mismatch[1]]);
     }
-    extensions.forEach(([start,end])=>shade(start,end,'rgba(0,128,96,0.09)'));
-    intervalStrip(extensions,'Mismatch extension','#008060');
+    extensions.forEach(([start,end])=>shade(start,end,window.reportVisualization.rgba(window.reportSingleReadStyle.semantic('mismatch'),.09)));
+    intervalStrip(extensions,'Mismatch extension',window.reportSingleReadStyle.semantic('mismatch'));
   }
   if (inclusive && exact) {
-    shade(inclusive[0], Math.min(exact[0], inclusive[1]), 'rgba(213,184,0,0.12)');
-    shade(Math.max(exact[1], inclusive[0]), inclusive[1], 'rgba(213,184,0,0.12)');
+    shade(inclusive[0], Math.min(exact[0], inclusive[1]), window.reportVisualization.rgba(window.reportSingleReadStyle.semantic(options.tsqEnabled&&!options.ordinaryTvrEnabled?'tsq':'tvr'),.12));
+    shade(Math.max(exact[1], inclusive[0]), inclusive[1], window.reportVisualization.rgba(window.reportSingleReadStyle.semantic(options.tsqEnabled&&!options.ordinaryTvrEnabled?'tsq':'tvr'),.12));
   }
   // NanoTel labels sequence outside the called interval as sub-telomere.
   // This is a source-call context, not a genomic mapping inference.
@@ -255,21 +257,27 @@ window.renderReadTracks = (parent, read, options = {}) => {
     [[0, called[0]], [called[1], read.length]].forEach(([start, end]) => {
       if (end > start) { x.push(start / 1000, end / 1000, null); y.push(0, 0, null); }
     });
-    traces.push({type: 'scatter', mode: 'lines', name: 'Sub-telomere (NanoTel)', x, y,
-      line: {color: '#000000', width: 4}, hovertemplate: 'Outside called telomere<br>%{x:.3f} kb<extra></extra>'});
+    traces.push({type: 'scatter', mode: 'lines', name: 'Sub-telomere (NanoTel)', x, y, meta:{visualRole:'genomic_context',preserveVisualForm:true},
+      line: {color: window.reportSingleReadStyle.semantic('genomic_context'), width: 4}, hovertemplate: 'Outside called telomere<br>%{x:.3f} kb<extra></extra>'});
     shapes.push({type: 'line', xref: 'x', yref: 'y', x0: called[1] / 1000,
-      x1: called[1] / 1000, y0: 0, y1: 1.05, line: {color: '#243750', width: 1.5, dash: 'dash'}});
+      x1: called[1] / 1000, y0: 0, y1: 1.05, line: {color: window.reportSingleReadStyle.semantic('boundary'), width: 1.5, dash: 'dash'}});
     annotations.push({xref: 'x', yref: 'y', x: called[1] / 1000, y: 1.06,
       text: 'Telomere end' + (inclusive ? (options.tsqEnabled ? (options.ordinaryTvrEnabled ? ' (including TVRs and TSQ)' : ' (including TSQ)') : ' (including TVRs)') : mismatch ? ' (1 mismatch)' : ' (canonical)') + '<br>' + (called[1] / 1000).toFixed(3) + ' kb',
       showarrow: false, xanchor: called[1] > read.length * 0.75 ? 'right' : 'left',
-      xshift: called[1] > read.length * 0.75 ? -8 : 8, yanchor: 'bottom', font: {size: 12, color: '#243750'}});
+      xshift: called[1] > read.length * 0.75 ? -8 : 8, yanchor: 'bottom', font: {size: 12, color: window.reportSingleReadStyle.semantic('summary')}});
     if (exact && called !== exact && exact[1] !== called[1]) {
       // A trace gives this boundary a visible legend key and hover explanation.
       const canonicalEnd=exact[1]/1000;
+      annotations.push({xref:'x',yref:'y',x:canonicalEnd,y:1,
+        text:'Canonical telomere end<br>(no mismatches or TVRs)<br>'+canonicalEnd.toFixed(3)+' kb',
+        showarrow:true,arrowhead:2,arrowcolor:window.reportSingleReadStyle.semantic('canonical_boundary'),arrowwidth:1,
+        ax:-55,ay:-68,bgcolor:'rgba(255,255,255,0.95)',borderpad:3,
+        font:{size:11,color:window.reportSingleReadStyle.semantic('canonical_boundary')}});
       traces.push({type:'scatter',mode:'lines',x:[canonicalEnd,canonicalEnd],y:[0,1],
         name:'Canonical telomere end (no mismatches)<br>'+canonicalEnd.toFixed(3)+' kb',
         legendgroup:'canonical-boundary',legendrank:-1,
-        line:{color:'#7C3AED',width:1,dash:'dot'},
+        meta:{visualRole:'canonical_boundary',preserveVisualForm:true},
+        line:{color:window.reportSingleReadStyle.semantic('canonical_boundary'),width:1,dash:'dot'},
         hovertemplate:'Canonical telomere end (no mismatches)<br>'+canonicalEnd.toFixed(3)+' kb<extra></extra>'});
     }
   }
@@ -285,7 +293,7 @@ window.renderReadTracks = (parent, read, options = {}) => {
       legendrank: motifLegendRanks.get(motif.label)??1000,
       base: positions.map(p => p[0] / 1000), x: positions.map(p => (p[1] - p[0]) / 1000),
       y: positions.map(() => lane), width: 0.56,
-      marker: {color: motif.color, line: {width: 0}},
+      marker: {color: window.reportSingleReadStyle.motifColor(motif.label,motif.color), line: {width: 0}},
       customdata: positions.map(p => [p[0] + 1, p[1]]),
       hovertemplate: '%{fullData.name}<br>%{customdata[0]:,}–%{customdata[1]:,} bp<extra></extra>'};
   }
@@ -297,7 +305,7 @@ window.renderReadTracks = (parent, read, options = {}) => {
     const gaps=[];let cursor=inclusive[0];
     spans.forEach(([a,b])=>{if(a>cursor)gaps.push([cursor,a]);cursor=Math.max(cursor,b);});
     if(cursor<inclusive[1])gaps.push([cursor,inclusive[1]]);
-    if(gaps.length)traces.push(intervalTrace({label:'Unassigned bases',color:'#b5bdc7'},gaps,2,true));
+    if(gaps.length)traces.push(intervalTrace({label:'Unassigned bases',color:window.reportSingleReadStyle.semantic('unassigned')},gaps,2,true));
   }
   const shownMotifLabels = new Set();
   motifs.forEach(m => {
@@ -318,7 +326,7 @@ window.renderReadTracks = (parent, read, options = {}) => {
   const mappingTop = -.6;
   [[2, 'Motif type'], [1, 'Sequence'], [mappingTop-(mappingRows-1)*mappingStep/2, 'Mapping<br>to genome']].forEach(([y, text]) =>
     annotations.push({xref: 'paper', yref: 'y2', x: 0, y, text, showarrow: false,
-      xanchor: 'right', xshift: -12, font: {size: 12, color: '#243750'}}));
+      xanchor: 'right', xshift: -12, font: {size: 12, color: window.reportSingleReadStyle.semantic('summary')}}));
   const mappingPixels = Math.max(100, parent.clientWidth - (parent.clientWidth < 850 ? 155 : 400));
   [...mappingGroups.values()].forEach((alignments,index) => {
     const alignment = alignments[0];
@@ -326,7 +334,7 @@ window.renderReadTracks = (parent, read, options = {}) => {
     const y = mappingTop-index*mappingStep;
     traces.push({type:'scatter',mode:'lines',xaxis:'x2',yaxis:'y2',
       x:[0,extent,extent,0,0],y:[y-.28,y-.28,y+.28,y+.28,y-.28],
-      fill:'toself',fillcolor:'#e0e5ed',line:{width:0},showlegend:false,
+      fill:'toself',fillcolor:window.reportSingleReadStyle.semantic('mapping_background'),line:{width:0},showlegend:false,
       hoverinfo:'skip',name:'Outside mapped region'});
     const strands = [...new Set(alignments.map(a => a.query_strand).filter(s => s === '+' || s === '-'))];
     const qualities = alignments.map(a => a.mapq).filter(q => Number.isFinite(q) && q >= 0 && q < 255);
@@ -336,7 +344,7 @@ window.renderReadTracks = (parent, read, options = {}) => {
       ? ' | strand '+(strands[0] === '-' ? '\u2212 \u2190' : '+ \u2192')
       : strands.length > 1 ? ' | strands + / \u2212' : '') + groupMapq;
     annotations.push({xref:'paper',yref:'y2',x:0,y:y+.42,xanchor:'left',yanchor:'bottom',
-      text:label,showarrow:false,font:{size:12,color:'#243750'}});
+      text:label,showarrow:false,font:{size:12,color:window.reportSingleReadStyle.semantic('summary')}});
     alignments.forEach(alignment => {
     const q = alignment.query_interval;
     const start = q.start / 1000, end = q.end / 1000;
@@ -347,7 +355,7 @@ window.renderReadTracks = (parent, read, options = {}) => {
       (strand ? '<br>Strand: '+strand : '')+mapq;
     traces.push({type:'scatter', mode:'lines', xaxis:'x2', yaxis:'y2',
       x:[start,end,end,start,start], y:[y-.28,y-.28,y+.28,y+.28,y-.28],
-      fill:'toself', fillcolor:'#276bd1',line:{color:'#276bd1',width:0},
+      fill:'toself', fillcolor:window.reportSingleReadStyle.semantic('mapping'),line:{color:window.reportSingleReadStyle.semantic('mapping'),width:0},
       hoveron:'fills',hovertemplate:hover+'<extra></extra>',showlegend:false,name:'Aligned read span'});
     // Nearby spans share a lane; their precise coordinates stay in hover
     // rather than stacking overlapping coordinate labels below the row.
@@ -358,15 +366,15 @@ window.renderReadTracks = (parent, read, options = {}) => {
     // Outputs: Appends a coordinate annotation and returns the resulting annotation count.
     const coordinateLabel=(position,anchor)=>annotations.push({xref:'x2',yref:'y2',
       x:position,y:y-.38,yanchor:'top',xanchor:anchor,
-      text:position.toFixed(2)+' kb',showarrow:false,font:{size:11,color:'#243750'}});
+      text:position.toFixed(2)+' kb',showarrow:false,font:{size:11,color:window.reportSingleReadStyle.semantic('summary')}});
     if (availablePixels > 120) { coordinateLabel(start,'left'); coordinateLabel(end,'right'); }
     else annotations.push({xref:'x2',yref:'y2',x:(start+end)/2,y:y-.38,yanchor:'top',
       xanchor:start > extent*.75 ? 'right' : start < extent*.25 ? 'left' : 'center',
-      text:start.toFixed(2)+'\u2013'+end.toFixed(2)+' kb',showarrow:false,font:{size:11,color:'#243750'}});
+      text:start.toFixed(2)+'\u2013'+end.toFixed(2)+' kb',showarrow:false,font:{size:11,color:window.reportSingleReadStyle.semantic('summary')}});
     });
   });
   if (!mapping.spans.length) annotations.push({xref: 'x2', yref: 'y2', x: extent / 2, y: 0, text: mapping.text,
-    showarrow: false, font: {size: 12, color: '#738292'}});
+    showarrow: false, font: {size: 12, color: window.reportSingleReadStyle.semantic('read_length')}});
   if (!(data.density || {}).exact?.length && !(data.density || {}).tvr_inclusive?.length) {
     annotations.push({xref: 'paper', yref: 'y', x: 0.5, y: 0.5,
       text: 'Density samples unavailable', showarrow: false});
@@ -374,11 +382,12 @@ window.renderReadTracks = (parent, read, options = {}) => {
   if (!motifs.length) annotations.push({xref: 'x2', yref: 'y2', x: extent / 2, y: 2,
     text: selectedMotifs == null ? 'Motif positions unavailable' : 'No exported motif matches', showarrow: false});
   const narrow = parent.clientWidth < 850;
-  const bottomMargin = narrow ? 220 : 60;
+  const bottomMargin = narrow ? 300 : 60;
   const tracksHeight = 125 + mappingRows*64;
   const densityHeight = narrow ? 360 : 300;
   const plotHeight = tracksHeight + 45 + densityHeight;
-  const topMargin = 24;
+  // Separate the canonical label from the selected-call label above the plot.
+  const topMargin = exact && called !== exact && exact[1] !== called[1] ? 110 : 24;
   const height = topMargin + bottomMargin + plotHeight;
   // Plotly's inner container uses height:100%; give it a definite parent height
   // to prevent a large empty area beneath the SVG in the reusable read shell.
@@ -386,7 +395,7 @@ window.renderReadTracks = (parent, read, options = {}) => {
   const sequence = typeof data.sequence === 'string' && data.sequence.length === read.length ? data.sequence : null;
   if (!sequence) annotations.push({xref:'x2', yref:'y2', x:extent/2, y:1,
     text:'Sequence unavailable (matching analyzed FASTA required)', showarrow:false,
-    font:{size:12,color:'#738292'}});
+    font:{size:12,color:window.reportSingleReadStyle.semantic('read_length')}});
   // Function: updateSelection.
   // Inputs: None; uses the current report/browser state.
   // Outputs: Updates the sequence controls for the current selected interval.
@@ -464,10 +473,11 @@ window.renderReadTracks = (parent, read, options = {}) => {
       message.textContent='';
     };
   }
-  Plotly.newPlot(chart, traces, {
+  traces.forEach(trace=>{trace.meta={...trace.meta,singleReadVisual:true,preserveVisualForm:true};});
+  const rendered=Plotly.newPlot(chart, traces, {
     template: 'plotly_white', height, barmode: 'overlay',
     margin: {l: 130, r: narrow ? 25 : 270, t: topMargin, b: bottomMargin},
-    font: {family: 'Segoe UI, Arial', color: '#14263c'},
+    font: {family: 'Segoe UI, Arial', color: window.reportVisualization.theme.font.color},
     xaxis: {domain: [0, 1], range: [0, extent], anchor: 'y', showticklabels: false, matches: 'x2'},
     yaxis: {domain: [(tracksHeight+45)/plotHeight, 1], range: [-0.035, 1.18], title: {text: 'Density'}, dtick: 0.2},
     xaxis2: {domain: [0, 1], range: [0, extent], anchor: 'y2', title: {text: 'Position (kb)'}, zeroline: false},
@@ -480,6 +490,35 @@ window.renderReadTracks = (parent, read, options = {}) => {
         font: {size: 12}, bgcolor: 'rgba(255,255,255,0.9)'},
     shapes, annotations
   }, {responsive: true, displaylogo: false}).then(() => {
+    // Keep the plot readable when its card moves between full and half width.
+    // Relayout changes presentation only and preserves source arrays and zoom.
+    let compact = narrow;
+    chart.reportResizeLayout = async () => {
+      const next = parent.clientWidth < 850, width = Math.round(chart.clientWidth);
+      if (!chart.isConnected || width < 1 || (next === compact && Math.abs((chart._fullLayout?.width||0)-width) < 1)) return;
+      compact = next;
+      const bottom = next ? 300 : 60, resizedHeight = topMargin + bottom + plotHeight;
+      chart.style.height = resizedHeight + 'px';
+      await Plotly.relayout(chart, {
+        width, autosize: true, height: resizedHeight, 'margin.r': next ? 25 : 270, 'margin.b': bottom,
+        legend: next ? {orientation:'h',x:0,y:-.18,yanchor:'top',font:{size:11}}
+          : {orientation:'v',x:1.02,y:1,font:{size:12},bgcolor:'rgba(255,255,255,0.9)'},
+        legend2: next ? {orientation:'h',x:0,y:-.42,yanchor:'top',font:{size:11}}
+          : {orientation:'v',x:1.02,y:.24,yanchor:'top',maxheight:.3,font:{size:12},bgcolor:'rgba(255,255,255,0.9)'}
+      });
+    };
+    if (typeof ResizeObserver !== 'undefined') {
+      let frame = 0;
+      const observer = new ResizeObserver(() => {
+        // Resize outside the observer delivery cycle to avoid feedback warnings.
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => {
+          if (!chart.isConnected) {observer.disconnect();return;}
+          chart.reportResponsiveRender = chart.reportResizeLayout().catch(() => {});
+        });
+      });
+      observer.observe(parent);
+    }
     if (!sequence) return;
     chart.on('plotly_relayout', updateSelection);
     // Canvas avoids creating thousands of DOM nodes or extra per-base JSON.
@@ -489,7 +528,7 @@ window.renderReadTracks = (parent, read, options = {}) => {
     canvas.setAttribute('aria-label', 'Analyzed read sequence; zoom in to see nucleotide letters');
     chart.style.position = 'relative';
     Object.assign(canvas.style, {position:'absolute', pointerEvents:'none', zIndex:'2'});
-    const colors = {A:'#35a56f', C:'#387bd4', G:'#c89820', T:'#d85365'};
+    const colors = window.reportSingleReadStyle.nucleotides;
     // Function: paintSequence.
     // Inputs: target (destination element or navigation target); scale (canvas pixel scale); layout
     // (figure layout)
@@ -509,9 +548,9 @@ window.renderReadTracks = (parent, read, options = {}) => {
       ctx.font = 'bold 14px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
       for (let i=lo; i<hi; i++) {
         const left=x.l2p(i/1000), right=x.l2p((i+1)/1000);
-        ctx.fillStyle=colors[sequence[i]] || '#929baa';
+        ctx.fillStyle=colors[sequence[i]] || colors.N;
         ctx.fillRect(Math.min(left,right),0,Math.max(1,Math.abs(right-left)),height);
-        if (baseWidth >= 10) {ctx.fillStyle='#fff';ctx.fillText(sequence[i],(left+right)/2,height/2);}
+        if (baseWidth >= 10) {ctx.fillStyle=window.reportSingleReadStyle.sequenceInk(colors[sequence[i]]||colors.N);ctx.fillText(sequence[i],(left+right)/2,height/2);}
       }
       return {x:x._offset,y:y._offset+y.l2p(1)-height/2,width,height};
     };
@@ -536,5 +575,6 @@ window.renderReadTracks = (parent, read, options = {}) => {
   if (sequence) add('p', 'Sequence: analyzed NanoTel orientation. Zoom in to see A, C, G and T letters (green, blue, gold and red); ambiguous bases are gray.', panel).className = 'note';
   const boundaryNote=exact&&called!==exact&&exact[1]!==called[1]
     ? ' Purple dotted line: canonical telomere end without mismatches ('+(exact[1]/1000).toFixed(3)+' kb). Dark dashed line: end of the selected telomere call ('+(called[1]/1000).toFixed(3)+' kb), as labeled above.' : '';
-  add('p', 'NanoTel-exported window densities and call boundaries; no new detection. Variant-inclusive density includes canonical matches plus the named variant category (TVRs or TSQ). Motif colors can overlap; toggle the legend to inspect them. Unmarked bases are not classified as genomic sequence.'+boundaryNote, panel).className = 'note';
+  add('p', 'NanoTel-exported window densities and call boundaries; no new detection. Variant-inclusive density includes canonical matches plus the named variant category (TVRs or TSQ). Blue and orange lines show canonical and mismatch-inclusive density, respectively. The purple band and motifs mark canonical sequence; green marks mismatch extension and motifs. Black marks the sub-telomere; blue mapping tracks show aligned read spans. Motif colors can overlap; toggle the legend to inspect them. Unmarked bases are not classified as genomic sequence.'+boundaryNote, panel).className = 'note';
+  return rendered;
 };

@@ -1,6 +1,8 @@
 """Offline barcode navigation and summary cards; no new scientific calculations."""
 from html import escape
 from pathlib import Path
+from itertools import count
+import re
 from dorado_workflow.reports.overview.comparisons import comparison_data
 from dorado_workflow.reports.barcode.repeats import composition_section, positions_section
 from dorado_workflow.reports.barcode.chromosomes import chromosome_section
@@ -13,7 +15,15 @@ from dorado_workflow.reports.shared.organism import show_km
 from dorado_workflow.reports.shared.short_telomeres import short_summary_html, short_cutoff_bp
 
 
-def barcode_views(run, icons, histograms=None, results_root=None, summary_only=False, comparisons=None, track_sink=None):
+
+def _number_sections(html):
+    """Number rendered barcode sections consecutively after optional panels are omitted."""
+    numbers = count(1)
+    return re.sub(r'(<h2\b[^>]*>\s*<span class="number">)\d+(</span>)',
+                  lambda match: match[1] + str(next(numbers)) + match[2], html)
+
+
+def barcode_views(run, icons, histograms=None, results_root=None, summary_only=False, comparisons=None, track_sink=None, progress=None):
     """Render available barcode cards from exported facts and existing aggregates.
 
     TVR counts require complete motif coverage of the post-filtered population.
@@ -31,7 +41,8 @@ def barcode_views(run, icons, histograms=None, results_root=None, summary_only=F
     Returns:
         Tuple containing barcode navigation HTML and all barcode-page HTML.
     """
-    comparisons = comparison_data(run) if comparisons is None else comparisons
+    progress = progress or (lambda message: None)
+    comparisons = comparison_data(run, progress=progress) if comparisons is None else comparisons
     from ..shared.barcode_statistics import mapping_statistics_available
     show_mapping = mapping_statistics_available(run)
     km_enabled = show_km(run)
@@ -49,7 +60,8 @@ def barcode_views(run, icons, histograms=None, results_root=None, summary_only=F
     histograms = histograms or {}
     composition = {row['barcode']: row for row in comparisons['composition']}
     pages, links = [], []
-    for barcode in run.barcodes:
+    for barcode_index, barcode in enumerate(run.barcodes):
+        progress(f'Stage progress: dashboard-barcodes {barcode_index}/{len(run.barcodes)} ({barcode.label})')
         label = barcode.label.replace('barcode', 'Barcode ')
         route = '#/barcode/' + barcode.id
         links.append(f'<a class="barcode-link" href="{route}">{escape(label)}</a>')
@@ -108,7 +120,7 @@ def barcode_views(run, icons, histograms=None, results_root=None, summary_only=F
         cutoff = short_cutoff_bp(run.settings, barcode)
         cutoff_attribute = f'{cutoff:g}' if cutoff is not None else ''
         key_heading = '<span class="number">1</span>Key Statistics (' + escape(label) + ')'
-        pages.append(f'<div class="barcode-page" id="{barcode.id}" data-barcode-id="{escape(barcode.label, quote=True)}" data-short-cutoff-bp="{cutoff_attribute}" data-km-enabled="{str(km_enabled).lower()}" data-mismatch-enabled="{mismatch_attribute}" data-tvr-enabled="{tvr_attribute}" data-tsq-enabled="{str(tsq is True).lower()}" data-label="{escape(label, quote=True)}" data-chart-label="{escape(barcode.label.replace("barcode", "BC"), quote=True)}" hidden>'
+        pages.append(_number_sections(f'<div class="barcode-page" id="{barcode.id}" data-barcode-id="{escape(barcode.label, quote=True)}" data-short-cutoff-bp="{cutoff_attribute}" data-km-enabled="{str(km_enabled).lower()}" data-mismatch-enabled="{mismatch_attribute}" data-tvr-enabled="{tvr_attribute}" data-tsq-enabled="{str(tsq is True).lower()}" data-label="{escape(label, quote=True)}" data-chart-label="{escape(barcode.label.replace("barcode", "BC"), quote=True)}" hidden>'
             f'<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="#/">All Barcodes</a> <span>› {escape(label)}</span></nav>'
             f'<section class="barcode-key-statistics"><h2>{key_heading}</h2><div class="stats barcode-stat-cards">{"".join(cards)}</div></section>'
             + ('<p class="note">One-mismatch analysis: repeat composition shows exported canonical and mismatch hits.</p>' if mismatch_panels else
@@ -119,8 +131,9 @@ def barcode_views(run, icons, histograms=None, results_root=None, summary_only=F
                                   requested=True if mismatch_panels else repeats_requested, method=repeat_method)
             + positions_section(motifs, requested=repeats_requested, title='Canonical and ' + variant_panel_title(run.settings).replace(' patterns', ' Positions Along Telomeres')) + '</div>'
             + (chromosome_section([c for c in comparisons['cells'] if c['barcode'] == barcode.label], cutoff_bp=short_cutoff_bp(run.settings, barcode)) if show_mapping else '')
-            + reads_section(barcode, results_root, show_completeness=km_enabled,summary_only=summary_only,track_sink=track_sink)
-            + tsq_tandem_section(barcode, run.settings) + '</div>')
+            + reads_section(barcode, results_root, show_completeness=km_enabled,summary_only=summary_only,track_sink=track_sink,progress=progress)
+            + tsq_tandem_section(barcode, run.settings) + '</div>'))
+    progress(f'Stage progress: dashboard-barcodes {len(run.barcodes)}/{len(run.barcodes)} (complete)')
     navigation = '<nav class="barcode-navigation" aria-label="Choose a barcode"><strong>Explore a barcode</strong>' + ''.join(links) + '</nav>'
     return navigation, ''.join(pages)
 
@@ -198,6 +211,12 @@ def barcode_summary_section(run, comparisons):
 
 # Fragment routing requires no server, fetch requests or external assets.
 # Labels are read from escaped DOM attributes rather than interpolated into JS.
-ROUTER = READ_SCRIPT + '<script>\n' + (
+from ..shared.visualization import browser_visualization_runtime
+
+ROUTER = browser_visualization_runtime() + '<script>\n' + (
+    Path(__file__).parents[1] / 'assets' / 'population_style.js'
+).read_text(encoding='utf-8') + '\n</script>' + READ_SCRIPT + '<script>\n' + (
+    Path(__file__).parents[1] / 'assets' / 'two_population.js'
+).read_text(encoding='utf-8') + '\n</script><script>\n' + (
     Path(__file__).parents[1] / 'assets' / 'barcode_router.js'
 ).read_text(encoding='utf-8') + '\n</script>'

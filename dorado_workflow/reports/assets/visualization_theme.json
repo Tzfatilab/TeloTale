@@ -1,0 +1,203 @@
+{
+  "version": 2,
+  "font": {
+    "family": "Segoe UI, Arial, sans-serif",
+    "color": "#243746",
+    "size": 12
+  },
+  "semantic": {
+    "canonical": "#6F4AA8",
+    "mismatch": "#C26A2E",
+    "tvr": "#6B6419",
+    "tsq": "#005566",
+    "read_length": "#526582",
+    "mapping": "#5E6C7A",
+    "unassigned": "#697582",
+    "overlap": "#4D5662",
+    "summary": "#343A40",
+    "km": "#1F5A85",
+    "complete": "#11766E",
+    "censored": "#8B4565",
+    "cutoff": "#92400E",
+    "measured": "#1F5A85",
+    "density": "#2F6EA8",
+    "mismatch_density": "#A35D2D",
+    "genomic_context": "#5E6C7A",
+    "boundary": "#6B7280",
+    "telomere_length": "#A35D2D"
+  },
+  "population": {
+    "shorter": "#8050B0",
+    "longer": "#007F76",
+    "combined": "#343A40",
+    "observed": "#DDE2E8",
+    "observedEdge": "#697582",
+    "background": "#FFFFFF",
+    "grid": "#F0F2F5"
+  },
+  "categorical": [
+    "#1F5A85",
+    "#9C4F15",
+    "#11766E",
+    "#6F4798",
+    "#A23B51",
+    "#6B6419",
+    "#8C477A",
+    "#425B76",
+    "#246548",
+    "#795239",
+    "#5D528C",
+    "#365D61"
+  ],
+  "sequential": [
+    [
+      0,
+      "#F3F5F8"
+    ],
+    [
+      0.25,
+      "#CADAE6"
+    ],
+    [
+      0.5,
+      "#88ABC6"
+    ],
+    [
+      0.75,
+      "#467A9F"
+    ],
+    [
+      1,
+      "#153E5B"
+    ]
+  ],
+  "diverging": [
+    [
+      0,
+      "#85425F"
+    ],
+    [
+      0.25,
+      "#C292A8"
+    ],
+    [
+      0.5,
+      "#F5F5F5"
+    ],
+    [
+      0.75,
+      "#86B9BA"
+    ],
+    [
+      1,
+      "#155F62"
+    ]
+  ],
+  "symbols": [
+    "circle",
+    "square",
+    "diamond",
+    "cross",
+    "triangle-up",
+    "x"
+  ],
+  "r_shapes": [
+    16,
+    15,
+    18,
+    3,
+    17,
+    4
+  ],
+  "dashes": [
+    "solid",
+    "dash",
+    "dot",
+    "dashdot",
+    "longdash",
+    "longdashdot"
+  ],
+  "nucleotides": {
+    "A": "#246548",
+    "C": "#1F5A85",
+    "G": "#795B16",
+    "T": "#A23B51",
+    "N": "#697582"
+  },
+  "motifs": {
+    "TCAGGG": "#A23B51",
+    "TGAGGG": "#11766E",
+    "TTGGGG": "#800E3F",
+    "CGAGGG": "#8C304B",
+    "CTAGGG": "#A23B51",
+    "CTGGGG": "#365D61",
+    "TAAGGG": "#326D47",
+    "TCCGGG": "#6B6419",
+    "TTCGGG": "#172653",
+    "CTAGG": "#6F6D00",
+    "AACCGC": "#005566",
+    "CCCCTAGAACTCTTA": "#425B76",
+    "CCCCTAGTACGCTCTA": "#255B2A",
+    "CCCCTAGTTCGCTCTA": "#A23B51",
+    "CCCCTAGTTGACTA": "#526C2A"
+  },
+  "readLength": {
+    "read": {
+      "color": "#D96750",
+      "width": 1.8,
+      "dash": "solid",
+      "opacity": 1,
+      "mode": "lines"
+    },
+    "telomere": {
+      "color": "#228B22",
+      "width": 1.1,
+      "dash": "solid",
+      "opacity": 0.85,
+      "mode": "lines+markers",
+      "marker": {
+        "size": 2.5,
+        "color": "#228B22",
+        "line": {
+          "width": 0
+        }
+      }
+    },
+    "median": {
+      "color": "#4169E1",
+      "width": 2.8,
+      "dash": "solid",
+      "opacity": 1,
+      "mode": "lines"
+    }
+  },
+  "singleRead": {
+    "semantic": {
+      "canonical": "#7C3AED",
+      "density": "#3979CC",
+      "mismatch_density": "#D4651B",
+      "mismatch": "#008060",
+      "genomic_context": "#000000",
+      "mapping": "#276BD1",
+      "mapping_background": "#E0E5ED",
+      "boundary": "#243750",
+      "canonical_boundary": "#7C3AED",
+      "summary": "#243750",
+      "read_length": "#738292",
+      "unassigned": "#B5BDC7"
+    },
+    "nucleotides": {
+      "A": "#35A56F",
+      "C": "#387BD4",
+      "G": "#C89820",
+      "T": "#D85365",
+      "N": "#929BAA"
+    }
+  },
+  "barcodeDistribution": {
+    "read": "#299B37",
+    "short": "#7C3AED",
+    "threshold": "#9A6A48",
+    "summary": "#111111"
+  }
+}

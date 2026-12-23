@@ -11,6 +11,7 @@ Outputs are index.html (self-contained browser view) and source-data.json
 This renderer connects overview, barcode, and read pages. It never runs
 scientific analysis or infers missing chromosome annotations.
 """
+from dorado_workflow.reports.shared.visualization import semantic_color
 import argparse
 from pathlib import Path
 from ..storage.layout import atomic_text, SAVED_REPORTS_MARKER
@@ -37,7 +38,7 @@ ICONS = [
 ]
 
 
-def render_screen(run, results_root=None, summary_only=False, comparisons=None, track_sink=None):
+def render_screen(run, results_root=None, summary_only=False, comparisons=None, track_sink=None, progress=None):
     """Render an imported Run model without writing files or changing its data.
 
     Each summary row uses one barcode's recorded population. Unit conversion
@@ -58,7 +59,9 @@ def render_screen(run, results_root=None, summary_only=False, comparisons=None, 
     import plotly.graph_objects as go
     from plotly.offline import get_plotlyjs
     # Overview statistics are one row per barcode, without pooled summary cards.
-    comparisons = comparison_data(run) if comparisons is None else comparisons
+    progress = progress or (lambda message: None)
+    comparisons = comparison_data(run, progress=progress) if comparisons is None else comparisons
+    progress('Dashboard: operation: Building overview charts')
     distributions = [{"id": b.id, "label": b.label,
                       "lengths": asdict(b.metrics["filtered_length_records"])} for b in run.barcodes]
     nanotel_population = any(b.metrics.get("amount_of_telomeres") and
@@ -72,7 +75,7 @@ def render_screen(run, results_root=None, summary_only=False, comparisons=None, 
     bars = go.Figure(go.Bar(x=[x for x, _ in counts], y=[y for _, y in counts],
         customdata=[b.id for b in run.barcodes if b.metrics["amount_of_telomeres"].status == "available"],
         meta="barcode-links",
-        marker_color="#5996E8", width=0.55, text=[str(y) for _, y in counts], textposition="outside", cliponaxis=False,
+        marker_color=semantic_color('measured'), width=0.55, text=[str(y) for _, y in counts], textposition="outside", cliponaxis=False,
         hovertemplate="%{x}<br>%{y} telomeric reads<extra></extra>"))
     # Leave headroom for count labels, including an all-zero dataset.
     bars.update_layout(xaxis_title="Barcode", yaxis_title="Number of telomeric reads",
@@ -101,7 +104,7 @@ def render_screen(run, results_root=None, summary_only=False, comparisons=None, 
         # horizontally and never changes a read's length.
         boxes.add_trace(go.Violin(name=item["label"].replace("barcode", "BC"), y=values,
             customdata=customdata, points="all", bandwidth=1.0 if len(set(values)) > 1 else 0, spanmode="hard", scalemode="width", box=dict(visible=False), pointpos=0, fillcolor="rgba(0,0,0,0)", line=dict(color="rgba(0,0,0,0)", width=0),
-            marker=dict(color="#ffffff", size=7, line=dict(color="#299b37", width=1)), hovertemplate="%{customdata[2]}<br>Telomere length: %{y:.3f} kb<br>Click to open read<extra>%{fullData.name}</extra>"))
+            marker=dict(color="#ffffff", size=7, line=dict(color=semantic_color('measured'), width=1)), hovertemplate="%{customdata[2]}<br>Telomere length: %{y:.3f} kb<br>Click to open read<extra>%{fullData.name}</extra>"))
     boxes.update_layout(xaxis_title="Barcode", yaxis_title="Telomere length (kb)",
                         xaxis=dict(type='category',categoryorder='array',
                                    categoryarray=[trace.name for trace in boxes.data],
@@ -114,7 +117,7 @@ def render_screen(run, results_root=None, summary_only=False, comparisons=None, 
     # Both panels share typography, dimensions and offline Plotly settings.
     panels = []
     for index, title, fig, note in sorted([(3, "Telomeric Reads by Barcode", bars, "Post-filtered telomeric reads."),
-                                    (2, "Telomere Length by Barcode", boxes, "Post-filtered reads. Purple-filled circles: telomere length below the selected short cutoff. Hollow green circles: other reads. Black bars: median and IQR (25th–75th percentiles). Choose Linear or Logarithmic scale; zero lengths cannot appear on a logarithmic axis. A single read appears as a point.")] + comparison_figures(run, data=comparisons), key=lambda panel: panel[0]):
+                                    (2, "Telomere Length by Barcode", boxes, "Post-filtered reads. Filled circles: telomere length below the selected short cutoff. Hollow outlined circles: other reads. Black bars: median and IQR (25th–75th percentiles). Choose Linear or Logarithmic scale; zero lengths cannot appear on a logarithmic axis. A single read appears as a point.")] + comparison_figures(run, data=comparisons), key=lambda panel: panel[0]):
         if fig is None:
             panels.append(note)
             continue
@@ -135,7 +138,7 @@ def render_screen(run, results_root=None, summary_only=False, comparisons=None, 
                     if cutoff is not None:
                         fig.add_shape(type='line', name='short-telomere-cutoff', xref='x', x0=index-.35,
                                       x1=index+.35, yref='y', y0=cutoff, y1=cutoff,
-                                      line=dict(color='#b45309', width=1.5, dash='dash'))
+                                      line=dict(color=semantic_color('cutoff'), width=1.5, dash='dash'))
             note += ' Short percentages use n, the exported post-filtered reads plotted for each barcode; lengths equal to the cutoff are not short.'
             fig.update_layout(margin=dict(t=88))
         if index == 5:
@@ -152,15 +155,16 @@ def render_screen(run, results_root=None, summary_only=False, comparisons=None, 
         # own markup and initialization script.
         chart = fig.to_html(full_html=False, include_plotlyjs=False,
                             config={"responsive": True, "displaylogo": False, "scrollZoom": False})
-        width_style = ''
+        width_style = ' class="overview-full-width"' if index in (2, 5) else ''
         if index == 5:
             chart = '<div style="max-width:1400px;margin:0 auto">' + chart + '</div>'
         panels.append(f'<section{width_style}><h2><span class="number">{index}</span>{title}</h2>{chart}<p class="note">{note}</p></section>')
     from ..shared.barcode_exclusion import exclusion_data_html
     selection_data = exclusion_data_html(run, comparisons=comparisons)
     # Resolve beside this module, independent of the process working directory.
-    barcode_plots = length_plot_sections(run)
-    navigation, barcode_pages = barcode_views(run, ICONS, barcode_plots, results_root=results_root,summary_only=summary_only,comparisons=comparisons,track_sink=track_sink)
+    barcode_plots = length_plot_sections(run, progress=progress)
+    navigation, barcode_pages = barcode_views(run, ICONS, barcode_plots, results_root=results_root,summary_only=summary_only,comparisons=comparisons,track_sink=track_sink,progress=progress)
+    progress('Dashboard: operation: Assembling dashboard HTML')
     css = (Path(__file__).parents[1] / "assets" / "dashboard.css").read_text(encoding="utf-8")
     barcode_summary = barcode_summary_section(run, comparisons)
     body_attributes = ' data-run-label="' + escape(run.label, quote=True) + '"'
@@ -174,7 +178,9 @@ def render_screen(run, results_root=None, summary_only=False, comparisons=None, 
     if summary_only:
         css += 'body[data-summary-only] .reads-table tr:focus{outline:2px solid #d59a15}'
     # The per-barcode statistics table leads the overview comparison panels.
-    html = f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(report_title)}</title><style>{css}</style><script>{get_plotlyjs()}</script></head><body{body_attributes}><header><h1>{TITLE}</h1><span class="run-identity">{run_identity}</span></header><main><div id="run-overview">{navigation}{barcode_summary}<div class="charts">{"".join(panels)}</div>{selection_data}</div>{barcode_pages}<section id="unknown-barcode" hidden><h2>Barcode or read not found</h2><a href="#/">Back to All Barcodes</a></section>{SAVED_REPORTS_MARKER}</main>{ROUTER}</body></html>'
+    from ..shared.visualization import browser_visualization_runtime
+    visual_runtime = browser_visualization_runtime()
+    html = f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(report_title)}</title><style>{css}</style><script>{get_plotlyjs()}</script>{visual_runtime}</head><body{body_attributes}><header><h1>{TITLE}</h1><span class="run-identity">{run_identity}</span></header><main><div id="run-overview">{navigation}{barcode_summary}<div class="charts">{"".join(panels)}</div>{selection_data}</div>{barcode_pages}<section id="unknown-barcode" hidden><h2>Barcode or read not found</h2><a href="#/">Back to All Barcodes</a></section>{SAVED_REPORTS_MARKER}</main>{ROUTER.removeprefix(visual_runtime)}</body></html>'
     export_script = (Path(__file__).parents[1] / 'assets' / 'graph_export.js').read_text(encoding='utf-8')
     table_export_script = (Path(__file__).parents[1] / 'assets' / 'table_export.js').read_text(encoding='utf-8')
     spacing_script = (Path(__file__).parents[1] / 'assets' / 'chromosome_spacing.js').read_text(encoding='utf-8')
@@ -258,7 +264,7 @@ def main():
     print(generate_report(args.results, args.output).resolve())
 
 
-def render_summary(run, results_root=None, comparisons=None):
+def render_summary(run, results_root=None, comparisons=None, progress=None):
     """Render summary.
 
     Args:
@@ -269,10 +275,10 @@ def render_summary(run, results_root=None, comparisons=None):
     Returns:
         HTML markup for summary.
     """
-    return render_screen(run, results_root=results_root, summary_only=True, comparisons=comparisons)
+    return render_screen(run, results_root=results_root, summary_only=True, comparisons=comparisons, progress=progress)
 
 
-def write_summary_dashboard(run, destination, comparisons=None):
+def write_summary_dashboard(run, destination, comparisons=None, progress=None):
     """Write summary dashboard.
 
     Args:
@@ -285,7 +291,10 @@ def write_summary_dashboard(run, destination, comparisons=None):
     """
     from ..shared.report_identity import dashboard_filename
     destination = Path(destination).with_name(dashboard_filename(run.label, summary=True))
-    atomic_text(destination, render_summary(run, results_root=destination.parent, comparisons=comparisons))
+    page = render_summary(run, results_root=destination.parent, comparisons=comparisons, progress=progress)
+    if progress:
+        progress('Dashboard: operation: Saving Summary report HTML')
+    atomic_text(destination, page)
     return destination
 
 

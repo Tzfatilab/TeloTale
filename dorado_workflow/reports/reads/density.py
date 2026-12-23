@@ -1,4 +1,5 @@
 """Source-only adapters for the interactive per-read density and motif tracks."""
+from dorado_workflow.reports.shared.visualization import semantic_color
 from pathlib import Path
 from ..barcode.repeats import COMPOSITION_POLICY
 from dorado_workflow.reports.shared.colors import motif_color
@@ -134,8 +135,8 @@ def read_track_data(read, folder=None):
         result['repeat_composition'] = dict(start=summary['start']-1, end=summary['end'],
             composition_policy=COMPOSITION_POLICY,
             entries=[dict(label=label, bases=count,
-                          color='#b5bdc7' if label == 'Unassigned bases' else
-                          '#5F6875' if label.startswith('Overlapping ') else motif_color(label))
+                          color=semantic_color('unassigned') if label == 'Unassigned bases' else
+                          semantic_color('overlap') if label.startswith('Overlapping ') else motif_color(label))
                      for label, count in sorted(summary['base_counts'].items(), key=lambda item: (-item[1], item[0]))
                      if count > 0])
     quality = read.metrics.get('mean_read_quality')

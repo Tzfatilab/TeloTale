@@ -233,7 +233,7 @@ def read_populations(barcode):
     return cached
 
 
-def reads_section(barcode, results_root=None, show_completeness=True, summary_only=False, track_sink=None):
+def reads_section(barcode, results_root=None, show_completeness=True, summary_only=False, track_sink=None, progress=None):
     """Embed JSON safely; the browser inserts all source text with textContent.
 
     Args:
@@ -266,8 +266,12 @@ def reads_section(barcode, results_root=None, show_completeness=True, summary_on
     # selected read's track JSON is parsed, rather than every image at startup.
     completeness = saved_completeness(folder) if show_completeness else {}
     filter_reasons = saved_filter_reasons(folder)
+    progress = progress or (lambda message: None)
     track_scripts = []
-    for row in (rows or []) + extra_rows:
+    report_rows = (rows or []) + extra_rows
+    total = len(report_rows)
+    progress(f'Stage progress: dashboard-reads 0/{total} ({barcode.label})')
+    for read_index, row in enumerate(report_rows, 1):
         if show_completeness:
             row['completeness'] = completeness.get(row['header'])
         row['nanotel_filter_reason_detail'] = filter_reasons.get(row['header'])
@@ -279,6 +283,9 @@ def reads_section(barcode, results_root=None, show_completeness=True, summary_on
             encoded = json.dumps(data, ensure_ascii=True, separators=(',', ':')).replace('<', '\\u003c')
             track_scripts.append('<script type="application/json" id="read-tracks-' +
                 escape(row['id'], quote=True) + '">' + encoded + '</script>')
+        if read_index % 250 == 0:
+            progress(f'Stage progress: dashboard-reads {read_index}/{total} ({barcode.label})')
+    progress(f'Stage progress: dashboard-reads {total}/{total} ({barcode.label})')
     payload = json.dumps(rows, ensure_ascii=True).replace('<', '\\u003c')
     extra_payload = json.dumps(extra_rows, ensure_ascii=True).replace('<', '\\u003c')
     return ('<section class="read-browser" data-summary-only="'+str(summary_only).lower()+'">')+'''<div class="reads-toolbar">

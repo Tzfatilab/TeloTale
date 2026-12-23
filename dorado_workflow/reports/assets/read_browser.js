@@ -541,7 +541,8 @@
     // Keep the report read number independent of table sorting and plot rank.
     const summary=node('div','',detail); summary.className='read-summary-header';
     const identity=node('div','',summary); identity.className='read-summary-identity';
-    node('h2',read.label.startsWith('Read ')?read.label:'Read: '+read.label,identity);
+    // The breadcrumb and statistics title already identify the read.
+    identity.hidden=true;
     const statsTitle=node('h2','',summary);statsTitle.className='read-statistics-title';
     node('span','1',statsTitle).className='number';
     statsTitle.appendChild(document.createTextNode('Key Statistics ('+read.label+')'));
@@ -611,6 +612,7 @@
     const statusText=read.plot_only?'Data unavailable':source.page.dataset.kmEnabled==='true'?read.read_status:
       read.excluded?'Excluded by filtering':null;
     if (statusText && statusText !== 'Included') {
+      identity.hidden=false;
       const statusLabel=node('p',statusText,identity);statusLabel.className='read-state-label';
       statusLabel.title=read.filter_reason;
     }

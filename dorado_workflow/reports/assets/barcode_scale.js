@@ -9,7 +9,7 @@ window.reportBarcodeShortColors=(figure,cutoffForTrace=trace=>{
     const cutoff=cutoffForTrace(trace);
     trace.selectedpoints=(trace.y||[]).flatMap((value,index)=>
       typeof value==='number'&&Number.isFinite(value)&&value>=0&&Number.isFinite(cutoff)&&cutoff>0&&value<cutoff/1000?[index]:[]);
-    trace.selected={marker:{color:'#7c3aed',opacity:1}};
+    trace.selected={marker:{color:window.reportVisualizationTheme.barcodeDistribution.short,opacity:1}};
     trace.unselected={marker:{color:'#ffffff',opacity:1}};
   }
   return figure;
@@ -26,6 +26,13 @@ window.reportBarcodeDistributionStyle=(figure,graphWidth=figure.layout.width)=>{
   layout.showlegend=groups.length>0;
   layout.shapes=(layout.shapes||[]).filter(s=>!String(s.name||'').startsWith('barcode-distribution-summary:'));
   if(!groups.length)return figure;
+  const colors=window.reportVisualizationTheme.barcodeDistribution;
+  for(const shape of layout.shapes||[])if(shape.name==='short-telomere-cutoff'){
+    shape.line={...shape.line,color:colors.threshold,width:1.2};
+  }
+  for(const annotation of layout.annotations||[])if(annotation.name==='short-telomere-cutoff-label'){
+    annotation.font={...annotation.font,color:colors.threshold};
+  }
   // One/few barcodes must not stretch a cloud of reads across the whole screen.
   // Cap the initial per-group footprint in pixels, retaining normal spacing in
   // multi-barcode views and the same scale for the summary bars.
@@ -49,7 +56,7 @@ window.reportBarcodeDistributionStyle=(figure,graphWidth=figure.layout.width)=>{
     Object.assign(trace,{type:'violin',points:'all',pointpos:0,jitter:.8,width:groupWidth,
       fillcolor:'rgba(0,0,0,0)',line:{color:'rgba(0,0,0,0)',width:0},
       box:{visible:false},meanline:{visible:false},opacity:1,showlegend:false,
-      marker:{color:'#ffffff',size:7,opacity:1,line:{color:'#299b37',width:1}}});
+      marker:{color:'#ffffff',size:7,opacity:1,line:{color:window.reportVisualizationTheme.barcodeDistribution.read,width:1}}});
     const values=(trace.y||[]).filter(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0).slice().sort((a,b)=>a-b);
     if(!values.length)return;
     const q1=quantile(values,.25),median=quantile(values,.5),q3=quantile(values,.75);
@@ -71,13 +78,13 @@ window.reportBarcodeDistributionStyle=(figure,graphWidth=figure.layout.width)=>{
   });
   layout.xaxis={...layout.xaxis,showgrid:false,showline:true,linecolor:'#111111',linewidth:2,
     ticks:'outside',tickcolor:'#111111',tickwidth:2,zeroline:false};
-  layout.yaxis={...layout.yaxis,showgrid:true,gridcolor:'#777777',griddash:'dot',gridwidth:1,
+  layout.yaxis={...layout.yaxis,showgrid:true,gridcolor:window.reportVisualization.theme.population.grid,griddash:'dot',gridwidth:1,
     showline:true,linecolor:'#111111',linewidth:2,ticks:'outside',tickcolor:'#111111',tickwidth:2,zeroline:false};
   const legend=(name,mode,marker={},line={})=>({type:'scatter',x:[null],y:[null],name,mode,
     marker,line,showlegend:true,hoverinfo:'skip',meta:{barcodeDistributionLegend:true}});
   figure.data.push(
-    legend('Below short-telomere cutoff','markers',{color:'#7c3aed',size:9,line:{color:'#299b37',width:1}}),
-    legend('At or above cutoff','markers',{color:'#ffffff',size:9,line:{color:'#299b37',width:1}}),
+    legend('Below short-telomere cutoff','markers',{color:window.reportVisualizationTheme.barcodeDistribution.short,size:9,line:{color:window.reportVisualizationTheme.barcodeDistribution.read,width:1}}),
+    legend('At or above cutoff','markers',{color:'#ffffff',size:9,line:{color:window.reportVisualizationTheme.barcodeDistribution.read,width:1}}),
     legend('Median and interquartile range','lines',undefined,{color:'#111111',width:3}));
   layout.legend={...layout.legend,orientation:'h',x:0,y:1.22,xanchor:'left',yanchor:'bottom',
     itemclick:false,itemdoubleclick:false,font:{size:12,color:'#20324c'}};

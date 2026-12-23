@@ -1,26 +1,11 @@
 """Stable motif colors shared by overview, barcode and read presentations."""
 import colorsys
 import hashlib
+from .visualization import visualization_theme, semantic_color
 
 # Canonical repeats are context, never a TVR category. Preset variants receive
 # distinct colors; reverse complements share the same biological motif color.
-PRESET = {
-    'TCAGGG': '#D03939',  # red
-    'TGAGGG': '#009CA6',  # turquoise
-    'TTGGGG': '#800E3F',  # burgundy
-    'CGAGGG': '#C218A8',  # magenta
-    'CTAGGG': '#E7A8B8',  # blush
-    'CTGGGG': '#77D8EB',  # light cyan, distinct from TGAGGG turquoise
-    'TAAGGG': '#7C4A21',  # brown
-    'TCCGGG': '#91BA22',  # lime
-    'TTCGGG': '#172653',  # navy
-    'CTAGG': '#6F6D00',   # olive
-    'AACCGC': '#005566',  # deep teal (orange is reserved for mismatch density)
-    'CCCCTAGAACTCTTA': '#537C98',  # slate blue
-    'CCCCTAGTACGCTCTA': '#255B2A',  # forest
-    'CCCCTAGTTCGCTCTA': '#EF476F',  # rose
-    'CCCCTAGTTGACTA': '#B9A5E8',    # lavender
-}
+PRESET = visualization_theme()['motifs']
 
 
 def motif_color(label):
@@ -33,12 +18,12 @@ def motif_color(label):
         Deterministic hexadecimal display color for the motif label.
     """
     if label == 'TSQ':
-        return '#005566'
+        return semantic_color('tsq')
     if label == 'Canonical' or label.endswith(' (canonical)'):
-        return '#7C3AED'
+        return semantic_color('canonical')
     # Mismatch sequences are combined into one presentation category.
     if label == 'Mismatch':
-        return '#008060'
+        return semantic_color('mismatch')
     motif = label.upper()
     reverse = motif.translate(str.maketrans('ACGT', 'TGCA'))[::-1]
     for key in (motif, reverse):
@@ -47,5 +32,16 @@ def motif_color(label):
     # User-defined motifs get deterministic hues rather than one purple fallback.
     key = min(motif, reverse)
     hue = int(hashlib.sha256(key.encode()).hexdigest()[:8], 16) / 0x100000000
-    rgb = colorsys.hls_to_rgb(hue, .46, .62)
+    # Reserve purple for canonical sequence and orange/brown for mismatches.
+    # Shift conflicting user-defined TVR hues into the green range, stably.
+    if .055 <= hue <= .17 or .66 <= hue <= .90:
+        hue = .27 + (hue * .19)
+    lightness = .40
+    rgb = colorsys.hls_to_rgb(hue, lightness, .48)
+    def contrast(color):
+        linear = [(v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4) for v in color]
+        return 1.05 / (sum(v * w for v, w in zip(linear, (.2126, .7152, .0722))) + .05)
+    while contrast(rgb) < 4.6:
+        lightness -= .01
+        rgb = colorsys.hls_to_rgb(hue, lightness, .48)
     return '#' + ''.join(f'{round(channel * 255):02X}' for channel in rgb)

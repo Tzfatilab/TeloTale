@@ -329,8 +329,10 @@
           if(figure.data.some(t=>t.type==='pie'))compositionGraph(figure,section);
           figure.layout.meta={...figure.layout.meta,barcodeSelection:{included:pages.filter(p=>!excluded.has(p.id)).map(p=>facts.get(p.id).barcode_id),excluded:[...excluded].map(id=>facts.get(id).barcode_id)}};
           if(excluded.size){
+            // Keep selection scope above the data rectangle, including tall bars.
+            figure.layout.margin={...figure.layout.margin,t:Math.max(42,figure.layout.margin?.t||0)};
             figure.layout.annotations=figure.layout.annotations||[];
-            figure.layout.annotations.push({name:'barcode-selection-scope',text:(pages.length-excluded.size)+' / '+pages.length+' barcodes included',xref:'paper',yref:'paper',x:1,y:1,xanchor:'right',yanchor:'top',showarrow:false,bgcolor:'#fff6e8',font:{size:11,color:'#8b4619'}});
+            figure.layout.annotations.push({name:'barcode-selection-scope',text:(pages.length-excluded.size)+' / '+pages.length+' barcodes included',xref:'paper',yref:'paper',x:1,y:1,xanchor:'right',yanchor:'bottom',yshift:8,showarrow:false,bgcolor:'#fff6e8',font:{size:11,color:'#8b4619'}});
             if(!included().length)figure.layout.annotations.push({name:'barcode-selection-empty',text:'No barcodes selected',xref:'paper',yref:'paper',x:.5,y:.5,showarrow:false});
           }
           window.reportBarcodeDistributionStyle?.(figure,graph.clientWidth);

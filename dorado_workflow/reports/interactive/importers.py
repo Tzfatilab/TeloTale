@@ -19,7 +19,7 @@ from openpyxl import load_workbook
 
 from dorado_workflow.reports.exports.workbook import barcode_from_summary_filename
 from ..shared.mapping_labels import annotate_alignment
-from .coordinates import normalize_interval
+from .coordinates import normalize_interval, interval_endpoints
 from .identities import ReadIndex, serial_number
 from .supplementary import import_statistics, chromosome_fact, detected_chromosomes
 from .models import (Availability as A, Barcode, Evidence, Fact, Read, Run,
@@ -249,13 +249,19 @@ class ResultImporter:
             if entry.get("schema_version") != "2" or not key or not entry.get("read_id") or key in lookup:
                 raise ValueError(f"Invalid/duplicate compact read index: {index_path.name}")
             lookup[key] = entry["read_id"]
+        method_aliases = {}
         def expanded():
             for row, ev in rows:
                 if row.get("schema_version") != "2" or row.get("read_id") not in lookup:
                     raise ValueError(f"Unsupported compact detail identity/schema: {path.name}")
-                methods = row.get("method", "").split("|")
-                if len(set(methods)) != len(methods) or not set(methods) <= {"exact", "mismatch", "tvr_inclusive", "tvr_only", "tsq_inclusive"}:
-                    raise ValueError(f"Invalid compact method aliases: {path.name}")
+                method_text = row.get("method", "")
+                methods = method_aliases.get(method_text)
+                if methods is None:
+                    methods = tuple(method_text.split("|"))
+                    if len(set(methods)) != len(methods) or not set(methods) <= {"exact", "mismatch", "tvr_inclusive", "tvr_only", "tsq_inclusive"}:
+                        raise ValueError(f"Invalid compact method aliases: {path.name}")
+                    if len(method_aliases) < 128:
+                        method_aliases[method_text] = methods
                 for method in methods:
                     yield dict(row, Serial=row["read_id"], read_id=lookup[row["read_id"]], method=method), ev
         return headers, expanded(), source
@@ -369,21 +375,23 @@ class ResultImporter:
                         invalid.add(read.id)
                     methods.add(method)
                     continue
-                interval = normalize_interval(row.get("start"), row.get("end"),
-                    convention=row.get("convention"), space=row.get("space"), evidence=[ev],
-                    length=read.metrics["read_length"].value)["normalized"]
+                try:
+                    bounds = interval_endpoints(row.get("start"), row.get("end"),
+                        convention=row.get("convention"), length=read.metrics["read_length"].value)
+                except (ValueError, TypeError, OverflowError):
+                    bounds = None
                 motif, matched = row.get("motif", ""), row.get("matched_sequence", "")
                 allowance = row.get("max_mismatch")
-                if (row.get("record_type") != "match" or interval.status != A.AVAILABLE
+                if (row.get("record_type") != "match" or bounds is None
                         or row.get("role") not in {"canonical", "tvr"}
                         or not re.fullmatch(r"[ACGTWSMKRYBDHVN]+", motif)
                         or not re.fullmatch(r"[ACGTWSMKRYBDHVN]+", matched)
                         or allowance not in {"0", "1"}
-                        or len(matched) != interval.value["end"] - interval.value["start"]):
+                        or len(matched) != bounds[1] - bounds[0]):
                     invalid.add(read.id); continue
                 records.setdefault(read.id, []).append(dict(method=method, motif=motif,
                     matched_sequence=matched, role=row["role"], max_mismatch=int(allowance),
-                    start=interval.value["start"], end=interval.value["end"]))
+                    start=bounds[0], end=bounds[1]))
         for read in barcode.reads:
             if read.id not in evidence:
                 continue
@@ -433,20 +441,23 @@ class ResultImporter:
                     barcode.warnings.append(f"{path.name}: density read ID unmatched or ambiguous")
                     continue
                 read = targets[0]
-                interval = normalize_interval(row.get("start"), row.get("end"),
-                    convention=row.get("convention"), space=row.get("space"), evidence=[ev])["normalized"]
-                density = number(row, "density", ev, maximum=1)
+                try:
+                    bounds = interval_endpoints(row.get("start"), row.get("end"),
+                        convention=row.get("convention"))
+                    density = number_value(row.get("density"), maximum=1)
+                except (ValueError, TypeError, OverflowError):
+                    invalid.add(read.id)
+                    continue
                 method = row.get("method")
-                if (interval.status != A.AVAILABLE or density.status != A.AVAILABLE
-                        or row.get("space") != "nanotel_analyzed_read"
+                if (row.get("space") != "nanotel_analyzed_read"
                         or method not in read.calls
                         or (read.metrics["read_length"].status == A.AVAILABLE
-                            and interval.value["end"] > read.metrics["read_length"].value)):
+                            and bounds[1] > read.metrics["read_length"].value)):
                     invalid.add(read.id)
                     continue
                 collected.setdefault(read.id, []).append(({
-                    "method": method, "start": interval.value["start"],
-                    "end": interval.value["end"], "density": density.value}, ev))
+                    "method": method, "start": bounds[0],
+                    "end": bounds[1], "density": density}, ev))
         for read in barcode.reads:
             samples = collected.get(read.id, [])
             seen = set()
@@ -1057,6 +1068,18 @@ def identity(row):
     return str(value).strip() if value is not None else ""
 
 
+
+def number_value(value, *, unit=None, population=None, maximum=None):
+    """Parse the same numeric value used by Facts without temporary wrappers."""
+    parsed = float(value)
+    if isinstance(value, bool) or not math.isfinite(parsed) or parsed < 0 or (maximum is not None and parsed > maximum):
+        raise ValueError()
+    if unit in {"bp", "reads"} and not parsed.is_integer():
+        if population is None or unit == "reads":
+            raise ValueError()
+    return int(parsed) if parsed.is_integer() else parsed
+
+
 def number(row, key, ev, *, unit=None, population=None, maximum=None):
     # Normalize one numeric source cell into a Fact, preserving field-level evidence.
     # Missing cells are unavailable; invalid values are invalid, never coerced to zero.
@@ -1077,14 +1100,8 @@ def number(row, key, ev, *, unit=None, population=None, maximum=None):
     if value is None or str(value).strip() in {"", "NA", "NaN", "nan"}:
         return unavailable(f"{key} not exported or unavailable")
     try:
-        parsed = float(value)
-        if isinstance(value, bool) or not math.isfinite(parsed) or parsed < 0 or (maximum is not None and parsed > maximum):
-            raise ValueError()
-        if unit in {"bp", "reads"} and not parsed.is_integer():
-            # Summary medians can be fractional; individual lengths cannot.
-            if population is None or unit == "reads":
-                raise ValueError()
-        return Fact(A.AVAILABLE, int(parsed) if parsed.is_integer() else parsed, unit=unit,
+        parsed = number_value(value, unit=unit, population=population, maximum=maximum)
+        return Fact(A.AVAILABLE, parsed, unit=unit,
                     population=population, evidence=[Evidence(ev.source_id, ev.row, [key])])
     except (ValueError, TypeError, OverflowError):
         return unavailable(f"Invalid source value for {key}: {value!r}", A.INVALID)

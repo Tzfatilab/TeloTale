@@ -1,4 +1,5 @@
 """Presentation-only comparisons of exported, post-filtered telomere records."""
+from dorado_workflow.reports.shared.visualization import visualization_theme
 from collections import Counter, defaultdict
 from html import escape
 from statistics import mean, median, quantiles
@@ -75,7 +76,7 @@ class _PositionCollector:
         return self.positions if self.bins is None else list(self.bins.values())
 
 
-def comparison_data(run):
+def comparison_data(run, progress=None):
     """Build TVR summaries and chromosome length groups from exported reads.
 
     TVR matches must be complete inside the exported interval and pass motif
@@ -100,7 +101,9 @@ def comparison_data(run):
     mismatch_mode = tvr_enabled(run.settings) is False and tsq_enabled(run.settings) is not True and mismatch_enabled(run.settings) is True
     mismatch_rows, mismatch_omitted = [], []
     observations = defaultdict(list)
-    for barcode in run.barcodes:
+    progress = progress or (lambda message: None)
+    for barcode_index, barcode in enumerate(run.barcodes):
+        progress(f'Stage progress: dashboard-comparisons {barcode_index}/{len(run.barcodes)} ({barcode.label})')
         if mismatch_mode:
             mismatch_row = mismatch_composition(barcode)
             if mismatch_row is None:
@@ -180,6 +183,7 @@ def comparison_data(run):
             composition.append(entry)
         else:
             omitted.append(barcode.label)
+    progress(f'Stage progress: dashboard-comparisons {len(run.barcodes)}/{len(run.barcodes)} (complete)')
     # Presentation quartiles use linear interpolation (inclusive/type 7).
     # Single-read groups have coincident quartiles, not a fabricated spread.
     cells = []
@@ -258,7 +262,7 @@ def comparison_figures(run, data=None):
         heatmap.add_trace(go.Heatmap(x=chroms,y=[b.replace("barcode","BC") for b in barcodes],
             z=[[lookup.get((b,c),{}).get("mean_kb") for c in chroms] for b in barcodes],
             customdata=[[lookup.get((b,c),{}).get("reads",0) for c in chroms] for b in barcodes],
-            colorscale="RdYlBu_r",xgap=1,ygap=1,hoverongaps=False,
+            colorscale=visualization_theme()['sequential'],xgap=1,ygap=1,hoverongaps=False,
             colorbar=dict(title="Average telomere<br>length (kb)"),
             hovertemplate="%{y} / %{x}<br>Average: %{z:.3f} kb<br>%{customdata} reads<extra></extra>"))
     heatmap.update_layout(xaxis_title="Chromosome",yaxis_title="Barcode",yaxis_autorange="reversed")

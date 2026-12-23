@@ -269,14 +269,17 @@ class RAnalyzer(ProcessorBase):
             if engine == 'python':
                 self.context.logger.info("Post-analysis engine: Python port")
                 launcher = [sys.executable, "-u", "-m", "dorado_workflow.r_analysis_port"]
+                # -m resolves the package from the project root, not the R folder.
+                working_directory = Path(__file__).resolve().parents[2]
             else:
                 self.context.logger.info(f"Post-analysis engine: R - {reason}")
                 launcher = ["Rscript", str(r_script_path)]
+                working_directory = r_analysis_dir
             command = format_command(launcher + [str(config_path), str(trial_name)])
 
             self.context.logger.info(f"Command: {command}", gui_visible=False)
             self.context.command_executor.execute(
-                command, cwd=r_analysis_dir, stream_output=True
+                command, cwd=working_directory, stream_output=True
             )
 
             # Capture counts before Summary mode removes its CSV intermediates.

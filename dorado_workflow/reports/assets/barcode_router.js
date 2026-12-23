@@ -14,9 +14,10 @@
     layout.annotations=[];
     const label=method==='mismatch_length'?'including mismatch':'canonical';
     let note=`Table filters: ${rows.length.toLocaleString()} matching reads. Telomere lengths: ${label}. `;
-    let data;
+    let data, model_lengths_bp;
     if(section.dataset.lengthPopulationChart==='histogram') {
       const lengths=rows.map(r=>r[method]).filter(v=>numeric(v)&&v>0);
+      model_lengths_bp=lengths;
       data=[{type:'histogram',x:lengths,name:'Telomeric reads',marker:{color:'#dbe7f6'},histnorm:'',nbinsx:50}];
       layout.yaxis.title={text:'Read count'};
       layout.updatemenus=[{buttons:[
@@ -27,9 +28,9 @@
     } else {
       const ordered=rows.slice().sort((a,b)=>(numeric(b.length)?b.length:0)-(numeric(a.length)?a.length:0));
       const x=ordered.map((_,i)=>i+1);
-      data=[['length','Total read length','#e8735a'],[method,`Telomere length (${label})`,'#228b22']].map(([key,name,color])=>({
-        type:'scatter',x,y:ordered.map(r=>numeric(r[key])?r[key]/1000:null),mode:'lines+markers',
-        name,line:{color},marker:{size:4},meta:'read-links',customdata:ordered.map(r=>[page.id,r.id]),
+      data=[['length','Total read length',window.reportVisualization.semantic('read_length')],[method,`Telomere length (${label})`,window.reportVisualization.semantic('telomere_length')]].map(([key,name,color])=>({
+        type:'scatter',x,y:ordered.map(r=>numeric(r[key])?r[key]/1000:null),mode:'lines',
+        name,...window.reportVisualization.readLengthStyle(key==='length'?'read':'telomere'),meta:'read-links',customdata:ordered.map(r=>[page.id,r.id]),
         text:ordered.map(r=>r.label),hovertemplate:`%{text}<br>${name}: %{y:.3f} kb<extra></extra>`
       }));
       // Two heaps keep the cumulative median fast even for large selections.
@@ -45,37 +46,69 @@
         if(high.length>low.length)push(low,pop(high,less),greater);
         return low.length===high.length?(low[0]+high[0])/2:low[0];
       });
-      data.push({type:'scatter',x,y:median,mode:'lines',name:'Running median telomere length',line:{color:'#4169e1',width:2.5},hovertemplate:'Running median telomere length: %{y:.3f} kb<extra></extra>'});
+      data.push({type:'scatter',x,y:median,mode:'lines',name:'Running median telomere length',...window.reportVisualization.readLengthStyle('median'),hovertemplate:'Running median telomere length: %{y:.3f} kb<extra></extra>'});
       note+='Sorted by total read length. Running median uses measured telomere lengths in this order; missing values are excluded. Summary cards remain after filtering.';
     }
     if(!rows.length)layout.annotations=[{text:'No reads match these table filters',x:.5,y:.5,xref:'paper',yref:'paper',showarrow:false}];
-    return {figure:{data,layout},note};
+    return {figure:{data,layout},note,model_lengths_bp};
+  }
+  function distributionControlGroup(controls,kind,label) {
+    let group=controls.querySelector('[data-control-group="'+kind+'"]');
+    if(!group){
+      const wrapper=document.createElement('div');wrapper.className='distribution-control';
+      const caption=document.createElement('span');caption.className='distribution-control-label';caption.textContent=label;
+      group=document.createElement('div');group.className='segmented-control';group.dataset.controlGroup=kind;
+      group.setAttribute('role','group');group.setAttribute('aria-label',label);
+      wrapper.appendChild(caption);wrapper.appendChild(group);controls.appendChild(wrapper);
+    }
+    return group;
   }
   function updateLengthPlot(plot, page) {
     plot.populationRender = (plot.populationRender || Promise.resolve()).then(async () => {
       const population = page.dataset.lengthPopulation || 'filtered';
       const selection=page.readLengthSelection;
-      const renderKey=population+(selection?':'+selection.key:'')+':cutoff:'+page.dataset.shortCutoffBp;
+      const section = plot.closest('[data-length-population-chart]');
+      const histogram=section.dataset.lengthPopulationChart==='histogram';
+      const view=histogram?(section.dataset.distributionView||'original'):'original';
+      const renderKey=population+(selection?':'+selection.key:'')+':cutoff:'+page.dataset.shortCutoffBp+':view:'+view;
       if (plot.dataset.population === renderKey && plot._fullLayout) {
+        if(histogram)controlsForView(section,plot,page,view);
+        if(plot.lastPopulationNote)section.querySelector(':scope > p.note').textContent=plot.lastPopulationNote;
+        if(histogram)window.reportTwoPopulation.renderSummary(section,plot.lastPopulationModel);
         if (!page.hidden) Plotly.Plots.resize(plot);
         return;
       }
-      const section = plot.closest('[data-length-population-chart]');
       const variants = JSON.parse(section.querySelector('.length-population-figures').textContent);
       let selected = variants[population];
       if(selection&&selected?.figure)selected=tableLengthFigure(page,section,selected,selection.rows);
       const figure = selected?.figure || {data:[], layout:{}};
       // Clone because Plotly mutates arrays and layout metadata during rendering.
-      const copy = JSON.parse(JSON.stringify(figure));
+      let copy = JSON.parse(JSON.stringify(figure));
+      if(histogram)window.reportTwoPopulation.prepareHistogram(copy,selected?.model_lengths_bp||[]);
+      let modelNote='', fitted=false, modelSummary=null;
+      if(histogram)window.reportTwoPopulation.renderSummary(section,null);
+      if(histogram && view==='two-population') {
+        section.setAttribute('aria-busy','true');
+        section.querySelector(':scope > p.note').textContent='Fitting two populations...';
+        controlsForView(section,plot,page,view);
+        try {
+          copy=await window.reportTwoPopulation.figure(selected?.model_lengths_bp||[],copy,plot);
+          modelNote=copy.note;modelSummary=copy.summary;fitted=true;
+        } catch(error) {
+          if(error.cancelled) return;
+          modelNote='Two-population model unavailable: '+error.message+' Original distribution is shown.';
+        } finally {section.removeAttribute('aria-busy');}
+      }
+      window.reportPopulationStyle.alignLengthLayout(copy.layout);
       window.reportShortCutoff?.transform(copy, page, section.dataset.lengthPopulationChart);
       const controls = section.querySelector('.histogram-controls');
-      const oldUnit = controls.querySelector('button[aria-pressed="true"]')?.textContent || 'Read count';
+      const oldUnit = controls.querySelector('button[data-histogram-unit][aria-pressed="true"]')?.textContent || 'Read count';
       controls.replaceChildren();
       const menu = (copy.layout.updatemenus || []).find(m => m.buttons?.some(b => b.label === 'Read count'));
       if (menu) menu.visible = false;
-      if (plot._fullLayout) await Plotly.react(plot, copy.data, copy.layout, {...copy.config, responsive:true});
+      if (plot._fullLayout) await Plotly.react(plot, copy.data, copy.layout, {...copy.config, responsive:true,...(histogram?{displayModeBar:'hover',displaylogo:false}:{})});
       else {
-        await Plotly.newPlot(plot, copy.data, copy.layout, {...copy.config, responsive:true});
+        await Plotly.newPlot(plot, copy.data, copy.layout, {...copy.config, responsive:true,...(histogram?{displayModeBar:'hover',displaylogo:false}:{})});
         plot.on('plotly_click', event => {
           const point = event.points[0];
           // Summary routes resolve to the matching table row; Full routes open
@@ -88,22 +121,48 @@
         for (const saved of menu.buttons) {
           const button = document.createElement('button');
           button.type = 'button'; button.textContent = saved.label;
+          button.dataset.histogramUnit=saved.label;
           button.setAttribute('aria-pressed', String(saved.label === oldUnit));
           button.onclick = () => Plotly.update(plot, ...saved.args).then(() => {
-            controls.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+            controls.querySelectorAll('button[data-histogram-unit]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
           });
-          controls.appendChild(button);
+          (histogram?distributionControlGroup(controls,'units','Y-axis'):controls).appendChild(button);
         }
         const active = menu.buttons.find(b => b.label === oldUnit);
         if (active) await Plotly.update(plot, ...active.args);
       }
-      section.querySelector(':scope > p.note').textContent = selected?.note || 'Selected population is unavailable.';
+      if(histogram)controlsForView(section,plot,page,view);
+      const prefix=fitted?(selection?'Table-filtered reads. ':({filtered:'After filtering. ',all:'Before filtering. ',excluded:'Excluded by filtering. '}[population]||''))+'Telomere lengths: '+(page.dataset.mismatchEnabled==='true'?'including mismatch. ':'canonical. '):(selected?.note || 'Selected population is unavailable.');
+      plot.lastPopulationNote=prefix+(modelNote?' '+modelNote:'');
+      section.querySelector(':scope > p.note').textContent=plot.lastPopulationNote;
+      plot.lastPopulationModel=modelSummary;
+      if(histogram)window.reportTwoPopulation.renderSummary(section,modelSummary);
       // The live graph is also the PNG/interactive export source.
       plot.dataset.population = renderKey;
-    }).catch(() => {
+    }).catch(error => {
+      if(error.cancelled)return;
       delete plot.dataset.population;
       plot.closest('section').querySelector(':scope > p.note').textContent = 'This population could not be displayed. Select it again to retry.';
     });
+  }
+  function controlsForView(section,plot,page,view) {
+    const controls=section.querySelector('.histogram-controls');
+    const group=distributionControlGroup(controls,'model','Distribution model');
+    for(const [value,label] of [['original','Original'],['two-population','Two populations']]) {
+      let button=controls.querySelector('[data-distribution-view="'+value+'"]');
+      if(!button) {
+        button=document.createElement('button');button.type='button';button.textContent=label;
+        button.dataset.distributionView=value;
+        button.title=value==='two-population'?'Fit two normal components to the selected measured lengths':'Show the original observed distribution';
+        button.onclick=()=>{
+          section.dataset.distributionView=value;
+          window.reportTwoPopulation.cancel(plot);
+          updateLengthPlot(plot,page);
+        };
+        group.appendChild(button);
+      }
+      button.setAttribute('aria-pressed',String(value===view));
+    }
   }
   document.addEventListener('short-cutoff-change', event => {
     for(const page of pages)if(!page.hidden)page.querySelectorAll('[data-length-population-chart] .saved-histogram').forEach(plot=>{
@@ -112,7 +171,7 @@
   });
   document.addEventListener('read-population-change', event => {
     const page = event.target.closest('.barcode-page');
-    if (page && !page.hidden) page.querySelectorAll('[data-length-population-chart] .saved-histogram').forEach(plot => updateLengthPlot(plot, page));
+    if (page && !page.hidden) page.querySelectorAll('[data-length-population-chart] .saved-histogram').forEach(plot => {window.reportTwoPopulation.cancel(plot);updateLengthPlot(plot, page);});
   });
   // Function: route.
   // Inputs: None; uses the current report/browser state.
@@ -217,7 +276,7 @@
                   b.setAttribute('aria-pressed', String(b === button)));
               });
             });
-            controls.appendChild(button);
+            (histogram?distributionControlGroup(controls,'units','Y-axis'):controls).appendChild(button);
           });
         })
         .catch(() => { delete plot.dataset.started; plot.textContent = 'This chart could not be displayed. Return to this barcode to retry.'; });

@@ -1,4 +1,5 @@
 """Presentation counts over complete, already-filtered length exports."""
+from dorado_workflow.reports.shared.visualization import semantic_color
 from html import escape
 import math
 
@@ -161,9 +162,9 @@ def add_cutoff_line(layout, cutoff_bp, *, axis='y', unit='kb', label_outside=Fal
         return
     value = cutoff_bp / (1000 if unit == 'kb' else 1)
     shape = dict(type='line', name='short-telomere-cutoff',
-                 line=dict(color='#b45309', width=1.5, dash='dash'))
+                 line=dict(color=semantic_color('cutoff'), width=1.5, dash='dash'))
     annotation = dict(name='short-telomere-cutoff-label', showarrow=False,
-                      text=f'Short telomeres: < {cutoff_bp / 1000:g} kb', font=dict(size=12, color='#92400e'))
+                      text=f'Short telomeres: < {cutoff_bp / 1000:g} kb', font=dict(size=12, color=semantic_color('cutoff')))
     if axis == 'y' and label_outside:
         shape.update(xref='paper', x0=0, x1=1, yref='y', y0=value, y1=value)
         annotation.update(xref='paper', x=1, xanchor='left', xshift=6, yref='y', y=value, yanchor='middle',

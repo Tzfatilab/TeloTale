@@ -53,7 +53,7 @@ window.readRepeatSummary = data => {
       if (width > 0) {
         const last=unassignedRegions[unassignedRegions.length-1];
         if(last && last.end===previous) last.end=position;
-        else unassignedRegions.push({start:previous,end:position,matches:null,motif:'Unassigned bases',color:'#b5bdc7'});
+        else unassignedRegions.push({start:previous,end:position,matches:null,motif:'Unassigned bases',color:window.reportVisualization.semantic('unassigned')});
       }
     }
     else if(!sourceComposition) {
@@ -87,15 +87,20 @@ window.readRepeatSummary = data => {
       else {last={start:hit.start,end:hit.end,matches:1,motif:groups[index].label,color:groups[index].color};regions.push(last);}
     });
   });
-  if (overlap) groups.push({label: variantOverlapOnly ? 'Overlapping TVRs (equal length)' : 'Overlapping motifs (equal priority)', color: '#5F6875', bases: overlap});
-  if (unassigned) groups.push({label: 'Unassigned bases', color: '#b5bdc7', bases: unassigned});
+  if (overlap) groups.push({label: variantOverlapOnly ? 'Overlapping TVRs (equal length)' : 'Overlapping motifs (equal priority)', color: window.reportVisualization.semantic('overlap'), bases: overlap});
+  if (unassigned) groups.push({label: 'Unassigned bases', color: window.reportVisualization.semantic('unassigned'), bases: unassigned});
   regions.sort((a, b) => a.start - b.start || a.end - b.end || a.motif.localeCompare(b.motif));
   const combined=new Map();
   for(const group of groups){
     if(!combined.has(group.label))combined.set(group.label,{...group,bases:0});
     combined.get(group.label).bases+=group.bases;
   }
-  return {start, end, regions, unassignedRegions, composition: sourceComposition || [...combined.values()].filter(g => g.bases > 0).sort((a,b)=>b.bases-a.bases||a.label.localeCompare(b.label))};
+  const presentationColor=(label,color)=>window.reportSingleReadStyle.motifColor(label,color);
+  return {start, end,
+    regions:regions.map(region=>({...region,color:presentationColor(region.motif,region.color)})),
+    unassignedRegions:unassignedRegions.map(region=>({...region,color:presentationColor(region.motif,region.color)})),
+    composition:(sourceComposition || [...combined.values()].filter(g => g.bases > 0).sort((a,b)=>b.bases-a.bases||a.label.localeCompare(b.label)))
+      .map(item=>({...item,color:presentationColor(item.label,item.color)}))};
 };
 
 // Function: window.renderReadRepeats.
@@ -221,7 +226,7 @@ window.renderReadRepeats = (parent, read) => {
         let groupEnd=i+1;
         while(groupEnd<visible.length && visible[groupEnd].motif===region.motif)groupEnd++;
         motif.rowSpan=groupEnd-i;
-        motif.style.color = region.color; motif.style.fontWeight = '600'; motif.style.verticalAlign = 'middle';
+        motif.style.color = region.motif==='Mismatch'?window.reportVisualization.theme.font.color:region.color; motif.style.fontWeight = '600'; motif.style.verticalAlign = 'middle';
       }
       const regionCell=add('td','',row);
       const zoom=add('button','Region '+region.number,regionCell);zoom.type='button';zoom.className='read-region-zoom';
@@ -269,7 +274,7 @@ window.renderReadRepeats = (parent, read) => {
     hole: 0.68, sort: false, textinfo: 'none', hovertemplate: '%{label}<br>%{value:,} bp (%{percent})<extra></extra>'}],
     {height: 270, margin: {l: 5, r: 5, t: 10, b: 10}, showlegend: false,
       annotations: [{xref: 'paper', yref: 'paper', x: 0.5, y: 0.5, showarrow: false,
-        text: '<b>' + (span / 1000).toFixed(3) + ' kb</b><br>telomere', font: {size: 16, color: '#14263c'}}]},
+        text: '<b>' + (span / 1000).toFixed(3) + ' kb</b><br>telomere', font: {size: 16, color: window.reportVisualization.theme.font.color}}]},
     {responsive: true, displaylogo: false}).catch(() => {plot.textContent = 'Composition chart unavailable; percentages are listed alongside.';});
   add('p', 'Percent of bases in the TVR-inclusive interval. Only complete exact TVR matches are retained. Each base is counted once: canonical and TSQ take priority unless a longer TVR occurs in at least two consecutive copies. Equally long competing TVRs remain in an overlap slice. Unassigned bases are shown separately. Key Statistics and the read table use this same partition.', composition).className = 'note';
   return grid;

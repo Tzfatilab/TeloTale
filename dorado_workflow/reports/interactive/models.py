@@ -154,7 +154,17 @@ def validate(run: Run) -> None:
             if read.barcode_id != barcode.id:
                 raise ValueError("Read belongs to a different barcode")
 
+    scalar_types = {str, int, bool, type(None)}
+
     def walk(value):
+        # Most native track values are bases or coordinates. Keep these checks
+        # cheap without skipping provenance, interval or nonfinite validation.
+        if type(value) in scalar_types:
+            return
+        if isinstance(value, float):
+            if not math.isfinite(value):
+                raise ValueError("Nonfinite value")
+            return
         """Walk.
 
         Args:

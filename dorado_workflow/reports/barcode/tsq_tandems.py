@@ -116,8 +116,8 @@ def tsq_tandem_section(barcode, settings):
         yaxis=dict(title='Average number per read', rangemode='tozero',
                    **({'range': [0, 1]} if not counts else {})))
     if not counts:
-        figure.add_annotation(text='No TSQ tandem arrays of 2 or more repeats', x=.5, y=.5,
-                              xref='paper', yref='paper', showarrow=False)
+        figure.add_annotation(text='No two consecutive TSQ repeats were found.<br>Isolated TSQ matches do not enter this distribution.',
+                              x=.5, y=.5, xref='paper', yref='paper', showarrow=False)
     payload = figure.to_json().replace('<', '\\u003c')
     return (heading + '<div class="saved-histogram tsq-tandem-plot" style="height:410px"></div>'
         f'<script type="application/json" class="histogram-figure">{payload}</script>'

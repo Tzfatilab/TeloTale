@@ -1,5 +1,6 @@
 """Join exported source records by NanoTel Serial while preserving original IDs."""
 
+from functools import lru_cache
 from .models import Availability as A, Fact
 
 
@@ -41,13 +42,19 @@ class ReadIndex:
             if fact and fact.status == 'available':
                 self.serials.setdefault(serial_number(fact.value), []).append(read)
 
+        # Repeated window/hit rows share identities. Cache only this index's
+        # immutable resolution, with a bounded size and fresh caller-owned lists.
+        self._cached_find = lru_cache(maxsize=4096)(self._find)
+
     def find(self, identifier, serial=None):
         identifier = str(identifier or '').strip()
         if not identifier:
             return []
+        return list(self._cached_find(identifier, serial_number(serial)))
+
+    def _find(self, identifier, number):
         candidates = self.full.get(identifier, []) or self.tokens.get(identifier.split()[0], [])
-        number = serial_number(serial)
         if number is not None:
             allowed = {read.id for read in self.serials.get(number, [])}
             candidates = [read for read in candidates if read.id in allowed]
-        return candidates
+        return tuple(candidates)

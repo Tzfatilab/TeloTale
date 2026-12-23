@@ -1,8 +1,9 @@
 /* Offline exports for existing and lazily rendered report figures. */
-(() => {
-  if (window.reportGraphExportInstalled === 'v23') return;
+(function installGraphExport() {
+  window.reportInstallGraphExport=installGraphExport;
+  if (window.reportGraphExportInstalled === 'v26') return;
   window.reportGraphExportCleanup?.();
-  window.reportGraphExportInstalled = 'v23';
+  window.reportGraphExportInstalled = 'v26';
   const attached = new WeakSet();
   const NS = 'http://www.w3.org/2000/svg';
   // Function: save.
@@ -58,6 +59,18 @@
       }).join('<br>');
     }
   };
+  // Summary cards are external to Plotly. Embed their displayed values in
+  // exported figures as annotations, without recomputing component statistics.
+  const includePopulationMedians=layout=>{
+    const components=layout.meta?.twoPopulationSummary;
+    if(!components||(layout.annotations||[]).some(a=>a.name==='population-median-value'))return;
+    layout.yaxis={...layout.yaxis,domain:[0,.86]};
+    layout.annotations=[...(layout.annotations||[]),...components.map((c,k)=>({
+      xref:'x',yref:'paper',x:c.median,y:.99,showarrow:false,
+      yanchor:'top',text:(k===0?'Shorter':'Longer')+' population median<br><b>'+(c.median/1000).toFixed(2)+' kb</b>',
+      font:{size:12,color:c.color||window.reportPopulationStyle.colors[k===0?'shorter':'longer']},align:'center'
+    }))];
+  };
   // Function: svgFromURL.
   // Inputs: url (SVG data URL)
   // Outputs: Parsed SVGElement decoded from the data URL; invalid markup raises an error.
@@ -86,6 +99,7 @@
     const figure=JSON.parse(JSON.stringify({data:graph.data,layout:graph.layout}));
     const layout=figure.layout;
     cleanStatistics(layout);
+    includePopulationMedians(layout);
     const tracks=graph.classList.contains('read-density-chart');
     const heatmap=figure.data.some(trace=>trace.type==='heatmap');
     let width=tracks?1100:900,height=tracks?Math.max(650,graph.layout.height||0):heatmap?Math.max(420,Math.min(800,(figure.data[0].y?.length||6)*42+150)):560;
@@ -93,6 +107,8 @@
     layout.font={family:'Arial, Helvetica, sans-serif',size:12,color:'#222222'};
     layout.paper_bgcolor='white';layout.plot_bgcolor='white';layout.title={text:''};
     layout.margin={l:tracks?130:heatmap?180:80,r:tracks?240:heatmap?120:30,t:tracks?45:20,b:tracks?80:85,autoexpand:true};
+    if((layout.annotations||[]).some(a=>a.name==='barcode-selection-scope'))layout.margin.t=Math.max(42,layout.margin.t);
+    if(layout.meta?.twoPopulationSummary&&(layout.annotations||[]).some(a=>a.name==='short-telomere-cutoff-label'))layout.margin.t=Math.max(36,layout.margin.t);
     if((layout.annotations||[]).some(a=>a.name==='group-statistics')){
       layout.margin.t=(layout.updatemenus||[]).length?170:130;layout.margin.l=125;height+=110;
     }
@@ -112,9 +128,9 @@
     layout.legend=tracks?{...layout.legend,orientation:'v',x:1.02,y:1,xanchor:'left',yanchor:'top',font:{size:11},bgcolor:'rgba(255,255,255,0)'}:
       {...layout.legend,orientation:'h',x:.5,xanchor:'center',y:-.14,yanchor:'top',font:{size:11},bgcolor:'rgba(255,255,255,0)'};
     if(tracks && layout.legend2)layout.legend2={...layout.legend2,orientation:'v',x:1.02,xanchor:'left',y:.62,yanchor:'top',maxheight:.65,font:{size:11}};
-    (layout.annotations||[]).forEach(annotation=>{annotation.font={...annotation.font,family:'Arial, Helvetica, sans-serif',size:12};});
+    (layout.annotations||[]).forEach(annotation=>{annotation.font={...annotation.font,family:window.reportVisualizationTheme?.font.family||'Arial, Helvetica, sans-serif',size:annotation.font?.size||12};});
     figure.data.forEach(trace=>{
-      if(trace.line?.width>0)trace.line.width=Math.max(1.5,Math.min(2,trace.line.width));
+      if(trace.line?.width>0&&!trace.meta?.twoPopulationRole&&!trace.meta?.preserveVisualForm&&!window.reportVisualization?.readLengthRole(trace))trace.line.width=Math.max(1.5,Math.min(2,trace.line.width));
       if(trace.colorbar)trace.colorbar={...trace.colorbar,tickfont:{size:11},title:{...(typeof trace.colorbar.title==='string'?{text:trace.colorbar.title}:trace.colorbar.title),font:{size:12}}};
     });
     // The read-composition legend lives beside Plotly in the interactive page.
@@ -137,6 +153,8 @@
       });
     }
     layout.width=width;layout.height=height;
+    window.reportPopulationStyle?.positionMedians(layout,width);
+    window.reportPopulationStyle?.positionCutoff(layout);
     const target=document.createElement('div');
     target.style.cssText=`position:absolute;left:-20000px;top:0;width:${width}px;height:${height}px`;
     document.body.appendChild(target);
@@ -159,23 +177,35 @@
   // Inputs: graph (Plotly graph element); format (display-value formatter)
   // Outputs: Promise completing after the PNG or interactive-HTML download is prepared.
   const exportGraph = async (graph,format) => {
+    // Distribution changes render asynchronously; export the settled live view.
+    if(graph.populationRender)await graph.populationRender;
+    if(graph.reportResponsiveRender)await graph.reportResponsiveRender;
     if(format==='html') {
       const bundle=[...document.scripts].find(script=>script.textContent.includes('plotly.js v'))?.textContent;
       if(!bundle||!graph.data)throw Error('Interactive export is unavailable for this figure.');
       const title=figureTitle(graph);
+      const sharedStyle=document.getElementById('report-visualization-style')?.textContent||'';
+      const sharedRuntime=window.reportInstallVisualization
+        ? 'window.reportVisualizationTheme='+JSON.stringify(window.reportVisualizationTheme).replace(/</g,'\\u003c')+';('+window.reportInstallVisualization.toString()+')();('+installGraphExport.toString()+')();'
+        : '';
+
       // Function: escape.
       // Inputs: value (value to inspect or format)
       // Outputs: Escaped text safe for insertion into HTML.
       const escape=value=>value.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
       if(graph.reportInteractiveRead&&window.renderReadTracks) {
         const payload=JSON.stringify(graph.reportInteractiveRead).replace(/</g,'\\u003c');
-        const runtime='window.readMappingSummary='+window.readMappingSummary.toString()+';window.renderReadTracks='+window.renderReadTracks.toString()+';renderReadTracks(document.querySelector("main"),'+payload+');';
-        const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'</title><style>body{margin:20px;font-family:Arial;color:#14263c}h1{text-align:center;font-size:22px;margin:24px 0;font-weight:700}.read-density-panel>h3{display:none}.read-sequence-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}button,input,select{padding:6px}.note{font-size:13px;color:#65788c}</style></head><body><h1>'+escape(title)+'</h1><main></main><script>'+bundle.replace(/<\/script/gi,'<\\/script')+'<\/script><script>'+runtime.replace(/<\/script/gi,'<\\/script')+'<\/script></body></html>';
+        const current=JSON.stringify({data:graph.data,layout:graph.layout}).replace(/</g,'\\u003c');
+        const readRuntime=['reportObservedMotifs','motifDisplayPriority','compareMotifDisplayPriority','selectWholeTvrMatches','readMappingSummary','readRepeatSummary','renderReadTracks']
+          .filter(name=>typeof window[name]==='function').map(name=>'window.'+name+'='+window[name].toString()+';').join('');
+        const runtime=sharedRuntime+readRuntime+'Promise.resolve(renderReadTracks(document.querySelector("main"),'+payload+')).then(()=>{const graph=document.querySelector(".read-density-chart"),current='+current+';if(graph)return Plotly.react(graph,current.data,current.layout,{responsive:true,displaylogo:false}).then(()=>graph.reportResizeLayout?.());});';
+        const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'</title><style id="report-visualization-style">'+sharedStyle+'body{margin:20px;font-family:Arial;color:#14263c}h1{text-align:center;font-size:22px;margin:24px 0;font-weight:700}.read-density-panel>h3{display:none}.read-sequence-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}button,input,select{padding:6px}.note{font-size:13px;color:#65788c}</style></head><body><h1>'+escape(title)+'</h1><main></main><script>'+bundle.replace(/<\/script/gi,'<\\/script')+'<\/script><script>'+runtime.replace(/<\/script/gi,'<\\/script')+'<\/script></body></html>';
         const filename=title.replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-|-$/g,'').slice(0,160)||'plot';
         save(new Blob([html],{type:'text/html;charset=utf-8'}),filename+'.html');return;
       }
       const figure=JSON.parse(JSON.stringify({data:graph.data,layout:graph.layout}));
       cleanStatistics(figure.layout);
+      includePopulationMedians(figure.layout);
       const composition=graph.closest('.read-composition-layout');
       if(composition&&figure.data.some(trace=>trace.type==='pie')) {
         const rows=[...composition.querySelectorAll('.read-composition-legend li')];
@@ -195,12 +225,12 @@
         }
       }
       delete figure.layout.width;delete figure.layout.height;figure.layout.autosize=true;
-      figure.layout.margin={...figure.layout.margin,t:Math.max(90,figure.layout.margin?.t||0)};
-      figure.layout.title={text:'<b>'+escape(title)+'</b>',x:.5,xanchor:'center',y:.97,yanchor:'top',pad:{t:18,b:16}};
+      figure.layout.margin={...figure.layout.margin,t:Math.max(12,figure.layout.margin?.t||0)};
+      figure.layout.title={text:''};
       const payload=JSON.stringify(figure).replace(/</g,'\\u003c');
       const scaleRuntime=figure.layout.meta?.barcodeLengthScale&&window.reportBarcodeScaleUI
         ? '('+window.reportBarcodeScaleUI.toString()+')(document.body,document.getElementById("plot"));' : '';
-      const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'</title><style>body{margin:0;font-family:Arial}#plot{width:100%;height:100vh;min-height:500px}</style></head><body><div id="plot"></div><script>'+bundle.replace(/<\/script/gi,'<\\/script')+'<\/script><script>const figure='+payload+';Plotly.newPlot("plot",figure.data,figure.layout,{responsive:true,displaylogo:false,scrollZoom:true}).then(()=>{'+scaleRuntime+'});<\/script></body></html>';
+      const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'</title><style id="report-visualization-style">'+sharedStyle+'body{margin:16px;font-family:Arial}h2{font-size:18px;margin:0}#plot{width:100%;height:calc(100vh - 70px);min-height:500px}</style></head><body><main><section class="export-plot-card"><div class="report-section-heading"><h2>'+escape(title)+'</h2></div><div id="plot"></div></section></main><script>'+bundle.replace(/<\/script/gi,'<\\/script')+'<\/script><script>'+sharedRuntime+'const figure='+payload+';Plotly.newPlot("plot",figure.data,figure.layout,{responsive:true,displaylogo:false,scrollZoom:true}).then(()=>{'+scaleRuntime+'});<\/script></body></html>';
       const filename=title.replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-|-$/g,'').slice(0,160)||'plot';
       save(new Blob([html],{type:'text/html;charset=utf-8'}),filename+'.html');return;
     }
@@ -273,41 +303,76 @@
     }
   };
 
-  // Function: attach.
-  // Inputs: graph (Plotly graph element)
-  // Outputs: Adds export controls or related handlers to the supplied report element.
+  let exportMenuId=0;
+  const closeExportMenus=except=>{
+    document.querySelectorAll('.graph-export-controls').forEach(toolbar=>{
+      if(toolbar===except)return;
+      const toggle=toolbar.querySelector('.plot-export-toggle'),menu=toolbar.querySelector('.plot-export-menu');
+      if(toggle)toggle.setAttribute('aria-expanded','false');
+      if(menu)menu.hidden=true;
+    });
+  };
+  // One reusable dropdown for every current and lazily created plot.
+  const createExportDropdown=graph=>{
+    const toolbar=document.createElement('div');toolbar.className='graph-export-controls';
+    const toggle=document.createElement('button');toggle.type='button';toggle.className='plot-export-toggle';
+    toggle.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v5h14v-5"/></svg><span>Export</span><svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4 3 3 3-3"/></svg>';
+    const menu=document.createElement('div');menu.className='plot-export-menu';menu.id='plot-export-'+(++exportMenuId);menu.hidden=true;menu.setAttribute('role','menu');menu.setAttribute('aria-label','Export plot');
+    toggle.setAttribute('aria-haspopup','menu');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',menu.id);
+    const status=document.createElement('span');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    const items=[];
+    for(const [format,label] of [['png','Save PNG'],['html','Save interactive HTML']]) {
+      const item=document.createElement('button');item.type='button';item.textContent=label;item.setAttribute('role','menuitem');item.tabIndex=-1;
+      if(format==='html'&&graph.matches('svg.km-interval')){item.disabled=true;item.title='Interactive HTML is available for Plotly charts.';}
+      item.onclick=async()=>{
+        if(exportingGraphs.has(graph))return;
+        exportingGraphs.add(graph);closeExportMenus();toggle.disabled=true;status.textContent='Preparing export...';
+        try{await exportGraph(graph,format);status.textContent='Saved';setTimeout(()=>{if(status.textContent==='Saved')status.textContent='';},2500);}
+        catch(error){status.textContent=error.message||'Export failed. Please retry.';}
+        finally{exportingGraphs.delete(graph);toggle.disabled=false;toggle.focus();}
+      };
+      items.push(item);menu.appendChild(item);
+    }
+    const open=()=>{closeExportMenus(toolbar);status.textContent='';menu.hidden=false;toggle.setAttribute('aria-expanded','true');};
+    toggle.onclick=()=>{if(menu.hidden)open();else closeExportMenus();};
+    toggle.onkeydown=event=>{
+      if(event.key==='ArrowDown'||event.key==='ArrowUp'){
+        event.preventDefault();open();const enabled=items.filter(item=>!item.disabled);(event.key==='ArrowUp'?enabled.at(-1):enabled[0])?.focus();
+      }
+    };
+    menu.onkeydown=event=>{
+      const enabled=items.filter(item=>!item.disabled),index=enabled.indexOf(document.activeElement);
+      if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)){
+        event.preventDefault();const target=event.key==='Home'?0:event.key==='End'?enabled.length-1:(index+(event.key==='ArrowDown'?1:-1)+enabled.length)%enabled.length;enabled[target]?.focus();
+      }else if(event.key==='Tab')closeExportMenus();
+    };
+    toolbar.appendChild(toggle);toolbar.appendChild(menu);toolbar.appendChild(status);
+    return toolbar;
+  };
+  window.reportCreateExportDropdown=createExportDropdown;
+  const outsideExportClick=event=>{if(!event.target.closest?.('.graph-export-controls'))closeExportMenus();};
+  const exportEscape=event=>{
+    if(event.key!=='Escape')return;
+    const active=document.activeElement?.closest('.graph-export-controls');closeExportMenus();active?.querySelector('.plot-export-toggle')?.focus();
+  };
   const attach = graph => {
     if(attached.has(graph) || !graph.parentNode || !graph.closest('main')) return;
     attached.add(graph);
     const composition=graph.closest('.read-composition-layout');
     const previous=(composition||graph).previousElementSibling;
     if(previous?.classList.contains('graph-export-controls'))previous.remove();
-    const toolbar=document.createElement('div');toolbar.className='graph-export-controls';
-    toolbar.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0;grid-column:1/-1';
-    const status=document.createElement('span');status.setAttribute('role','status');status.style.fontSize='13px';
-    const buttons=[];
-    for(const [format,label] of [['png','Save PNG'],...(graph.data?[['html','Save interactive HTML']]:[])]) {
-      const button=document.createElement('button');button.type='button';button.textContent=label;
-      button.style.cssText='padding:7px 10px;border:1px solid #ccd8e8;border-radius:6px;background:white;color:#2456a6;cursor:pointer';
-      // Function: button.onclick.
-      // Inputs: None; uses the current report/browser state.
-      // Outputs: Promise completing after the selected UI action finishes.
-      button.onclick=async()=>{
-        buttons.forEach(b=>b.disabled=true);status.textContent='Preparing image…';
-        try{await exportGraph(graph,format);status.textContent='\u2713';status.setAttribute('aria-label','Saved');setTimeout(()=>{status.textContent='';status.removeAttribute('aria-label');},2500);}
-        catch(error){status.textContent=error.message||'Image export failed.';}
-        finally{buttons.forEach(b=>b.disabled=false);}
-      };
-      buttons.push(button);toolbar.appendChild(button);
-    }
-    toolbar.appendChild(status);
+    const toolbar=createExportDropdown(graph);
     const section=graph.closest('section');
-    const heading=section?.querySelector(section.classList.contains('read-density-panel')?'h3':'h2');
+    const heading=section?.querySelector(section.classList.contains('read-density-panel')?'h3':'h2,h3');
     if(heading&&section.querySelectorAll('.js-plotly-plot,svg.km-interval').length===1){
-      let row=heading.closest('.histogram-heading,.report-section-heading');
+      let row=heading.closest('.histogram-heading,.report-section-heading,.overview-panel-header');
       if(!row){row=document.createElement('div');row.className='report-section-heading';heading.before(row);row.appendChild(heading);}
       row.appendChild(toolbar);
-    }else if(composition)composition.before(toolbar);else graph.before(toolbar);
+    }else{
+      const row=document.createElement('div');row.className='report-section-heading';
+      const label=document.createElement('h3');label.textContent=graph.layout?.title?.text||graph.getAttribute('aria-label')||'Plot';
+      row.appendChild(label);row.appendChild(toolbar);(composition||graph).before(row);
+    }
   };
   // Function: scan.
   // Inputs: root (DOM/data root)
@@ -324,6 +389,8 @@
   window.reportGraphExportCleanup=()=>{
     observer?.disconnect();
     document.removeEventListener('click',nativeGraphExport,true);
+    document.removeEventListener('click',outsideExportClick);
+    document.removeEventListener('keydown',exportEscape);
     document.querySelectorAll('.graph-export-controls').forEach(toolbar=>toolbar.remove());
   };
   // Function: start.
@@ -331,6 +398,8 @@
   // Outputs: Initializes this report feature and registers its event listeners.
   const start = () => {
     document.addEventListener('click',nativeGraphExport,true);
+    document.addEventListener('click',outsideExportClick);
+    document.addEventListener('keydown',exportEscape);
     document.querySelectorAll('.graph-export-controls').forEach(toolbar=>toolbar.remove());
     scan(document);
     observer=new MutationObserver(records=>records.forEach(record=>{

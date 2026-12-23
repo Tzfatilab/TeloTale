@@ -1,4 +1,5 @@
 """Barcode TVR composition and positions from source-exported motif evidence."""
+from dorado_workflow.reports.shared.visualization import semantic_color, visualization_theme
 from collections import Counter, defaultdict
 from itertools import groupby
 import re
@@ -7,6 +8,7 @@ from dorado_workflow.reports.shared.colors import motif_color
 
 
 COMPOSITION_POLICY = 'canonical_tsq_tandem_tvr_v1'
+POSITION_MIN_BASE_PERCENT = 1
 
 
 def motif_priority_key(priority):
@@ -147,7 +149,7 @@ def composition_section(row, number=5, title="TVR patterns", requested=None, met
         key=lambda label: (-counts.get(label, 0), label))
     if 'Unassigned bases' not in labels:
         labels.append('Unassigned bases')
-    colors = [('#b5bdc7' if label == 'Unassigned bases' else '#5F6875' if label.startswith('Overlapping ') or label == 'Other variants' else motif_color(label)) for label in labels]
+    colors = [(semantic_color('unassigned') if label == 'Unassigned bases' else semantic_color('overlap') if label.startswith('Overlapping ') or label == 'Other variants' else motif_color(label)) for label in labels]
     values = [counts.get(label, 0) for label in labels]
     figure = go.Figure(go.Pie(labels=[escape(label) for label in labels], values=values,
         hole=.7, sort=False, marker=dict(colors=colors), textinfo='none', showlegend=False,
@@ -158,8 +160,8 @@ def composition_section(row, number=5, title="TVR patterns", requested=None, met
     prevalence = 100 * event_count / row['total']
     figure.update_layout(template='plotly_white', height=350, margin=dict(l=10,r=10,t=10,b=10),
         font=dict(family='Segoe UI, Arial', color='#12203c'),
-        meta=dict(composition_colors={label: ('#b5bdc7' if label == 'Unassigned bases' else
-            '#5F6875' if label.startswith('Overlapping ') or label == 'Other variants' else motif_color(label))
+        meta=dict(composition_colors={label: (semantic_color('unassigned') if label == 'Unassigned bases' else
+            semantic_color('overlap') if label.startswith('Overlapping ') or label == 'Other variants' else motif_color(label))
             for label in set(row['base_counts']) | {'Other variants'}}),
         annotations=[dict(x=.5,y=.5,xref='paper',yref='paper',showarrow=False,
             text=(f'{event_label}<br><b>{prevalence:.1f}%</b><br>{event_count:,} / {row["total"]:,} reads'
@@ -201,7 +203,7 @@ def visible_position_motifs(row):
     canonical = {label for label in set(counts) | set(row.get('match_counts', {}))
                  if label.endswith(' (canonical)')
                  and (counts.get(label, 0) > 0 or row.get('match_counts', {}).get(label, 0) > 0)}
-    return canonical | {label for label in variants if total and 100 * counts.get(label, 0) >= total}
+    return canonical | {label for label in variants if total and 100 * counts.get(label, 0) >= POSITION_MIN_BASE_PERCENT * total}
 
 
 def positions_section(row, requested=None, title='Canonical and TVR Positions Along Telomeres'):
@@ -223,8 +225,16 @@ def positions_section(row, requested=None, title='Canonical and TVR Positions Al
         return ''
     visible = visible_position_motifs(row)
     positions = [p for p in row.get('positions', []) if p['motif'] in visible]
+    counts = row.get('base_counts', {})
+    total, tsq_bases = sum(counts.values()), counts.get('TSQ', 0)
+    tsq_share = 100 * tsq_bases / total if total else 0
+    hidden_tsq_note = (
+        f'TSQ positions are hidden because TSQ covers {tsq_share:.4g}% of pooled telomere bases, '
+        f'below the {POSITION_MIN_BASE_PERCENT:g}% display threshold.'
+        if tsq_bases > 0 and tsq_share < POSITION_MIN_BASE_PERCENT else '')
+    visibility_note = '<p class="note">' + hidden_tsq_note + '</p>' if hidden_tsq_note else ''
     if not positions:
-        return ''
+        return visibility_note
     heading = f'<section><div class="report-section-heading"><h2><span class="number">6</span>{title}</h2></div>'
     import math
     import plotly.graph_objects as go
@@ -242,7 +252,7 @@ def positions_section(row, requested=None, title='Canonical and TVR Positions Al
             counts[hit['motif']][min(bins-1, int(hit['offset_bp']/bin_width_bp))] += hit.get('count', 1)
         figure.add_trace(go.Heatmap(x=[(i+.5)*bin_width_bp/1000 for i in range(bins)],
             y=[escape(label) for label in labels],z=[counts[label] for label in labels],
-            colorscale='Blues',colorbar=dict(title=dict(text='Matches',side='top'),
+            colorscale=visualization_theme()['sequential'],colorbar=dict(title=dict(text='Matches',side='top'),
                 x=1.02,xanchor='left',thickness=16,len=.9,tickfont=dict(size=12)),
             hovertemplate=('%{y}<br>Distance from telomere start: %{x:.3f} kb '
                 f'(bin width {bin_width_bp:,} bp)<br>'
@@ -254,7 +264,7 @@ def positions_section(row, requested=None, title='Canonical and TVR Positions Al
             # Retain exact motif names instead of concealing multiple motifs as Other.
             figure.add_trace(go.Scatter(x=[p['offset_bp']/1000 for p in hits], y=[escape(label)]*len(hits),
                 mode='markers', name=escape(label), marker=dict(symbol='line-ns',size=20,color=color,
-                    line=dict(color=color,width=1.5),opacity=.65),
+                    line=dict(color=color,width=1.5),opacity=1),
                 customdata=[[escape(p['read']),p['start'],p['end'],p['telomere_length_bp']/1000] for p in hits],
                 hovertemplate='%{y}<br>%{customdata[0]}<br>Distance from telomere start: %{x:.3f} kb<br>Telomere length: %{customdata[3]:.3f} kb<br>Read positions: %{customdata[1]}–%{customdata[2]} bp (1-based inclusive)<extra></extra>'))
     figure.update_layout(template='plotly_white',height=max(320,55*len(labels)+110),showlegend=False,
@@ -263,7 +273,7 @@ def positions_section(row, requested=None, title='Canonical and TVR Positions Al
         yaxis=dict(categoryorder='array',categoryarray=[escape(label) for label in labels],autorange='reversed',automargin=True))
     payload=figure.to_json().replace('<','\\u003c')
     display_note = (f'Dense view: all matches grouped into {bin_width_bp:,} bp position bins; color shows match count. ' if dense else 'Each tick marks the start of one complete exact canonical or retained variant match. ')
-    return (heading + '<div class="saved-histogram composition-plot"></div>'
+    return (heading + visibility_note + '<div class="saved-histogram composition-plot"></div>'
         f'<script type="application/json" class="histogram-figure">{payload}</script>'
         f'<p class="note">{display_note}Positions are pooled across post-filtered reads, aligned at the start of each combined variant-inclusive telomere interval. Distances use actual lengths without normalization; the axis extends to the longest represented telomere. '
         'Exact canonical repeats are included for comparison. Variants must represent at least 1% of pooled telomere bases; rows are ordered by descending base percentage. Match positions can overlap between rows and are not base-composition percentages. '
