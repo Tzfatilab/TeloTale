@@ -82,9 +82,12 @@ def remove_obsolete_settings(config):
     Returns:
         None.
     """
-    # max_parallel_workers never controlled anything: barcodes run one at a
-    # time, and NanoTel picks its own worker count from the usable cores.
-    config.get("processing_options", {}).pop("max_parallel_workers", None)
+    # max_parallel_workers and parallel_processing never controlled anything:
+    # barcodes run one at a time, and NanoTel picks its own worker count from
+    # the usable cores.
+    options = config.get("processing_options", {})
+    for key in ("max_parallel_workers", "parallel_processing"):
+        options.pop(key, None)
 
 
 def migrate_legacy_telomere_start(config, supplied):

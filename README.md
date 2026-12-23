@@ -417,8 +417,7 @@ Review these separately before changing scientific behavior:
 
 - Barcode-level concurrency is not implemented: NanoTel barcodes run sequentially,
   while each barcode uses parallel workers internally (one per usable core in
-  Python, 8 in R). The legacy `processing_options.parallel_processing` setting
-  does not currently enable simultaneous barcode execution.
+  Python, 8 in R).
 - Reconcile `read_length` and `min_read_length` precedence between GUI and R.
 - Investigate exact TVR matching when patterns are supplied as a scalar string
   rather than a list; the core R branches are not identical.
