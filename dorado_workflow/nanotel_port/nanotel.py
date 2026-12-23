@@ -30,6 +30,7 @@ from .search import width
 
 VERSION = "Telomere Analyzer  version v1.1.9-beta 2026-02-19"
 GROUPS = 8  # NanoTel.R splits each chunk into 8 interleaved groups
+WINDOWS_MAX_WORKERS = 61  # ProcessPoolExecutor refuses more workers than this on Windows
 
 
 # --------------------------------------------------------------------------- formatting
@@ -388,6 +389,27 @@ SUMMARY_COLUMNS = ["Serial", "sequence_ID", "sequence_length", "telo_density", "
                    "repeat_summary", "mismatch_summary"]
 
 
+def usable_cores() -> int:
+    """Cores this process may run on, not just the machine's total: respects CPU
+    affinity limits such as taskset or a cluster job's allocation."""
+    if hasattr(os, "process_cpu_count"):          # Python 3.13+
+        count = os.process_cpu_count()
+    elif hasattr(os, "sched_getaffinity"):        # Linux, older Python
+        count = len(os.sched_getaffinity(0))
+    else:
+        count = os.cpu_count()
+    return max(1, count or 1)
+
+
+def worker_count(requested: int | None = None) -> int:
+    """Worker processes for read analysis: the requested number, else one per
+    usable core; at most 61 on Windows, where Python allows no more."""
+    workers = requested or usable_cores()
+    if sys.platform == "win32":
+        workers = min(workers, WINDOWS_MAX_WORKERS)
+    return workers
+
+
 def run(opt) -> None:
     unsupported = [flag for flag, on in (("--tvr_patterns", opt.tvr_patterns), ("--include_km", opt.include_km),
                                          ("--rc", opt.rc), ("--use_filter", opt.use_filter),
@@ -430,7 +452,7 @@ def run(opt) -> None:
     rows: list[dict] = []
     lengths: list[int] = []
     serial_start = 1
-    workers = opt.workers or os.cpu_count() or 1
+    workers = worker_count(opt.workers)
     with ProcessPoolExecutor(max_workers=workers) as pool:
         for chunk_number, chunk in enumerate(chunks(iter_records(files, opt.format), opt.nrec), start=1):
             print(f"processing chunk {chunk_number} ...", flush=True)
