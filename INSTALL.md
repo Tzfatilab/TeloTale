@@ -4,8 +4,8 @@ Installing has four parts:
 
 1. Get Python 3.10 or newer.
 2. Download this repository and install the GUI.
-3. Install the external analysis tools (Dorado, samtools, minimap2; modkit and R
-   only for some analyses).
+3. Install the external analysis tools (Dorado, samtools, minimap2; modkit only
+   for methylation). The app does not need R.
 4. Point the GUI at your Dorado models and reference genomes.
 
 **Which computer?** macOS (Apple Silicon or Intel) and Linux are supported
@@ -272,6 +272,14 @@ Dorado models and reference FASTA files are not included. In the GUI:
 TeloTale is installed in its own folder, next to any earlier copy, which keeps
 working. Saved profiles and app settings are kept per user, not in the project
 folder, so the new version starts with them.
+
+Both versions read the same saved profiles. When TeloTale saves a profile, it
+stores the post-analysis settings (mapping and methylation thresholds) under a
+new name, which the earlier version does not recognise: for that profile, the
+earlier version then uses its default post-analysis settings. This only matters
+if you keep using the earlier version and changed those settings from their
+defaults; if so, export the profile from the earlier version first
+(**Settings & Configuration → Export**) so you can import it there again.
 
 To make the app icon open TeloTale instead, rerun the icon script from the
 TeloTale folder (see the app icon sections above). The earlier copy can be
