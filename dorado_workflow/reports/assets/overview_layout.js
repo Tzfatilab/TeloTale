@@ -79,7 +79,10 @@
           const width=Math.floor(graph.getBoundingClientRect().width);
           if(width<200||(width===lastWidth&&graph.layout.width===width&&graph.layout.height===height))return;lastWidth=width;
           const updates={autosize:false,width,height};
-          if(number===2||number===3)Object.assign(updates,{'margin.b':85,'margin.l':75,'margin.r':24});
+          // Graph 2's n / Median / Short row labels sit left of the plot and
+          // need the 125px margin the figure was built with (75px clipped them).
+          const rowLabels=number===2&&(graph.layout.annotations||[]).some(a=>a.name==='group-statistics-labels');
+          if(number===2||number===3)Object.assign(updates,{'margin.b':85,'margin.l':rowLabels?125:75,'margin.r':24});
           if(number===2)updates['margin.t']=graph.data.some(trace=>trace.meta?.barcodeDistributionLegend)?135:88;
           if(number===5)Object.assign(updates,{'margin.l':75,'margin.r':95,'margin.t':35,'margin.b':85,
             'xaxis.tickangle':-45,'xaxis.tickfont.size':12,'yaxis.tickfont.size':12});
