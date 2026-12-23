@@ -11,6 +11,7 @@ from .base import ProcessorBase, ProcessorResult, WorkflowContext
 from ..utils.cancellation import WorkflowCancelled
 from ..utils.source_links import link_source
 from ..utils.shell_commands import format_command
+from ..utils.cpu_cores import minimap2_threads, sort_threads
 from ..managers.barcode_manager import BarcodeManager
 import os
 import re
@@ -295,11 +296,11 @@ class AlignmentProcessor(ProcessorBase):
             # keeps supplementary alignments consistent with the MM/MN tags.
             commands = [
                 ["samtools", "fastq", "-T", "MM,ML,Mm,Ml,MN", input_file],
-                ["minimap2", "-y", "-Y", "-ax", preset, reference, "-"],
+                ["minimap2", *minimap2_threads(), "-y", "-Y", "-ax", preset, reference, "-"],
             ]
         else:
-            commands = [["minimap2", "-ax", preset, reference, input_file]]
-        commands.append(["samtools", "sort", "-o", temporary_bam, "-"])
+            commands = [["minimap2", *minimap2_threads(), "-ax", preset, reference, input_file]]
+        commands.append(["samtools", "sort", *sort_threads(), "-o", temporary_bam, "-"])
 
         try:
             self.context.command_executor.execute_pipeline(
@@ -398,12 +399,12 @@ class AlignmentProcessor(ProcessorBase):
                 # the dashboard can keep using their existing coordinate code.
                 raw_sam = staged / "query.sam"
                 projected_sam = staged / "original_read.sam"
-                executor.execute_pipeline([["minimap2", "-ax", preset, "-o", raw_sam,
+                executor.execute_pipeline([["minimap2", *minimap2_threads(), "-ax", preset, "-o", raw_sam,
                     reference, prepared.fasta]],
                     gui_output_filter=self._show_minimap_gui_line)
                 counts = project_subtelomeric_sam(raw_sam, projected_sam, queries, executor.check_cancelled)
                 bam = staged / f"aligned_{barcode}.bam"
-                executor.execute_pipeline([["samtools", "sort", "-o", bam, projected_sam]])
+                executor.execute_pipeline([["samtools", "sort", *sort_threads(), "-o", bam, projected_sam]])
                 executor.execute(format_command(["samtools", "quickcheck", bam]), capture_output=True)
                 self._index_bam(bam)
                 bams.append(bam)

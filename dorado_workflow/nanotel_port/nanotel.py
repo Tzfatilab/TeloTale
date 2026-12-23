@@ -26,6 +26,7 @@ from pathlib import Path
 from statistics import median
 
 from . import search
+from ..utils.cpu_cores import usable_cores
 from .search import width
 
 VERSION = "Telomere Analyzer  version v1.1.9-beta 2026-02-19"
@@ -387,18 +388,6 @@ SUMMARY_COLUMNS = ["Serial", "sequence_ID", "sequence_length", "telo_density", "
                    "Telomere_end", "Telomere_length", "telo_density_mismatch",
                    "Telomere_start_mismatch", "Telomere_end_mismatch", "Telomere_length_mismatch",
                    "repeat_summary", "mismatch_summary"]
-
-
-def usable_cores() -> int:
-    """Cores this process may run on, not just the machine's total: respects CPU
-    affinity limits such as taskset or a cluster job's allocation."""
-    if hasattr(os, "process_cpu_count"):          # Python 3.13+
-        count = os.process_cpu_count()
-    elif hasattr(os, "sched_getaffinity"):        # Linux, older Python
-        count = len(os.sched_getaffinity(0))
-    else:
-        count = os.cpu_count()
-    return max(1, count or 1)
 
 
 def worker_count(requested: int | None = None) -> int:
