@@ -26,7 +26,7 @@ class ReportRecoveryTests(unittest.TestCase):
 
     def test_spill_and_spool_use_run_disk_even_with_unusable_system_tmp(self):
         scratch = report_scratch_directory(self.root/'results')
-        self.assertEqual(scratch, self.root/'processing/report_temp')
+        self.assertEqual(scratch, (self.root/'processing/report_temp').resolve())
         with patch.object(tempfile, 'tempdir', str(self.root/'missing-system-tmp')):
             store = TrackStore(scratch)
             try:
