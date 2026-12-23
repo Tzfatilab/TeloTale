@@ -1,47 +1,28 @@
 """Post-analysis pipeline: port of r_analysis/main_analysis_pipeline.R.
 
-Usage: python -m dorado_workflow.r_analysis_port CONFIG_JSON TRIAL_NAME
+Usage: python -m dorado_workflow.post_analysis CONFIG_JSON TRIAL_NAME
 (the same arguments main_analysis_pipeline.R takes).
 """
 from __future__ import annotations
 
-import csv
 import datetime as _dt
 import json
 import os
-import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
-from . import filtering, mapping
+from . import filtering, mapping, methylation
 from .rtable import as_character, r_round
 from .util import extract_barcode_names, find_files_by_pattern, log_message, rep_str
-
-R_ANALYSIS_DIR = Path(__file__).resolve().parents[1] / "r_analysis"
-
 
 def _flag(config, name):
     value = config.get(name)
     return True if value is None else bool(value)
 
 
-def run_methylation_in_r(section):
-    """Methylation is not ported yet: run batch_methylation_prep.R as R does."""
-    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
-        json.dump(section, handle, indent=2)
-        path = handle.name
-    try:
-        done = subprocess.run(["Rscript", "batch_methylation_prep.R", path], cwd=R_ANALYSIS_DIR)
-    finally:
-        os.remove(path)
-    if done.returncode != 0:
-        raise RuntimeError(f"Methylation analysis failed with exit code: {done.returncode}")
-
-
 def main(config_file, trial_name=None):
-    print("Starting Complete R Analysis Pipeline\n=====================================\n")
+    print("Starting Post-analysis Pipeline\n=====================================\n")
     config = json.loads(Path(config_file).read_text(encoding="utf-8"))
     if trial_name is not None:
         config["trial_name"] = trial_name
@@ -50,7 +31,7 @@ def main(config_file, trial_name=None):
         raise ValueError("Missing required configuration sections: " + ", ".join(missing))
     started = time.time()
     results = {}
-    log_message("Starting complete R analysis pipeline")
+    log_message("Starting complete post-analysis pipeline")
     log_message(f"Base output directory: {config.get('base_output_dir')}")
     stop_on_error = _flag(config, "stop_on_error")
 
@@ -60,10 +41,9 @@ def main(config_file, trial_name=None):
             section = dict(config["nanotel_analysis"])
             if config.get("trial_name") is not None:
                 section["trial_name"] = config["trial_name"]
-            filtering.run(section)
+            processed = filtering.run(section)
             log_message("✓ NanoTel analysis completed successfully")
-            raw = find_files_by_pattern(config["nanotel_analysis"]["output_dir"], r"(?i)barcode[0-9]+_summary\.csv$")
-            barcodes = extract_barcode_names(raw)
+            barcodes = sorted(processed)
             results["nanotel"] = {"barcodes_processed": len(barcodes), "files_processed": len(barcodes),
                                   "barcodes": barcodes}
         except Exception as error:
@@ -114,14 +94,11 @@ def main(config_file, trial_name=None):
             section["pileup_bed_dir"] = config["mapping_analysis"]["output_dir"]
             if config.get("trial_name") is not None:
                 section["trial_name"] = config["trial_name"]
-            run_methylation_in_r(section)
+            methylation_result = methylation.run(section)
             log_message("✓ Methylation analysis completed successfully")
-            processed = Path(config["methylation_analysis"]["output_dir"]) / "processed_data" / "processed_methylation_data.csv"
-            files, sites = "Unknown", "Unknown"
-            if processed.exists():
-                with open(processed, newline="") as handle:
-                    rows = list(csv.DictReader(handle))
-                files, sites = len({r.get("barcode") for r in rows}), len(rows)
+            # Count this run's returned sites, never a stale CSV from a previous run.
+            rows = methylation_result['methylation_data'] if methylation_result else []
+            files, sites = len({r['barcode'] for r in rows}), len(rows)
             results["methylation"] = {"processed_files": files, "total_sites": sites}
         except Exception as error:
             log_message(f"✗ Methylation analysis failed: {error}", "ERROR")
@@ -149,7 +126,7 @@ def write_pipeline_report(results, config, minutes):
     now = _dt.datetime.now()
     start = now - _dt.timedelta(minutes=minutes)
     on = lambda name: "ENABLED" if _flag(config, name) else "DISABLED"
-    lines = [rep_str("=", 80), "COMPLETE R ANALYSIS PIPELINE REPORT", rep_str("=", 80),
+    lines = [rep_str("=", 80), "COMPLETE POST-ANALYSIS PIPELINE REPORT", rep_str("=", 80),
              f"Pipeline date: {now:%Y-%m-%d}", f"Pipeline start time: {start:%H:%M:%S}",
              f"Pipeline end time: {now:%H:%M:%S}",
              f"Total duration: {as_character(r_round(minutes, 1))} minutes", "",
@@ -198,7 +175,7 @@ def write_pipeline_report(results, config, minutes):
 def cli(argv=None):
     args = sys.argv[1:] if argv is None else argv
     if len(args) != 2:
-        print("Usage: python -m dorado_workflow.r_analysis_port <config_file> <trial_name>")
+        print("Usage: python -m dorado_workflow.post_analysis <config_file> <trial_name>")
         return 1
     if not os.path.exists(args[0]):
         print(f"Error: Configuration file not found: {args[0]}")
@@ -208,7 +185,7 @@ def cli(argv=None):
     except Exception as error:
         print(f"❌ Pipeline failed: {error}")
         return 1
-    print("\nComplete R analysis pipeline finished successfully!")
+    print("\nComplete post-analysis pipeline finished successfully!")
     if "nanotel" in results:
         print(f"NanoTel: Processed {results['nanotel']['barcodes_processed']} barcodes")
     if "mapping" in results:

@@ -60,7 +60,10 @@ def read_csv(path, col_types: dict | None = None, all_character=False, n_max=Non
 
     Returns (columns, rows). col_types may force 'character' for some columns.
     """
-    with open(path, newline="", encoding="utf-8") as handle:
+    from dorado_workflow.reports.storage.source_archive import ArchivedSource
+    stream = (path.open(newline="", encoding="utf-8") if isinstance(path, ArchivedSource)
+              else open(path, newline="", encoding="utf-8"))
+    with stream as handle:
         reader = csv.reader(handle)
         try:
             header = next(reader)

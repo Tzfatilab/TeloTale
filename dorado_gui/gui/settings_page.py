@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
 from gui.app_settings_page import AppSettingsPage
 from gui.ui_styles import ask_unsaved_settings
 from core.sequencing_kits import DORADO_KITS
-from core.settings_store import canonical_patterns, merge_config, parse_patterns, validate_config, write_json
+from core.settings_store import canonical_patterns, merge_profile, parse_patterns, validate_config, write_json
 from dorado_workflow.managers.config_manager import organism_nanotel_settings, organism_demuxing_settings
 from dorado_workflow.utils.reference_registry import reference_library, ensure_reference_presets, merge_app_references
 
@@ -321,27 +321,6 @@ class SettingsPage(QWidget):
         km_row.addWidget(self.km_help)
         km_row.addStretch()
         analysis_layout.addLayout(km_row)
-        python_help_text = (
-            "Runs NanoTel, its figures and the filtering and mapping post-analysis with "
-            "Python versions of the R scripts. The results are the same as with R, NanoTel "
-            "runs about 100 times faster, and R does not need to be installed.\n\n"
-            "Some runs still use R: runs with TVR patterns or Kaplan-Meier results use "
-            "NanoTel.R, and methylation analysis uses the R post-analysis. If R is needed "
-            "but not installed, the run stops and says why.\n\n"
-            "Turn this off to always use the R scripts. The run log records which one was used. "
-            "On by default."
-        )
-        self.fast_nanotel = QCheckBox("Python analysis (no R needed)")
-        self.fast_nanotel.setToolTip(python_help_text)
-        self.fast_nanotel.toggled.connect(self.mark_dirty)
-        python_row = QHBoxLayout()
-        python_row.setSpacing(8)
-        python_row.addWidget(self.fast_nanotel)
-        self.python_help = self.help_button(
-            "About Python analysis", "Python analysis (no R needed)", python_help_text)
-        python_row.addWidget(self.python_help)
-        python_row.addStretch()
-        analysis_layout.addLayout(python_row)
         # Absorb spare column height inside this card so both columns end together.
         analysis_layout.addStretch()
         left_layout.addWidget(analysis_card, 1)
@@ -535,7 +514,8 @@ class SettingsPage(QWidget):
         # Write only changed values into this organism's override dictionary.
         # Legacy profiles keep their profile-wide fallback without becoming dirty.
         effective = organism_nanotel_settings(self.draft, self.current_org)
-        c["nanotel"]["engine"] = "python" if self.fast_nanotel.isChecked() else "r"
+        # Engine selection is automatic; discard the legacy manual preference.
+        c["nanotel"].pop("engine", None)
         if self.include_km.isChecked() != effective.get("include_km", False):
             c["organism_specific"][self.current_org].setdefault("nanotel", {})["include_km"] = self.include_km.isChecked()
         for key, control in self.analysis_fields.items():
@@ -632,7 +612,6 @@ class SettingsPage(QWidget):
         self.kit.setCurrentText(kit)
         self.kit_scope.setText(f"{self.organism.currentText()} sequencing kit in this profile.")
         self.include_km.setChecked(defaults.get("include_km", False))
-        self.fast_nanotel.setChecked(self.draft["nanotel"].get("engine", "python") != "r")
         for key, control in self.analysis_fields.items():
             value = defaults[key]
             control.setValue(-1 if value is None else value * 100 if key == "min_density" else value)
@@ -1059,7 +1038,7 @@ class SettingsPage(QWidget):
             data = json.loads(Path(path).read_text(encoding="utf-8"))
             defaults = copy.deepcopy(self.store.defaults)
             defaults["paths"] = copy.deepcopy(self.store.app_paths)
-            config = merge_config(defaults, data)
+            config = merge_profile(defaults, data)
             validate_config(config)
             name, ok = QInputDialog.getText(self, "Import profile", "New profile name:", text=Path(path).stem)
             if not ok:

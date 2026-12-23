@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Dict, Any, Optional
 from ..utils.analysis_validation import validate_nanotel_settings
 from ..utils.reference_registry import ensure_reference_presets
+from ..utils.post_analysis_config import normalize_post_analysis_profile
 
 
 def organism_nanotel_settings(config, organism):
@@ -86,6 +87,7 @@ class ConfigManager:
             raise ValueError(f"Configuration must be a JSON object: {self.config_path}")
         if not isinstance(self.config.get('nanotel', {}), dict):
             raise ValueError("Configuration section 'nanotel' must be a JSON object")
+        normalize_post_analysis_profile(self.config)
         ensure_reference_presets(self.config)
         validate_nanotel_settings(self.config.get('nanotel', {}))
 
@@ -172,8 +174,8 @@ class ConfigManager:
             # Legacy organism presets store mapping/methylation overrides flat;
             # route only recognized keys to their nested analysis sections.
 
-            if 'r_analysis' not in merged:
-                merged['r_analysis'] = {}
+            if 'post_analysis' not in merged:
+                merged['post_analysis'] = {}
 
             # Map of parameter names to their target sections
             param_mapping = {
@@ -190,11 +192,11 @@ class ConfigManager:
 
                 if target_section:
                     # Ensure the section exists
-                    if target_section not in merged['r_analysis']:
-                        merged['r_analysis'][target_section] = {}
+                    if target_section not in merged['post_analysis']:
+                        merged['post_analysis'][target_section] = {}
 
                     # Update the parameter
-                    merged['r_analysis'][target_section][param_name] = param_value
+                    merged['post_analysis'][target_section][param_name] = param_value
 
         merged["demuxing"] = organism_demuxing_settings(self.config, self._current_organism)
         merged["nanotel"] = organism_nanotel_settings(self.config, self._current_organism)
@@ -390,7 +392,7 @@ class ConfigManager:
         self._update_merged_config()
 
     def get_tvr_patterns(self, organism: Optional[str] = None) -> list:
-        """Get TVR patterns configured for NanoTel/R analysis.
+        """Get TVR patterns configured for NanoTel/post-analysis.
 
         Args:
             organism: Optional[str]; organism label selecting reference and analysis defaults. Default: None.
@@ -426,23 +428,19 @@ class ConfigManager:
         """
         return self.config.get('alignment', {})
 
-    def get_r_analysis_params(self) -> Dict[str, Any]:
-        """Get R analysis parameters with organism-specific merging applied.
+    def get_post_analysis_params(self) -> Dict[str, Any]:
+        """Get post-analysis parameters with organism-specific merging applied.
 
         Returns:
-            Merged R analysis parameters for current organism
+            Merged post-analysis parameters for current organism
 
         Inputs:
             None; uses instance state.
         """
-        return self._merged_config.get('r_analysis', {})
+        return self._merged_config.get('post_analysis', {})
 
-    # def get_r_nanotel_params(self) -> Dict[str, Any]:
-    #     """Get R NanoTel analysis parameters."""
-    #     return self.get_r_analysis_params().get('nanotel', {})
-
-    def get_r_mapping_params(self) -> Dict[str, Any]:
-        """Get R mapping analysis parameters (with organism-specific merging).
+    def get_mapping_analysis_params(self) -> Dict[str, Any]:
+        """Get Mapping analysis parameters (with organism-specific merging).
 
         Inputs:
             None; uses instance state.
@@ -450,10 +448,10 @@ class ConfigManager:
         Returns:
             Dict[str, Any]: Selected stored value, or the supplied fallback when absent.
         """
-        return self.get_r_analysis_params().get('mapping', {})
+        return self.get_post_analysis_params().get('mapping', {})
 
-    def get_r_methylation_params(self) -> Dict[str, Any]:
-        """Get R methylation analysis parameters (with organism-specific merging).
+    def get_methylation_analysis_params(self) -> Dict[str, Any]:
+        """Get Methylation analysis parameters (with organism-specific merging).
 
         Inputs:
             None; uses instance state.
@@ -461,7 +459,7 @@ class ConfigManager:
         Returns:
             Dict[str, Any]: Selected stored value, or the supplied fallback when absent.
         """
-        return self.get_r_analysis_params().get('methylation', {})
+        return self.get_post_analysis_params().get('methylation', {})
 
     # ==================== General Config Access ====================
 
@@ -580,3 +578,8 @@ class ConfigManager:
             f"config_path={self.config_path}, "
             f"organism={self._current_organism})"
         )
+
+    # Compatibility aliases for older Python integrations; all logic lives above.
+    get_r_analysis_params = get_post_analysis_params
+    get_r_mapping_params = get_mapping_analysis_params
+    get_r_methylation_params = get_methylation_analysis_params

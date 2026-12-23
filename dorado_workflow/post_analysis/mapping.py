@@ -461,9 +461,9 @@ def run_modkit_pileup(bam, bed, threshold_c, threshold_g, threshold_m, timeout):
                     "do not contain MM/ML tags", "WARNING")
         return None
     try:
-        run_command(["modkit", "pileup", f"--filter-threshold C:{as_character(float(threshold_c))}",
-                     f"--filter-threshold G:{as_character(float(threshold_g))}",
-                     f"--mod-threshold m:{as_character(float(threshold_m))}", str(bam), str(bed)],
+        run_command(["modkit", "pileup", "--filter-threshold", f"C:{as_character(float(threshold_c))}",
+                     "--filter-threshold", f"G:{as_character(float(threshold_g))}",
+                     "--mod-threshold", f"m:{as_character(float(threshold_m))}", str(bam), str(bed)],
                     "Modkit pileup", timeout=timeout)
     except RuntimeError as error:
         raise RuntimeError(f"Modkit pileup failed: {error}")

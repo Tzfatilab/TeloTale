@@ -104,7 +104,7 @@ def run_reanalysis(*, project_path, output_dir, organism, summary_only, read_len
     params["read_length"] = params.get("min_read_length")
     params["max_edge_distance"] = params["max_telomere_start"]
     params["min_density"] = params["density_threshold"]
-    context.config_manager.config.setdefault("r_analysis", {})["run_nanotel_analysis"] = True
+    context.config_manager.config.setdefault("post_analysis", {})["run_nanotel_analysis"] = True
     context.config_manager.update_nanotel_params(params)
     reports = context.path_manager.get_reports_dir_path()
     reports.mkdir(parents=True, exist_ok=True)
@@ -117,6 +117,9 @@ def run_reanalysis(*, project_path, output_dir, organism, summary_only, read_len
                                        run_mapping=mapping)
     if result is None:
         return (1, "Post-analysis failed; original project was not modified. Inspect the run log.")
+    report = operator.get_result('report')
+    if report is not None and not report.success:
+        return 0, 'Filtering completed; report export failed. Rebuild reports from the new saved project to retry.'
     dashboard = result.get_output('dashboard')
     if dashboard is None or not dashboard.is_file():
         return (1, "Post-analysis finished without a dashboard; inspect the run log.")

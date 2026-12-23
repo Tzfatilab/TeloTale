@@ -52,6 +52,13 @@ def find_files_by_pattern(directory, pattern, recursive=True):
 def extract_barcode_from_path(path):
     """extract_barcode_from_path: barcodeNN (or bcNN) in the file or parent name."""
     labels = [os.path.basename(path), os.path.basename(os.path.dirname(path))]
+    # Summary mode writes this compact filename directly under nanotel/.
+    # The usual token boundary intentionally rejects embedded barcode strings,
+    # so recognize this known export format before applying the generic rule.
+    for label in labels:
+        match = re.fullmatch(r"filtered_summary[_-]?(?:barcode|bc)([0-9]+)\.csv", label, re.I)
+        if match:
+            return f"barcode{int(match.group(1)):02d}"
     for prefix in ("barcode", "bc"):
         rx = re.compile(rf"(?<![A-Za-z0-9]){prefix}[0-9]+(?![A-Za-z0-9])", re.I)
         for label in labels:

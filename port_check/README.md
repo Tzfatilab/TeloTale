@@ -54,13 +54,14 @@ Run the port: `bash port_check/run_python_port.sh <fastq_pass dir> <output dir> 
 (needs `~/Dorado_python_port/.venv` with numpy). Synthetic reads:
 `python port_check/make_synthetic_reads.py <dir> 3000`.
 
-## Post-analysis (r_analysis) and figures: Python vs R (2026-12-22)
+## Post-analysis and figures: Python vs R (2026-12-22)
 
-`dorado_workflow/r_analysis_port` ports `main_analysis_pipeline.R`, the
+`dorado_workflow/post_analysis` ports `main_analysis_pipeline.R`, the
 filtering step (`batch_nanotel_analysis.R`) and the mapping step
 (`batch_mapping_analysis.R`, including candidate ranking, R's `merge()` row
-order and the filtered BAM). Methylation still runs `batch_methylation_prep.R`
-(it could not be checked here: no modkit and no MM/ML tags in the test data).
+order and the filtered BAM). Methylation was subsequently ported to Python and
+validated against R and an official Modkit modified-base BAM fixture; see the
+methylation validation section below.
 `dorado_workflow/nanotel_port/plots.py` draws NanoTel's two figures and the
 report histograms (R's `pretty()`, `hist()` and FFT `density()`), so NanoTel
 needs no R either.
@@ -85,3 +86,135 @@ needs no R either.
 without `@PG`) and other binary files by bytes; `--same-root REF CAND` (give
 the same absolute paths as the folders) treats run folders as equal and
 `--ignore-line REGEX` skips timestamp lines.
+
+
+## TVR/TSQ Python migration (2026-12-23)
+
+The Python NanoTel engine now supports exact TVR and TSQ search, the combined
+variant-inclusive call, independent TSQ and ordinary-TVR calls, TSQ tandem counts,
+raw union coverage, and the existing canonical/TSQ/tandem-TVR composition policy.
+Full and Summary use the same compact composition calculation. Full exports
+window densities, motif hits and per-read union coverage; the subtelomeric mapping
+query uses the combined variant-inclusive boundary, as in R. The NanoTel analysis
+filters and length-distribution figures still use canonical exact/one-mismatch
+measurements, not the TVR-inclusive length.
+
+`check_tvr_port.py` evaluates the current functions directly from `NanoTel.R` as
+an independent reference; it does not copy their outputs into the Python engine.
+The 2026-12-23 comparison passed 125 cases: 39 curated cases, 80 deterministic
+random cases and six saved real reads. Checked boundaries, densities, raw motif
+coordinates, composition, TSQ tandem counts, and Full/Summary agreement. This is
+parity on the tested inputs, not a proof for every possible sequence.
+
+```bash
+python port_check/check_tvr_port.py
+python port_check/check_tvr_port.py --random 80 --real-fasta /path/to/barcode01/reads --real-limit 6
+python port_check/check_tvr_cli.py
+```
+
+The reference comparison needs R and NanoTel's Bioconductor dependencies. The
+CLI integration check needs no R: it runs two Python workers, checks Full/Summary
+outputs and mapping FASTA slicing, then imports and assembles both dashboards.
+GUI engine routing is checked too: TVR/TSQ, Kaplan-Meier and multiple canonical
+motifs use Python. Legacy manual R preferences are ignored.
+
+`python port_check/check_multiple_canonical_cli.py` exercises multiple canonical
+motifs with two workers, KM, Full/Summary parity and dashboard import. The R
+oracle also covers overlapping motifs, different motif lengths, duplicates,
+IUPAC codes, exact/one-mismatch modes, and TVR/TSQ combinations.
+
+Not yet migrated: standalone `--rc`, `--use_filter`, `--check_right_edge` and
+nondefault `--subseq_length` options. These standalone options remain available
+through direct invocation of NanoTel.R; the GUI no longer falls back to R.
+
+## Kaplan–Meier Python migration
+
+`python port_check/check_km_port.py` compares KM survival steps, risk/event/censor
+counts, log-log 95% intervals, medians, reporting decisions, text and statistics
+rows against `survival::survfit` and the current `NanoTel.R` functions (213 cases).
+Requires R with survival and jsonlite. `python port_check/check_km_cli.py` exercises
+Full/Summary CLI exports, KM histogram completeness, run-level CSV aggregation
+and dashboard import, together with TVR/TSQ analysis, without R.
+
+KM fits the density/start-filtered population before the edge filter, using a
+50 bp read-end margin for complete observations. Visible descriptive completeness
+remains based on final-filtered reads. Existing 20% relative CI-width reporting
+policy and withheld estimates are preserved.
+
+## Methylation Python migration
+
+`python port_check/check_methylation_port.py` compares the existing R processing
+with Python on 58 deterministic boundary, missing-value and randomized BED cases.
+Use `--real-bed PATH` to include an existing 18-column pileup BED. R with dplyr,
+readr, stringr and jsonlite is required only for the independent oracle.
+
+`python port_check/check_methylation_cli.py` compares the exact modkit argument
+list and timeout against the R wrapper, checks the missing-MM/ML skip, and tests
+mapping-to-methylation pipeline integration. The mapping output is controlled;
+modkit itself is not executed by this test. A real BAM-to-pileup comparison still
+requires an installed modkit binary and modified-base BAM data.
+
+The processed CSV, unweighted grouped statistics, coordinate rules and report
+match the R reference. A verified unit bug is corrected in both: raw modkit
+column 11 percentages are divided by 100 once before summary/display conversion.
+Known-value tests cover 0%, 50%, 75% and 100%, including strict threshold behavior. RDS is replaced by `interactive_methylation_data.json`.
+`create_shiny_app` now writes `shiny_app/index.html`: an offline Plotly viewer
+with chromosome/cell-line filters and the shared Export dropdown. Matplotlib
+writes the per-chromosome and overview PNGs. The original interactive HTML
+filename remains available. R/Shiny serialization and pixel-identical ggplot
+rendering are not promised; the numerical plot inputs are preserved.
+
+A multi-BAM data-loss defect is corrected in both engines: use a barcode's
+merged `pileup-barcodeXX.bed` once when present, otherwise concatenate distinct
+individual BED exports. An empty individual cannot erase earlier data; an empty
+merged file remains authoritative. Multiple merged sources for one barcode fail
+explicitly. Row-level summary statistics are unchanged.
+Unsupported BED column layouts now fail explicitly rather than generating a
+partial or mislabelled analysis.
+
+
+### Large-report storage and recovery
+
+```sh
+python port_check/check_report_recovery.py
+```
+
+Checks run-local spill/spool and Excel worksheet XML with an unusable system temp
+directory, failed/cancelled report cleanup, preservation of the previous HTML,
+loose/archived filtering parity, 1,000 sequence lookups without source discovery,
+and linked barcode folders with duplicate/upward-loop links (symlink check skips
+when the operating system/account cannot create links). No R or external analysis
+tools are required. Full report read detail is retained independently of filtering.
+
+
+### Dashboard recovery edge cases
+
+```sh
+python -m unittest discover -s port_check -p "check_report*.py" -v
+```
+
+The recovery and edge-case suites cover fresh source indexes between builds,
+legacy direct FASTA storage, empty/plot-only placeholder folders, moved and
+relative source paths, archived UTF-8 BOM manifests, invalid/duplicate references,
+missing optional detail sources in Summary mode, malformed FASTA/gzip and read
+identifiers, disk-full/locked-file/cancellation cleanup, empty-project protection,
+unreadable input validation, and ambiguous cross-barcode input links. Symlink
+tests skip only when the platform/account cannot create links. Tests intentionally
+inject write failures; judge their outcome by the final unittest result.
+
+Full reports retain detected-read details, including reads excluded by filtering.
+Full recovery reports missing required original detail folders explicitly. Summary
+recovery can use its retained tables/aggregates without optional original tracks;
+missing detail-dependent information stays unavailable and is noted in the report.
+
+## Naming and report recovery regressions
+
+```bash
+python -m unittest discover -s port_check -p 'check_report*.py' -v
+python -m unittest discover -s port_check -p 'check_post_analysis_names.py' -v
+```
+
+These maintained checks use self-cleaning temporary directories. They cover old
+and new profile/config names, the `post-analysis` CLI and its `r-analysis` alias,
+archived inputs, report scratch storage, cancellation, missing details and links.
+Generated comparison runs and local dependency installations are not test source.

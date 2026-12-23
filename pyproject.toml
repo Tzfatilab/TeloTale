@@ -20,12 +20,13 @@ readme = "README.md"
 requires-python = ">=3.10"
 
 # Dependency audit result:
-# - The workflow backend uses only the Python standard library.
+# - Analysis uses NumPy; methylation PNG exports use Matplotlib.
 # - The combined CLI/GUI distribution directly imports PySide6.
 # - PySide6 installs its Essentials, Addons, and shiboken6 dependencies itself, so those
 #   transitive packages are intentionally not repeated here.
 dependencies = [
     "numpy>=1.26",
+    "matplotlib>=3.8,<4",
     "openpyxl>=3.1,<4",
     "reportlab>=4,<5",
     "plotly>=6,<7",

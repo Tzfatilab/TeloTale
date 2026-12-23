@@ -1,4 +1,4 @@
-﻿"""
+"""
 Workflow Operator Module
 ========================
 Orchestrates the complete workflow by coordinating all processor classes.
@@ -6,6 +6,7 @@ Routes fresh inputs and saved projects through shared processors and analysis.
 """
 
 from pathlib import Path
+from dorado_workflow.utils.input_files import input_files as find_input_files
 from contextlib import nullcontext
 import tempfile
 from typing import Any, Dict, Optional, Tuple
@@ -16,7 +17,7 @@ from ..processors.base import WorkflowContext, ProcessorResult
 from ..processors.basecaller import BasecallerProcessor
 from ..processors.demuxer import DemuxProcessor
 from ..processors.nanotel import NanoTelProcessor
-from ..processors.r_analyzer import RAnalyzer
+from ..processors.post_analyzer import PostAnalyzer
 from ..utils.cancellation import WorkflowCancelled
 
 
@@ -50,7 +51,7 @@ class WorkflowOperator:
         self.demuxer = DemuxProcessor(context)
         self.nanotel = NanoTelProcessor(context)
         self.aligner = AlignmentProcessor(context)
-        self.r_analyzer = RAnalyzer(context)
+        self.post_analyzer = PostAnalyzer(context)
         self.bam_to_fastq = BamToFastqProcessor(context)
 
         # Track workflow state
@@ -144,8 +145,10 @@ class WorkflowOperator:
         """
         nanotel = self.results.get('nanotel')
         failed = nanotel.get_statistic('failed_barcodes', 0) if nanotel else 0
+        report = self.results.get('report')
+        warnings = failed or (report is not None and not report.success)
         self.context.logger.section_header(
-            "WORKFLOW COMPLETED WITH WARNINGS" if failed else "WORKFLOW COMPLETED SUCCESSFULLY")
+            'WORKFLOW COMPLETED WITH WARNINGS' if warnings else 'WORKFLOW COMPLETED SUCCESSFULLY')
         if failed:
             names = [barcode for barcode, ok in nanotel.get_statistic('barcode_results', {}).items() if not ok]
             self.context.logger.warning(
@@ -232,7 +235,7 @@ class WorkflowOperator:
             Prepared FASTQ input path, or None when preparation fails.
         """
         path = Path(input_path)
-        input_files = [path] if path.is_file() else list(path.rglob("*"))
+        input_files = [path] if path.is_file() else list(find_input_files(path))
         bam_files = [file for file in input_files
                      if file.is_file() and file.suffix.lower() == ".bam"]
         fastq_files = [file for file in input_files
@@ -316,7 +319,7 @@ class WorkflowOperator:
         """Shared pipeline tail for normal runs and existing-project recovery.
 
         Source restoration is only needed when entering from a previous project;
-        filtering and mapping use RAnalyzer. Report publication completes here
+        filtering and mapping use PostAnalyzer. Report publication completes here
         for both CLI and GUI callers, including reanalysis of saved results.
 
         Args:
@@ -337,18 +340,20 @@ class WorkflowOperator:
             if run_mapping:
                 source.prepare_mapping(self, check_cancelled)
         check_cancelled()
-        result = self._run_step('r_analyzer', 'Post-analysis', self.r_analyzer,
+        result = self._run_step('post_analyzer', 'Post-analysis', self.post_analyzer,
                                run_filtration=run_filtration, run_mapping=run_mapping,
                                run_methylation=run_methylation, step=step)
-        analysis_enabled = self.context.config_manager.get_r_analysis_params().get('run_nanotel_analysis', True)
+        analysis_enabled = self.context.config_manager.get_post_analysis_params().get('run_nanotel_analysis', True)
         if result is None or not run_filtration or not analysis_enabled:
             return result
         try:
             paths = self.context.path_manager
             if self.context.config_manager.get_nanotel_params().get('summary_only', False):
-                # RAnalyzer has already written the compact report and workbook.
+                if result.get_statistic('report_export_error'):
+                    raise RuntimeError('Summary report export failed: ' + result.get_statistic('report_export_error'))
+                # PostAnalyzer has already written the compact report and workbook.
                 from ..reports.shared.report_identity import summary_dashboard_path
-                dashboard = summary_dashboard_path(paths.get_r_analysis_dir_path())
+                dashboard = summary_dashboard_path(paths.get_post_analysis_dir_path())
                 workbook = result.get_output('nanotel_summary_workbook')
             else:
                 from .report_publication import publish_run_report
@@ -374,7 +379,8 @@ class WorkflowOperator:
             self.context.logger.error(f'Dashboard/Excel export could not be completed: {exc}')
             self.context.logger.error(traceback.format_exc(), gui_visible=False)
             self.results['report'] = ProcessorResult(False, error=str(exc))
-            return None  # Scientific outputs remain available for recovery.
+            self.context.logger.warning('Scientific analysis completed; reports can be rebuilt from the saved project.')
+            return result  # Report failure is recorded separately from scientific success.
         return result
 
     # ------------------------------ Full workflows ------------------------------
@@ -384,7 +390,7 @@ class WorkflowOperator:
                           align_during_basecalling: bool = False,
                           run_mapping: bool = False) -> bool:
         """Execute complete workflow starting from POD5 files.
-        Workflow: POD5 ג†’ basecall ג†’ demux ג†’ nanotel ג†’ align ג†’ R analysis (all)
+        Workflow: POD5 ג†’ basecall ג†’ demux ג†’ nanotel ג†’ align ג†’ post-analysis (all)
         Args:
             pod5_input: Path to POD5 input (file or directory)
             organism: Organism type ('mouse' or 'human')
@@ -454,7 +460,7 @@ class WorkflowOperator:
                              has_methylation: bool = False,
                              bam_is_aligned: bool = False) -> bool:
         """Execute workflow starting from FASTQ files (from MinKNOW) or BAM files.
-        Workflow: FASTQ (or BAM ג†’ FASTQ) ג†’ nanotel ג†’ align ג†’ R analysis (filtration only)
+        Workflow: FASTQ (or BAM ג†’ FASTQ) ג†’ nanotel ג†’ align ג†’ post-analysis (filtration only)
         Note: FASTQ from MinKNOW won't have methylation data, so we only run
         NanoTel filtration. Mapping/methylation require POD5 workflow.
         Args:
@@ -479,7 +485,7 @@ class WorkflowOperator:
         use_existing_bam_alignment = (
             bam_is_aligned
             and ((original_input.is_file() and original_input.suffix.lower() == '.bam')
-                 or any(original_input.rglob("*.bam")))
+                 or any(find_input_files(original_input, ("*.bam",))))
         )
 
         total_steps = 3 if do_mapping else 2
@@ -589,11 +595,11 @@ class WorkflowOperator:
             self.context.logger.info(f"Output: {result.get_output('aligned_dir')}")
         return result is not None
 
-    def run_r_analysis_only(self, run_filtration: bool = True,
+    def run_post_analysis_only(self, run_filtration: bool = True,
                             run_mapping: bool = True,
                             run_methylation: bool = True) -> bool:
         """
-        Execute only R analysis pipeline.
+        Execute only post-analysis pipeline.
         This requires that previous steps have been completed:
         - For filtration: NanoTel summary.csv files must exist
         - For mapping/methylation: Aligned BAMs with methylation data must exist
@@ -610,7 +616,6 @@ class WorkflowOperator:
                                 run_mapping=run_mapping,
                                 run_methylation=run_methylation)
         if result is not None:
-            self.context.logger.info("OK R analysis completed")
             self.context.logger.info("Post-analysis completed")
             if run_filtration:
                 self.context.logger.info(f"Filtered summaries: {result.get_output('nanotel_filtered')}")
@@ -647,6 +652,8 @@ class WorkflowOperator:
         Returns:
             ProcessorResult if found, None otherwise
         """
+        if processor_name == 'r_analyzer':
+            processor_name = 'post_analyzer'
         return self.results.get(processor_name)
 
     def get_all_results(self) -> Dict[str, ProcessorResult]:
@@ -681,3 +688,8 @@ class WorkflowOperator:
         """
         completed_steps = len(self.results)
         return f"WorkflowOperator(trial={self.context.path_manager.trial_name}, completed_steps={completed_steps})"
+
+    # Compatibility for callers that used the old processor attribute/method.
+    run_r_analysis_only = run_post_analysis_only
+    r_analyzer = property(lambda self: self.post_analyzer,
+                          lambda self, value: setattr(self, "post_analyzer", value))

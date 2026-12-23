@@ -158,9 +158,10 @@ process_all_bed_files <- function(bed_info) {
 
   log_message("Processing all pileup BED files")
 
+  bed_info <- select_pileup_bed_files(bed_info)
   bed_data_list <- list()
 
-  for (i in 1:nrow(bed_info)) {
+  for (i in seq_len(nrow(bed_info))) {
     bed_file <- bed_info$bed_path[i]
     barcode <- bed_info$barcode[i]
     cell_line <- bed_info$cell_line[i]
@@ -169,7 +170,10 @@ process_all_bed_files <- function(bed_info) {
 
     tryCatch({
       bed_data <- process_pileup_bed_file(bed_file, barcode, cell_line)
-      bed_data_list[[barcode]] <- bed_data
+      # Append distinct BAM exports when no merged BED is present. Preserve the
+      # existing row-level statistics; selection above prevents double counting.
+      if (is.null(bed_data_list[[barcode]])) bed_data_list[[barcode]] <- bed_data
+      else bed_data_list[[barcode]] <- bind_rows(bed_data_list[[barcode]], bed_data)
     }, error = function(e) {
       log_message(paste("Error processing", basename(bed_file), ":", e$message), "ERROR")
     })

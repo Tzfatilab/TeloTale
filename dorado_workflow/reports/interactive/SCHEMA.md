@@ -193,7 +193,7 @@ the report at generation time. Viewing the report remains completely offline.
 * TVR composition is explicitly unavailable without motif exports. Density
   fields are never substituted for TVR/canonical percentages.
 
-`reports/r_pipeline_config.json` supplies recorded settings and enabled stages
+`reports/post_analysis_config.json` (or the legacy `reports/r_pipeline_config.json`) supplies recorded settings and enabled stages
 when present. A unique `Organism:` value from the main run log may supply the
 organism. Explicit --metadata fields override the automatic metadata. Provenance
 is preserved for both. No current application default is used for historical runs.

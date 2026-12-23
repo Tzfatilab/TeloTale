@@ -3,6 +3,10 @@
 This file records local build evidence for the draft recipe. It is not a substitute for Bioconda's
 official CI or maintainer review.
 
+This is historical evidence for the pre-migration R implementation. The current
+GUI workflow is Python-only; the revised base/optional-R recipe must be rebuilt
+and tested in a clean environment before release.
+
 ## Successful Run
 
 - Date: 2026-08-06

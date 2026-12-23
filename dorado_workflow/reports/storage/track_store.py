@@ -13,8 +13,8 @@ from ..interactive.models import Fact, Evidence
 
 
 class TrackStore:
-    def __init__(self):
-        self.stream = tempfile.TemporaryFile('w+b')
+    def __init__(self, directory):
+        self.stream = tempfile.TemporaryFile('w+b', dir=directory)
         self.cache = OrderedDict()
 
     def __deepcopy__(self, memo):

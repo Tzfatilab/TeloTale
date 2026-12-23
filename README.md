@@ -34,7 +34,7 @@ Python dependencies are declared in `pyproject.toml` (PySide6, openpyxl, reportl
 Install external tools separately and make them available in `PATH`:
 
 - Dorado for basecalling and demultiplexing, plus the appropriate model.
-- R / Rscript and the packages listed in [R dependencies](packaging/R_DEPENDENCIES.md).
+- R is optional, for standalone legacy scripts and R/Python validation only; see [R dependencies](packaging/R_DEPENDENCIES.md).
 - samtools for BAM conversion, indexing and inspection.
 - minimap2 for new reference alignments.
 - modkit when methylation pileup is requested.
@@ -193,6 +193,13 @@ Open **Settings & Configuration** in the sidebar:
 - **App settings** stores shared Dorado model paths, reference genomes and the
   default output folder. **Save app settings** saves these independently of profile edits.
 
+The analysis engine is selected automatically. NanoTel supports canonical exact/one-mismatch
+searches and exact TVR/TSQ searches, including independent category calls and
+repeat composition, and Kaplan–Meier estimates with the existing censoring and
+confidence-interval reporting policy. Filtering, mapping post-analysis and
+methylation reports also run in Python. Multiple canonical search motifs are
+supported without R. Methylation pileup requires modkit.
+
 TVR presets are separate for Human, Mouse and Zebrafish. Add sequences individually
 or paste a list; removal and restoring defaults support Undo. Empty presets are
 allowed, and each pattern must contain at least five A/C/G/T bases. Canonical
@@ -229,10 +236,10 @@ python -m dorado_workflow.main --config lab_config.json --output-dir runs pod5 T
 python -m dorado_workflow.main --config lab_config.json --output-dir runs fastq Trial_75 /data/fastq --organism human
 python -m dorado_workflow.main --config lab_config.json --output-dir runs nanotel Trial_75 /data/fastq
 python -m dorado_workflow.main --config lab_config.json --output-dir runs align Trial_75 /data/fastq --organism mouse
-python -m dorado_workflow.main --config lab_config.json --output-dir runs r-analysis Trial_75 --no-mapping --no-methylation
+python -m dorado_workflow.main --config lab_config.json --output-dir runs post-analysis Trial_75 --no-mapping --no-methylation
 ```
 
-The workflow commands are `pod5`, `fastq`, `nanotel`, `align`, `r-analysis` and `reanalyze`.
+The workflow commands are `pod5`, `fastq`, `nanotel`, `align`, `post-analysis`, `reanalyze` and `reports`.
 
 | Command | Command-specific options and behavior |
 | --- | --- |
@@ -240,8 +247,9 @@ The workflow commands are `pod5`, `fastq`, `nanotel`, `align`, `r-analysis` and 
 | `fastq TRIAL INPUT` | FASTQ or BAM input; `--mapping` / `--no-mapping` (on by default), `--has-methylation`, `--bam-is-aligned` |
 | `nanotel TRIAL INPUT` | Barcode FASTQ folders; Full runs detection only, Summary also filters and publishes reports |
 | `align TRIAL INPUT` | Align input sequences only; does not run NanoTel or publish reports |
-| `r-analysis TRIAL` | Process existing workspace outputs; filtration, mapping and methylation default to on; disable with `--no-filtration`, `--no-mapping`, `--no-methylation` |
+| `post-analysis TRIAL` | Process existing workspace outputs; filtration, mapping and methylation default to on; disable with `--no-filtration`, `--no-mapping`, `--no-methylation` |
 | `reanalyze PROJECT` | Restore a saved project or results folder, refilter and rebuild reports; see options below |
+| `reports PROJECT` | Rebuild dashboard, Excel and PDF in place from saved results, including archived sources; no analysis or refiltering |
 
 The five fresh-run/workspace commands accept `--config`, `--output-dir` and
 `--organism`. Of those commands, every command except `align` also accepts `--summary-only` / `--full` and `--include-km` /
@@ -251,7 +259,7 @@ The top-level `--help` and `--version` options are also available.
 
 The built-in organisms are `mouse`, `human` and `zebrafish`; `--organism` also
 accepts registered reference keys from the configuration. Omit it to retain the
-configured default organism and its kit/analysis settings. `r-analysis` keeps its
+configured default organism and its kit/analysis settings. `post-analysis` keeps its
 `--no-filtration`, `--no-mapping` and `--no-methylation` switches. Use an individual
 subcommand's `--help` for its arguments. The installed `telomere-analyzer` command
 launches the GUI; it does not accept these backend subcommands.
@@ -259,8 +267,9 @@ launches the GUI; it does not accept these backend subcommands.
 The FASTQ workflow prepares barcode inputs, runs NanoTel, aligns and filters.
 After successful telomere post-analysis, the shared workflow publishes the
 dashboard and Excel workbook for both CLI and GUI runs, in Full or Summary mode.
-No manual `publish_run_report` call is needed. An export failure returns a failed
-workflow status while retaining completed scientific outputs for recovery.
+No manual `publish_run_report` call is needed. An export failure is logged separately
+from completed scientific analysis; the workflow finishes with a warning and the
+saved results remain available for report recovery.
 Use `--summary-only` or `--full` and `--include-km` or `--no-include-km` to override
 saved report settings. Other thresholds, TVR/TSQ sequences, mismatch settings,
 tool paths and kits are read from `--config` through the shared configuration manager.
@@ -272,6 +281,30 @@ For already aligned BAM inputs with modification tags, use `fastq ...
 --has-methylation --bam-is-aligned`; FASTQ files cannot provide those tags.
 The `nanotel` command expects barcode folders and performs detection only in
 Full mode. Its Summary mode also runs filtering to produce the compact reports.
+To retry report generation without rerunning analysis, choose **Reanalyze** in the
+GUI and select **Rebuild reports only (keep existing filters)**. This replaces the
+dashboard, Excel and barcode-summary PDF in the selected source project. Filter,
+cutoff and Summary-mode controls are disabled because their saved values are used.
+The equivalent CLI is:
+
+```sh
+python -m dorado_workflow.main reports /data/PROJECT
+```
+
+Full dashboards retain detailed pages, plots and analyzed sequences for all
+detected reads, including reads excluded by filtering. Summary-only reports keep
+their compact tables and summary plots without the individual-read plot/sequence
+payloads. Report recovery follows the saved project's original mode. No read is
+removed from a Full report to reduce its size.
+
+Track spill files, HTML spools and Excel worksheet XML use
+`PROJECT/processing/report_temp`, avoiding system `/tmp` and requiring no `TMPDIR`
+setup. They are closed/deleted on normal completion and handled failure/cancellation.
+This still requires sufficient free disk space in the project filesystem. Report
+generation resolves read-source folders once per render rather than once per read.
+FASTQ/BAM input discovery follows linked folders and ignores repeated file links
+and directory-link cycles while preserving logical barcode folder names.
+
 Use `reanalyze` to restore a saved project and rebuild filtered reports:
 
 ```sh
@@ -294,8 +327,9 @@ TVR/TSQ, mismatch and KM settings remain inherited from the source; saved mappin
 is refiltered if originally enabled. No new detection or alignment is run.
 A standalone dashboard or presentation-only workbook is insufficient.
 
-`r-analysis` operates on an existing analysis workspace; it does not restore an
-archived project. There is no named GUI-profile selector on the CLI. Supply
+`post-analysis` operates on an existing analysis workspace and can read NanoTel
+summary CSVs inside `supporting_data/source_data.zip`. Use `reports` when only
+report files need rebuilding; use `reanalyze` to create a new refiltered project. There is no named GUI-profile selector on the CLI. Supply
 workflow configuration JSON explicitly; GUI App settings and the selected GUI
 profile are not loaded automatically by backend commands.
 The raw NanoTel CLI remains available as `Rscript dorado_workflow/data/NanoTel.R --help`.
@@ -394,7 +428,8 @@ BAM and publishes the final filename only if every pipeline tool succeeds.
 - `dorado_workflow/processors/`: tool execution and stage-specific validation.
 - `dorado_workflow/managers/`: paths, configuration and barcode bookkeeping.
 - `dorado_workflow/data/NanoTel.R`: sequence-level telomere detection.
-- `dorado_workflow/r_analysis/functions/`: downstream calculations and filtering.
+- `dorado_workflow/post_analysis/`: Python filtering, mapping and methylation.
+- `dorado_workflow/r_analysis/`: legacy R references for independent comparisons.
   `calculate_nanotel_summary_stats()` performs calculation without file output;
   its existing caller handles writing and logging.
 - `dorado_workflow/reports/exports/`: shared streaming Excel report rendering.
@@ -433,3 +468,31 @@ Mismatch patterns chart remains available when one-mismatch analysis was
 requested and complete measurements exist. No match positions are stored.
 These counts also support new filter selections during Reanalyze. Older
 Summary runs without motif details or these counts cannot reconstruct the chart.
+
+### Python methylation outputs
+
+Methylation processing and reporting run in Python; modkit remains the external
+pileup tool. Both Python and the R reference now normalize raw bedMethyl percentages
+(0–100) to fractions (0–1) before calculating statistics. Thus 100 is shown as
+100%, and the >50% / >75% site counts use the intended thresholds. Earlier reports
+created before this correction need regeneration from the saved pileup BED.
+For each barcode, the merged `pileup-barcodeXX.bed` is processed once when
+present; otherwise distinct per-BAM BED files are combined. This corrects an
+earlier data-loss bug where only the last BAM was retained. Regenerate affected
+methylation reports from the retained BED files.
+
+Interactive data are saved as `processed_data/interactive_methylation_data.json`.
+The optional viewer is `shiny_app/index.html`, which opens directly in a browser
+and requires neither Shiny nor an R server. It supports chromosome/cell-line
+filters and the shared Export dropdown. Per-chromosome and overview PNGs are
+rendered with Matplotlib. The original interactive HTML output is also retained.
+
+### Post-analysis names and compatibility
+
+The Python engine lives in `dorado_workflow/post_analysis/` and is launched by
+`PostAnalyzer`. New runs save `results/reports/post_analysis_config.json`.
+Use the `post-analysis` CLI command; `r-analysis` remains an alias. Existing
+projects containing `r_pipeline_config.json` and profiles using `r_analysis`
+are still readable. Saved measurements and result directory layouts are unchanged.
+The scripts under `dorado_workflow/r_analysis/` are independent legacy R references,
+not a runtime dependency of the GUI or Python workflows.

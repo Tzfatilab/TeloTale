@@ -34,7 +34,6 @@
   },
 
   "nanotel": {
-    "engine": "python",
     "telomere_pattern": "CCCTAA",
     "min_density": 0.75,
     "max_mismatch": 1,
@@ -70,7 +69,7 @@
     "sort_bam": true
   },
 
-  "r_analysis": {
+  "post_analysis": {
     "run_nanotel_analysis": true,
     "run_mapping_analysis": true,
     "run_methylation_analysis": true,
@@ -167,7 +166,7 @@
     "fastqs": "fastq",
     "nanotel_output": "nanotel",
     "aligned": "aligned",
-    "r_analysis": "results",
+    "post_analysis": "results",
     "mapping_output": "mapping",
     "methylation_output": "methylation",
     "logs": "logs"

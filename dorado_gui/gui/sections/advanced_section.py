@@ -72,6 +72,9 @@ class AdvancedSection:
         )
 
         post = "post_analysis" in selected
+        self.rebuild_reports_only.setVisible(post)
+        if not post:
+            self.rebuild_reports_only.setChecked(False)
         self.nanotel_mapping.setVisible(not post)
         self.tvr_mode_widget.setVisible(not post)
         self.allow_mismatch.setVisible(not post)
@@ -89,7 +92,7 @@ class AdvancedSection:
         if not post:
             self._sync_tvr_mismatch_state()
         self._post_analysis_active = post
-        self.summary_only.setEnabled(True)
+        self._report_only_changed(post and self.rebuild_reports_only.isChecked())
         self.organism_card.setVisible(not post)
         self.organism.setEnabled(not post)
 
@@ -507,7 +510,14 @@ class AdvancedSection:
         tvr_layout.setContentsMargins(0, 0, 0, 0)
         self.tvr_mode_widget.setLayout(tvr_layout)
         body.addWidget(self.tvr_mode_widget)
-        body.addLayout(self._build_nanotel_fields())
+        self.rebuild_reports_only = QCheckBox('Rebuild reports only (keep existing filters)')
+        self.rebuild_reports_only.setToolTip("Replace the selected project's dashboard, Excel and PDF using saved data. No analysis is rerun; output stays in that project.")
+        self.rebuild_reports_only.setVisible(False)
+        body.addWidget(self.rebuild_reports_only)
+        self.nanotel_fields = QWidget()
+        self.nanotel_fields.setLayout(self._build_nanotel_fields())
+        body.addWidget(self.nanotel_fields)
+        self.rebuild_reports_only.toggled.connect(self._report_only_changed)
         footer = QHBoxLayout()
         footer.setSpacing(8)
         footer.addWidget(self._build_nanotel_mapping_option())
@@ -516,6 +526,15 @@ class AdvancedSection:
         body.addLayout(footer)
 
         return body_widget
+
+    def _report_only_changed(self, enabled):
+        """Report regeneration uses the source mode/cutoff and replaces files in place."""
+        self.nanotel_fields.setEnabled(not enabled)
+        self.summary_only.setEnabled(not enabled)
+        self.short_telomere_threshold.setEnabled(not enabled)
+        if hasattr(self, 'output_input'):
+            self.output_input['edit'].setEnabled(not enabled)
+            self.output_input['edit'].setToolTip('Reports are replaced in the selected source project.' if enabled else '')
 
     def _build_nanotel_mapping_option(self):
         """Build the mapping toggle for NanoTel workflows.

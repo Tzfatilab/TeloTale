@@ -71,7 +71,7 @@ class PathManager:
                 'fastqs': 'fastq',
                 'nanotel_output': 'nanotel',
                 'aligned': 'aligned',
-                'r_analysis': 'results',
+                'post_analysis': 'results',
                 'mapping_output': 'mapping',
                 'methylation_output': 'methylation',
                 'logs': 'logs'
@@ -165,10 +165,10 @@ class PathManager:
         self._ensure_directory(self.get_aligned_dir())
         self._ensure_directory(self.get_logs_dir())
 
-        # R analysis directories
-        self._ensure_directory(self.get_r_analysis_dir())
-        self._ensure_directory(self.get_r_nanotel_output_dir())
-        self._ensure_directory(self.get_r_mapping_output_dir())
+        # post-analysis directories
+        self._ensure_directory(self.get_post_analysis_dir())
+        self._ensure_directory(self.get_nanotel_analysis_output_dir())
+        self._ensure_directory(self.get_mapping_output_dir())
 
     def reset_generated_outputs(
             self,
@@ -227,7 +227,7 @@ class PathManager:
                 self.get_reports_dir_path(),
             ])
             if include_mapping_outputs:
-                targets.append(self.get_r_mapping_output_dir_path())
+                targets.append(self.get_mapping_output_dir_path())
 
         for target in targets:
             self._reset_generated_path(target, archive_root=archive_root)
@@ -565,52 +565,52 @@ class PathManager:
         """
         return self._results_path() / self.dir_structure['logs']
 
-    def get_r_analysis_dir_path(self) -> Path:
-        """Get the R analysis base directory path without creating it.
+    def get_post_analysis_dir_path(self) -> Path:
+        """Get the post-analysis base directory path without creating it.
 
         Inputs:
             None; uses instance state.
 
         Returns:
-            Path identifying r analysis dir path.
+            Path identifying post-analysis dir path.
         """
         return self.trial_dir / self.dir_structure.get(
-            'r_analysis',
+            'post_analysis',
             self.dir_structure.get('results', 'results')
         )
 
-    def get_r_nanotel_output_dir_path(self) -> Path:
-        """Get the R NanoTel analysis output directory path without creating it.
+    def get_nanotel_analysis_output_dir_path(self) -> Path:
+        """Get the NanoTel analysis output directory path without creating it.
 
         Inputs:
             None; uses instance state.
 
         Returns:
-            Path identifying r nanotel output dir path.
+            Path identifying NanoTel output dir path.
         """
         return self.get_nanotel_output_dir_path()
 
-    def get_r_mapping_output_dir_path(self) -> Path:
-        """Get the R mapping analysis output directory path without creating it.
+    def get_mapping_output_dir_path(self) -> Path:
+        """Get the Mapping analysis output directory path without creating it.
 
         Inputs:
             None; uses instance state.
 
         Returns:
-            Path identifying r mapping output dir path.
+            Path identifying mapping output dir path.
         """
-        return self.get_r_analysis_dir_path() / self.dir_structure['mapping_output']
+        return self.get_post_analysis_dir_path() / self.dir_structure['mapping_output']
 
-    def get_r_methylation_output_dir_path(self) -> Path:
-        """Get the R methylation analysis output directory path without creating it.
+    def get_methylation_output_dir_path(self) -> Path:
+        """Get the Methylation analysis output directory path without creating it.
 
         Inputs:
             None; uses instance state.
 
         Returns:
-            Path identifying r methylation output dir path.
+            Path identifying methylation output dir path.
         """
-        return self.get_r_analysis_dir_path() / self.dir_structure['methylation_output']
+        return self.get_post_analysis_dir_path() / self.dir_structure['methylation_output']
 
     def get_trial_dir(self) -> Path:
         """Get the trial root directory.
@@ -733,51 +733,51 @@ class PathManager:
         """
         return self._ensure_directory(self.get_logs_dir_path())
 
-    # ==================== R Analysis Directory Getters ====================
+    # ==================== Post-analysis Directory Getters ====================
 
-    def get_r_analysis_dir(self) -> Path:
-        """Get the R analysis base directory.
-
-        Inputs:
-            None; uses instance state.
-
-        Returns:
-            Path identifying r analysis dir.
-        """
-        return self._ensure_directory(self.get_r_analysis_dir_path())
-
-    def get_r_nanotel_output_dir(self) -> Path:
-        """Get the R NanoTel analysis output directory.
+    def get_post_analysis_dir(self) -> Path:
+        """Get the post-analysis base directory.
 
         Inputs:
             None; uses instance state.
 
         Returns:
-            Path identifying r nanotel output dir.
+            Path identifying post-analysis dir.
         """
-        return self._ensure_directory(self.get_r_nanotel_output_dir_path())
+        return self._ensure_directory(self.get_post_analysis_dir_path())
 
-    def get_r_mapping_output_dir(self) -> Path:
-        """Get the R mapping analysis output directory.
+    def get_nanotel_analysis_output_dir(self) -> Path:
+        """Get the NanoTel analysis output directory.
 
         Inputs:
             None; uses instance state.
 
         Returns:
-            Path identifying r mapping output dir.
+            Path identifying NanoTel output dir.
         """
-        return self._ensure_directory(self.get_r_mapping_output_dir_path())
+        return self._ensure_directory(self.get_nanotel_analysis_output_dir_path())
 
-    def get_r_methylation_output_dir(self) -> Path:
-        """Get the R methylation analysis output directory.
+    def get_mapping_output_dir(self) -> Path:
+        """Get the Mapping analysis output directory.
 
         Inputs:
             None; uses instance state.
 
         Returns:
-            Path identifying r methylation output dir.
+            Path identifying mapping output dir.
         """
-        return self._ensure_directory(self.get_r_methylation_output_dir_path())
+        return self._ensure_directory(self.get_mapping_output_dir_path())
+
+    def get_methylation_output_dir(self) -> Path:
+        """Get the Methylation analysis output directory.
+
+        Inputs:
+            None; uses instance state.
+
+        Returns:
+            Path identifying methylation output dir.
+        """
+        return self._ensure_directory(self.get_methylation_output_dir_path())
 
     # ==================== Barcode Subdirectory Helpers ====================
 
@@ -815,7 +815,7 @@ class PathManager:
         Returns:
             Path to barcode's mapping directory
         """
-        return self._resolve_barcode_dir(self.get_r_mapping_output_dir(), barcode)
+        return self._resolve_barcode_dir(self.get_mapping_output_dir(), barcode)
 
     def get_barcode_demuxed_dir(self, barcode: str) -> Path:
         """
@@ -926,14 +926,14 @@ class PathManager:
                 return candidate
         return candidates[0]
 
-    # ==================== R Config Generation ====================
+    # ==================== Post-analysis Config Generation ====================
 
-    def generate_r_pipeline_config(self) -> dict:
-        """Generate R pipeline configuration with all required paths.
-        This config will be passed to the R analysis scripts.
+    def generate_post_analysis_config(self) -> dict:
+        """Generate post-analysis pipeline configuration with all required paths.
+        This config will be passed to the post-analysis scripts.
 
         Returns:
-            Dictionary with R pipeline configuration
+            Dictionary with post-analysis pipeline configuration
 
         Inputs:
             None; uses instance state.
@@ -947,20 +947,20 @@ class PathManager:
 
             "nanotel_analysis": {
                 "input_dir": str(self.get_nanotel_output_dir_path()),
-                "output_dir": str(self.get_r_nanotel_output_dir_path())
+                "output_dir": str(self.get_nanotel_analysis_output_dir_path())
             },
 
             "mapping_analysis": {
                 "alignment_summary_path": str(self.get_alignment_summary_path()),
                 "nanotel_input_dir": str(self.get_nanotel_output_dir_path()),
-                "filtered_nanotel_dir": str(self.get_r_nanotel_output_dir_path()),
+                "filtered_nanotel_dir": str(self.get_nanotel_analysis_output_dir_path()),
                 "bam_dir": str(self.get_aligned_dir_path()),
-                "output_dir": str(self.get_r_mapping_output_dir_path())
+                "output_dir": str(self.get_mapping_output_dir_path())
             },
 
             "methylation_analysis": {
-                "pileup_bed_dir": str(self.get_r_mapping_output_dir_path()),
-                "output_dir": str(self.get_r_methylation_output_dir_path())
+                "pileup_bed_dir": str(self.get_mapping_output_dir_path()),
+                "output_dir": str(self.get_methylation_output_dir_path())
             }
         }
 
@@ -987,9 +987,9 @@ class PathManager:
             'fastqs': str(self.get_fastq_dir_path()),
             'nanotel_output': str(self.get_nanotel_output_dir_path()),
             'aligned': str(self.get_aligned_dir_path()),
-            'r_analysis': str(self.get_r_analysis_dir_path()),
-            'mapping_output': str(self.get_r_mapping_output_dir_path()),
-            'methylation_output': str(self.get_r_methylation_output_dir_path()),
+            'post_analysis': str(self.get_post_analysis_dir_path()),
+            'mapping_output': str(self.get_mapping_output_dir_path()),
+            'methylation_output': str(self.get_methylation_output_dir_path()),
             'logs': str(self.get_logs_dir_path())
         }
 
@@ -1003,3 +1003,14 @@ class PathManager:
             Readable string describing the instance.
         """
         return f"PathManager(trial_name={self.trial_name}, trial_dir={self.trial_dir})"
+
+    # Compatibility aliases for older Python integrations; all logic lives above.
+    get_r_nanotel_output_dir = get_nanotel_analysis_output_dir
+    get_r_nanotel_output_dir_path = get_nanotel_analysis_output_dir_path
+    get_r_mapping_output_dir = get_mapping_output_dir
+    get_r_mapping_output_dir_path = get_mapping_output_dir_path
+    get_r_methylation_output_dir = get_methylation_output_dir
+    get_r_methylation_output_dir_path = get_methylation_output_dir_path
+    get_r_analysis_dir = get_post_analysis_dir
+    get_r_analysis_dir_path = get_post_analysis_dir_path
+    generate_r_pipeline_config = generate_post_analysis_config

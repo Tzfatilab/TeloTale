@@ -5,10 +5,11 @@ Run with the same arguments the workflow passes to the R script, e.g.
     python -m dorado_workflow.nanotel_port -i FASTQ_DIR --save_path OUT \\
         --patterns CCCTAA --min_density 0.75 --max_mismatch 1 --analysis ...
 
-Ported so far: canonical pattern search (exact and 1-mismatch), left-end
-telomeres, Full and Summary modes, --analysis filtering and reports, the
+Ported so far: canonical pattern search (exact and 1-mismatch), exact TVR/TSQ
+search with independent calls and tandem composition, left-end telomeres,
+Full and Summary modes, --analysis filtering and reports, the
 subtelomeric FASTA for mapping. Not yet ported (the script stops with a clear
-message): --tvr_patterns, --include_km, --rc, --use_filter, --check_right_edge.
+message): --rc, --use_filter, --check_right_edge. Kaplan-Meier is supported.
 """
 from __future__ import annotations
 
@@ -26,6 +27,7 @@ from pathlib import Path
 from statistics import median
 
 from . import search
+from .repeats import repeat_summary, repeat_coverage, tsq_tandems
 from ..utils.cpu_cores import usable_cores
 from .search import width
 
@@ -133,6 +135,7 @@ def csv_field(value) -> str:
 
 
 def write_csv(path: Path, header: list[str], rows: list[dict]) -> None:
+    """Write the NanoTel CSV schema with R-compatible scalar and missing-value formatting."""
     with open(path, "w", encoding="utf-8", newline="") as out:
         out.write(",".join(header) + "\n")
         for row in rows:
@@ -165,11 +168,13 @@ def fmt_bp(x) -> str:
 # --------------------------------------------------------------------------- input
 
 def list_sequence_files(input_path: str, fmt: str) -> list[str]:
+    """Find FASTA/FASTQ inputs recursively, in the ordering used by the R runner."""
     suffix = {"fastq": r"\.(fastq|fq)(\.gz)?$", "fasta": r"\.(fasta|fa|fna)(\.gz)?$"}[fmt]
     rx = re.compile(suffix, re.IGNORECASE)
     path = Path(input_path)
     if path.is_dir():
-        files = [str(p) for p in path.rglob("*") if p.is_file() and rx.search(p.name)]
+        from dorado_workflow.utils.input_files import input_files
+        files = [str(p) for p in input_files(path) if rx.search(p.name)]
     elif path.is_file() and rx.search(str(path)):
         files = [str(path)]
     else:
@@ -180,7 +185,7 @@ def list_sequence_files(input_path: str, fmt: str) -> list[str]:
 
 
 def iter_records(files: list[str], fmt: str):
-    """Yield (name, sequence) from all files in order, as readDNAStringSet does."""
+    """Stream named sequences from plain or gzipped FASTA/FASTQ files."""
     for path in files:
         opener = gzip.open if path.endswith(".gz") else open
         with opener(path, "rt", encoding="ascii") as handle:
@@ -208,6 +213,7 @@ def iter_records(files: list[str], fmt: str):
 
 
 def chunks(records, size: int):
+    """Yield bounded batches without loading the entire input into memory."""
     batch = []
     for record in records:
         batch.append(record)
@@ -219,6 +225,7 @@ def chunks(records, size: int):
 
 
 def get_barcode_file_prefix(input_path: str) -> str:
+    """Derive the barcode prefix used in output filenames."""
     name = Path(os.path.abspath(input_path)).name
     match = re.search(r"(barcode|bc)[_-]*[0-9]+", name, re.IGNORECASE)
     if match:
@@ -231,21 +238,30 @@ def get_barcode_file_prefix(input_path: str) -> str:
 
 @dataclass
 class Settings:
-    pattern: str
+    """Per-read search settings passed to worker processes."""
+    pattern: str | tuple[str, ...]
     min_density: float
     max_mismatch: int
     summary_only: bool
+    tvr_patterns: tuple[str, ...] = ()
+    tsq_pattern: str = 'AACCGC'
 
 
 def mismatch_summary(boundary, hits: search.Hits, seq: str, pattern: str) -> str | None:
+    """Serialize canonical/mismatch composition inside the selected call.
+
+    Canonical coverage takes precedence over overlapping imperfect hits.
+    Boundary-clipped canonical matches remain canonical, as in the R summary.
+    """
     lo, hi = boundary
-    keep = (hits.ends >= lo) & (hits.starts <= hi)
-    starts, ends = hits.starts[keep].tolist(), hits.ends[keep].tolist()
-    observed = [seq[s - 1:e] for s, e in zip(starts, ends)]
+    selected = [h for h in hits.matches if h.role == 'canonical' and h.end >= lo and h.start <= hi]
+    starts, ends = [h.start for h in selected], [h.end for h in selected]
+    observed = [h.matched_sequence for h in selected]
     if any(not o for o in observed):
         return None
-    full = [len(o) == len(pattern) for o in observed]
-    labels = ["Mismatch" if f and o != pattern else "Canonical" for o, f in zip(observed, full)]
+    full = [len(o) == len(h.motif) for o, h in zip(observed, selected)]
+    labels = ["Mismatch" if f and o != h.motif else "Canonical"
+              for o, f, h in zip(observed, full, selected)]
 
     bases: dict[str, int] = {}
     if starts:
@@ -266,7 +282,7 @@ def mismatch_summary(boundary, hits: search.Hits, seq: str, pattern: str) -> str
             counts[v] = counts.get(v, 0) + 1
         return {k: counts[k] for k in sorted(counts)}
 
-    mismatched = [o for o, f in zip(observed, full) if f and o != pattern]
+    mismatched = [o for o, f, h in zip(observed, full, selected) if f and o != h.motif]
     result = {"schema_version": 1, "method": "mismatch", "start": lo, "end": hi,
               "base_counts": bases, "match_counts": count_labels(labels),
               "mismatch_motifs": count_labels(list(dict.fromkeys(mismatched)))}
@@ -276,8 +292,8 @@ def mismatch_summary(boundary, hits: search.Hits, seq: str, pattern: str) -> str
 def mode_details(mode: search.ModeResult, seq: str, pattern: str):
     """Density windows and motif hits exported for one method (Full mode)."""
     windows = [(w.start, w.end, w.density) for w in mode.windows]
-    hits = [(pattern, seq[s - 1:e], s, e, mode.hits.max_mismatch)
-            for s, e in zip(mode.hits.starts.tolist(), mode.hits.ends.tolist())]
+    hits = [(h.motif, h.matched_sequence, h.start, h.end, h.role, h.max_mismatch)
+            for h in mode.hits.matches]
     return windows, hits
 
 
@@ -291,7 +307,25 @@ def analyze_read(task):
     else:
         mism = exact
     tp, tp2 = exact.position, mism.position
-    if max(width(tp), width(tp2)) < 30:
+    modes = {'exact': exact, 'mismatch': mism}
+    if settings.tvr_patterns:
+        combined = search.analyze_mode(arr, settings.pattern, settings.min_density,
+                                       settings.max_mismatch > 0, settings.tvr_patterns)
+        modes['tvr_inclusive'] = combined
+        if settings.tsq_pattern in settings.tvr_patterns:
+            groups = {'tsq_inclusive': (settings.tsq_pattern,),
+                      'tvr_only': tuple(p for p in settings.tvr_patterns if p != settings.tsq_pattern)}
+            for method, group in groups.items():
+                if not group:
+                    continue
+                if set(group) == set(settings.tvr_patterns):
+                    modes[method] = combined
+                else:
+                    selected = [h for h in combined.hits.matches if h.role == 'canonical' or h.motif in group]
+                    hits = search.hits_from_matches(len(seq), selected, int(settings.max_mismatch > 0))
+                    modes[method] = search.analyze_mode(arr, settings.pattern, settings.min_density,
+                                                       settings.max_mismatch > 0, group, hits)
+    if max(width(mode.position) for mode in modes.values()) < 30:
         return None
 
     def values(mode, position):
@@ -311,10 +345,30 @@ def analyze_read(task):
         row["repeat_coverage"] = None
     if settings.max_mismatch > 0 and s2 is not None and s2 > 0:
         row["mismatch_summary"] = mismatch_summary(tp2, mism.hits, seq, settings.pattern)
+    coverage = None
+    if settings.tvr_patterns:
+        combined = modes['tvr_inclusive']
+        for method, suffix in [('tvr_inclusive', '_mismatch_tvr'), ('tsq_inclusive', '_tsq'), ('tvr_only', '_tvr_only')]:
+            if method not in modes:
+                continue
+            mode = modes[method]
+            density, start, end, length = values(mode, mode.position)
+            row.update({'telo_density'+suffix: density, 'Telomere_start'+suffix: start,
+                        'Telomere_end'+suffix: end, 'Telomere_length'+suffix: length})
+        if combined.position[0] > 0:
+            row['repeat_summary'] = to_json(repeat_summary(combined.position, combined.hits.matches, settings.tsq_pattern))
+        coverage = repeat_coverage(name, combined.position, combined.hits.matches, settings.tsq_pattern)
+        if settings.summary_only and combined.position[0] > 0:
+            row['repeat_coverage'] = to_json(coverage)
+        if 'tsq_inclusive' in modes:
+            mode = modes['tsq_inclusive']
+            counts = tsq_tandems(mode.position, mode.hits.matches, settings.tsq_pattern)
+            row['tsq_tandem_counts'] = to_json(counts) if counts is not None else None
     details = None
     if not settings.summary_only:
-        details = {"exact": mode_details(exact, seq, settings.pattern),
-                   "mismatch": mode_details(mism, seq, settings.pattern)}
+        details = {method: mode_details(mode, seq, settings.pattern) for method, mode in modes.items()}
+        if coverage is not None:
+            details['_coverage'] = coverage
     return row, details
 
 
@@ -340,6 +394,7 @@ class ReportDetails:
 
     def __init__(self, folder: Path, barcode: str):
         folder.mkdir(parents=True, exist_ok=True)
+        self.folder, self.barcode = folder, barcode
         self.files = {kind: gzip.open(folder / f"{barcode}_reads_{kind}.csv.gz", "wt",
                                       compresslevel=6, encoding="utf-8", newline="")
                       for kind in ("index", "density", "motifs")}
@@ -353,16 +408,22 @@ class ReportDetails:
     def add(self, serial: int, name: str, details) -> None:
         key = str(serial)
         self.files["index"].write(f'{table_field(key)},{table_field(name)},2\n')
-        windows = [(method, w) for method in ("exact", "mismatch") for w in details[method][0]]
+        method_names = [method for method in details if method != '_coverage']
+        if details.get('_coverage') is not None:
+            path = self.folder / f'{self.barcode}_read{serial}_coverage.json'
+            path.write_text(json.dumps(details['_coverage'], indent=2, ensure_ascii=False)+'\n', encoding='utf-8')
+        windows = [(method, w) for method in method_names for w in details[method][0]]
         for methods, (s, e, d) in compact_rows(windows):
             self.files["density"].write(
                 f'{table_field(key)},{table_field(methods)},{s},{e},{table_field(d)},'
                 f'"one_based_inclusive","nanotel_analyzed_read",2\n')
         motifs = []
-        for method in ("exact", "mismatch"):
+        for method in method_names:
+            if method in {"tsq_inclusive", "tvr_only"}:
+                continue
             motifs.append((method, ("search_complete", "", "", None, None, "", None)))
-            motifs.extend((method, ("match", motif, matched, s, e, "canonical", mm))
-                          for motif, matched, s, e, mm in details[method][1])
+            motifs.extend((method, ("match", motif, matched, s, e, role, mm))
+                          for motif, matched, s, e, role, mm in details[method][1])
         for methods, (record, motif, matched, s, e, role, mm) in compact_rows(motifs):
             self.files["motifs"].write(",".join([
                 table_field(key), table_field(methods), table_field(record),
@@ -376,6 +437,7 @@ class ReportDetails:
 
 
 def write_read_fasta(path: Path, name: str, seq: str) -> None:
+    """Save one analyzed read as gzipped FASTA, wrapping sequence lines at 80 bases."""
     with gzip.open(path, "wt", encoding="ascii") as out:
         out.write(f">{name}\n")
         for i in range(0, len(seq), 80):
@@ -400,19 +462,22 @@ def worker_count(requested: int | None = None) -> int:
 
 
 def run(opt) -> None:
-    unsupported = [flag for flag, on in (("--tvr_patterns", opt.tvr_patterns), ("--include_km", opt.include_km),
-                                         ("--rc", opt.rc), ("--use_filter", opt.use_filter),
+    """Validate supported options, analyze input batches and write NanoTel-compatible outputs."""
+    unsupported = [flag for flag, on in (("--rc", opt.rc), ("--use_filter", opt.use_filter),
                                          ("--check_right_edge", opt.check_right_edge)) if on]
     if unsupported:
         raise SystemExit(f"Not yet ported to Python: {', '.join(unsupported)}. Use NanoTel.R.")
     patterns = opt.patterns.split()
-    if len(patterns) != 1:
-        raise SystemExit("Not yet ported to Python: more than one --patterns value. Use NanoTel.R.")
+    if not patterns:
+        raise SystemExit("At least one --patterns value is required.")
     if opt.short_telomere_threshold_bp is None or opt.short_telomere_threshold_bp <= 0:
         raise SystemExit("Short telomere threshold must be greater than zero")
 
-    settings = Settings(patterns[0].upper(), opt.min_density, max(0, min(1, opt.max_mismatch)),
-                        opt.summary_only)
+    canonical = (patterns[0].upper() if len(patterns) == 1 else
+                 tuple(dict.fromkeys(p.upper() for p in patterns)))
+    settings = Settings(canonical, opt.min_density, max(0, min(1, opt.max_mismatch)),
+                        opt.summary_only, tuple(dict.fromkeys((opt.tvr_patterns or "").upper().split())),
+                        opt.tsq_pattern.upper())
     save = Path(opt.save_path)
     save.mkdir(parents=True, exist_ok=True)
     if not opt.summary_only:
@@ -434,7 +499,7 @@ def run(opt) -> None:
             raise SystemExit(f"Subtelomeric FASTA already exists: {opt.subtelomeric_output}")
         Path(opt.subtelomeric_output).parent.mkdir(parents=True, exist_ok=True)
         subtelomeric = open(opt.subtelomeric_output + ".partial", "w", encoding="ascii")
-        method = "mismatch" if settings.max_mismatch > 0 else "exact"
+        method = "variant_inclusive" if settings.tvr_patterns else "mismatch" if settings.max_mismatch > 0 else "exact"
         subtelomeric.write(f";nanotel_subtelomeric_v1 rc=0 right_edge=0 method={method}\n")
     details_writer = None if opt.summary_only else ReportDetails(save / "report_details", barcode)
 
@@ -465,7 +530,9 @@ def run(opt) -> None:
                         details_writer.add(serial, name, details)
                         write_read_fasta(save / "reads" / f"{barcode}_read{serial}.fasta.gz", name, seq)
                     if subtelomeric is not None:
-                        lo, hi = ((row["Telomere_start_mismatch"], row["Telomere_end_mismatch"])
+                        lo, hi = ((row['Telomere_start_mismatch_tvr'], row['Telomere_end_mismatch_tvr'])
+                                  if settings.tvr_patterns else
+                                  (row["Telomere_start_mismatch"], row["Telomere_end_mismatch"])
                                   if settings.max_mismatch > 0 else
                                   (row["Telomere_start"], row["Telomere_end"]))
                         if lo is not None and hi is not None and hi != len(seq):
@@ -482,7 +549,16 @@ def run(opt) -> None:
         subtelomeric.close()
         os.replace(opt.subtelomeric_output + ".partial", opt.subtelomeric_output)
 
-    columns = SUMMARY_COLUMNS + (["repeat_coverage"] if opt.summary_only else [])
+    columns = SUMMARY_COLUMNS[:-2]
+    if settings.tvr_patterns:
+        columns += ['telo_density_mismatch_tvr', 'Telomere_start_mismatch_tvr',
+                    'Telomere_end_mismatch_tvr', 'Telomere_length_mismatch_tvr']
+        if settings.tsq_pattern in settings.tvr_patterns:
+            columns += ['tsq_tandem_counts']
+            for suffix in ['_tsq', '_tvr_only']:
+                columns += ['telo_density'+suffix, 'Telomere_start'+suffix,
+                            'Telomere_end'+suffix, 'Telomere_length'+suffix]
+    columns += SUMMARY_COLUMNS[-2:] + (["repeat_coverage"] if opt.summary_only else [])
     write_csv(save / f"{barcode}_summary.csv", columns, rows)
     print(f"NanoTel summary CSV saved to: {save / f'{barcode}_summary.csv'}", flush=True)
     if not opt.summary_only:
@@ -498,12 +574,25 @@ def run(opt) -> None:
 
 
 def write_analysis(opt, save: Path, barcode: str, rows, columns, lengths, settings) -> None:
+    """Apply the R analysis filters and write descriptive and optional KM reports.
+
+    Selected canonical exact/mismatch measurements drive filtering and KM;
+    variant-inclusive lengths do not replace them. KM uses the density/start
+    population before the running-median edge filter. Visible descriptive
+    statistics use the final population after that filter."""
     suffix = "_mismatch" if settings.max_mismatch > 0 else ""
     c_density, c_start = "telo_density" + suffix, "Telomere_start" + suffix
     c_length = "Telomere_length" + suffix
 
     step1 = [r for r in rows if r[c_density] is not None and r[c_start] is not None
              and r[c_density] >= opt.min_density and r[c_start] <= opt.max_telomere_start]
+    km_result = None
+    if opt.include_km:
+        from .kaplan_meier import fit_km_result, make_km_statistics, format_km_report, BUFFER
+        km_input = [dict(sequence_length=r['sequence_length'], telomere_length=r[c_length],
+                         telomere_end=r['Telomere_end' + suffix]) for r in step1]
+        km_result = fit_km_result(km_input)
+    # Keep R's stable ordering for equal read lengths; do not regroup ties here.
     ordered = sorted(step1, key=lambda r: -r["sequence_length"])
     lengths_so_far = []
     for r in ordered:
@@ -551,6 +640,14 @@ def write_analysis(opt, save: Path, barcode: str, rows, columns, lengths, settin
              f"Median Telomeric Length (post-filtration)  : {fmt_bp(med_telo)} bp",
              f"% of telomeres shorter than {opt.short_telomere_threshold_bp} bp : "
              f"{r_number(pct_short) if pct_short is not None else 'NA'}%"]
+    if km_result is not None:
+        n_complete = sum(r['sequence_length'] - r['Telomere_end' + suffix] >= BUFFER for r in final)
+        n_censored = n_reads - n_complete
+        censoring_pct = 100 * n_censored / n_reads if n_reads else None
+        lines += [f'Complete Telomeric Reads : {fmt_bp(n_complete)}',
+                  f'Incomplete Telomeric Reads : {fmt_bp(n_censored)}',
+                  f'Censoring Rate : {r_char(round(censoring_pct, 1)) if censoring_pct is not None else "NA"}%',
+                  '', *format_km_report(km_result)]
     if n_reads == 0:
         lines += ["", "No reads passed the NanoTel analysis filters; length and percentage "
                       "statistics are unavailable."]
@@ -567,6 +664,19 @@ def write_analysis(opt, save: Path, barcode: str, rows, columns, lengths, settin
               "telomeres_shorter_than_threshold_pct": number(pct_short),
               "total_read_length_median_bp": number(float(median(lengths))) if lengths else None,
               "analyzed_read_reverse_complemented": False}
+    if km_result is not None:
+        show = km_result['status'] == 'reportable'
+        report.update(complete_telomeric_reads=n_complete, incomplete_telomeric_reads=n_censored,
+                      censoring_rate_pct=censoring_pct,
+                      km_median_telomeric_length_bp=km_result['median'] if show else None,
+                      km_median_95_ci_lower_bp=km_result['lower'] if show else None,
+                      km_median_95_ci_upper_bp=km_result['upper'] if show else None,
+                      km_whole_relative_ci_width_pct=km_result['relative_ci_width_pct'],
+                      km_reporting_reason=km_result['reason'])
+        stats = make_km_statistics(barcode, km_input, km_result)
+        # R write_csv(na=""): keep unavailable estimates blank, never export withheld values.
+        write_csv(save / f'{barcode}_km_statistics.csv', list(stats),
+                  [{k: '' if v is None else v for k, v in stats.items()}])
     with open(save / f"{barcode}_analysis.json", "w", encoding="utf-8") as out:
         out.write(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
@@ -577,11 +687,12 @@ def write_analysis(opt, save: Path, barcode: str, rows, columns, lengths, settin
 def render_plots(opt, save: Path, barcode: str, columns, ordered, settings) -> None:
     """Save the two analysis figures NanoTel.R saves (Full mode), drawn in Python."""
     from . import plots
-    plots.render(ordered, save, barcode, float(opt.max_edge_distance), settings.max_mismatch)
+    plots.render(ordered, save, barcode, float(opt.max_edge_distance), settings.max_mismatch, include_km=opt.include_km)
     print("NanoTel figures saved to: " + str(save / "report_details"), flush=True)
 
 
 def parse_args(argv=None):
+    """Parse the NanoTel-compatible CLI and reject unsupported window lengths."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("-i", "--input_path", required=True)
     p.add_argument("--save_path", required=True)
@@ -615,6 +726,7 @@ def parse_args(argv=None):
 
 
 def main(argv=None) -> int:
+    """Run the CLI, with a version-only path that does not require analysis arguments."""
     if argv is None and "--version" in sys.argv:
         print(VERSION)
         return 0

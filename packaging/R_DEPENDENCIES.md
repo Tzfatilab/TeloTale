@@ -1,5 +1,10 @@
 # R Dependency Classification
 
+R is optional: the GUI and its analysis/reporting pipeline run in Python. This
+reference applies only to direct legacy-script execution and R/Python validation.
+The draft `<package>-r` extension supplies these dependencies; Modkit is in the
+base package because Python methylation still needs it for pileup.
+
 This document records dependencies for both `dorado_workflow/data/NanoTel.R` and the shipped scripts
 under `dorado_workflow/r_analysis/`. It separates direct runtime requirements from packages supplied
 by R, transitive dependencies, packages awaiting team classification, and representative execution
@@ -102,11 +107,13 @@ workflow to run without internet access. A packaged-resource test protects this 
 
 ## Current and historical test scope
 
-Temporary development report/CLI tests are not distributed in this checkout.
-The draft recipe retains installed-package and dependency smoke checks.
+R/Python comparison and CLI checks are available under `port_check/`, including
+TVR/TSQ, KM, multiple canonical motifs and methylation. They are development tests,
+not installed runtime dependencies. The draft recipe retains package smoke checks.
 
-The real-data integration and focused KM suites described in earlier packaging
-notes are not included in this checkout. The Linux build results recorded in
+The historical real-data integration fixtures described in earlier packaging
+notes are not included in this checkout. Current focused port checks are under
+`port_check/`. The Linux build results recorded in
 `BIOCONDA_BUILD_REHEARSAL.md` are historical evidence, not commands or fixtures
 that can currently be reproduced from this repository. A fresh installed-package
 and representative sequencing-data validation is required before release.

@@ -8,6 +8,7 @@ from pathlib import Path
 
 from dorado_workflow.managers.config_manager import ConfigManager
 from dorado_workflow.utils.analysis_validation import validate_nanotel_settings
+from dorado_workflow.utils.post_analysis_config import normalize_post_analysis_profile
 from dorado_workflow.utils.reference_registry import reference_library, apply_reference_library, ensure_reference_presets, merge_app_references
 
 
@@ -154,6 +155,15 @@ def merge_config(defaults, supplied):
     return result
 
 
+def merge_profile(defaults, supplied):
+    """Migrate saved names before defaults are merged, preserving user overrides."""
+    if not isinstance(supplied, dict):
+        raise ValueError("Configuration must be a JSON object.")
+    profile = copy.deepcopy(supplied)
+    normalize_post_analysis_profile(profile)
+    return merge_config(defaults, profile)
+
+
 def validate_config(config):
     """Validate a complete profile before saving it or loading GUI editors.
 
@@ -282,7 +292,7 @@ class SettingsStore:
                 profiles = {}
                 for name, data in document["profiles"].items():
                     self.validate_name(name)
-                    config = merge_config(self.defaults, data)
+                    config = merge_profile(self.defaults, data)
                     migrate_legacy_telomere_start(config, data)
                     remove_legacy_canonical(config)
                     remove_obsolete_settings(config)

@@ -2,8 +2,8 @@
 NanoTel Processor Module
 ========================
 
-Handles telomere analysis using the NanoTel R script, or its Python port
-(dorado_workflow.nanotel_port) when that supports the run's settings.
+Handles telomere analysis using the Python NanoTel implementation
+(dorado_workflow.nanotel_port).
 Processes FASTQ files to identify and analyze telomeric sequences.
 """
 
@@ -30,14 +30,12 @@ class NanoTelProcessor(ProcessorBase):
 
     Responsibilities:
     - Validate FASTQ input directory exists
-    - Validate NanoTel R script is available
     - Process each barcode's FASTQ files through NanoTel
     - Organize output by barcode
     - Track success/failure per barcode
     - Collect statistics on telomere analysis
 
     Configuration used:
-    - nanotel_script: Path to NanoTel.R script
     - telomere_pattern: Pattern to search for (e.g., "CCCTAA")
     - min_density: Minimum telomere density threshold
     - use_filter: Apply filtering
@@ -86,23 +84,13 @@ class NanoTelProcessor(ProcessorBase):
             self.context.logger.error(f"FASTQ path is not a directory: {fastq_dir}")
             return False
 
-        # Rscript is needed only when NanoTel.R runs (R engine or an option
-        # the Python port does not support).
-        engine, reason = self.choose_engine(self.context.config_manager.get_nanotel_params())
-        if engine == 'r' and not self.context.validate_tools(['Rscript']):
-            self.context.logger.error(
-                f"NanoTel needs R for this run ({reason}). Install R, or turn on "
-                "'Python analysis (no R needed)' in Settings if the run allows it.")
-            return False
-
-        # Validate NanoTel script exists
-        nanotel_script = self.context.config_manager.get_nanotel_script_path()
-        if not Path(nanotel_script).exists():
-            self.context.logger.error(f"NanoTel script not found: {nanotel_script}")
-            return False
-
         # Check if there are any FASTQ files or barcode directories
-        fastq_files = [path for path in fastq_path.rglob("*.fastq*") if path.is_file()]
+        from dorado_workflow.utils.input_files import input_files
+        try:
+            fastq_files = list(input_files(fastq_path, ("*.fastq", "*.fastq.gz", "*.fq", "*.fq.gz")))
+        except (OSError, ValueError, RuntimeError) as exc:
+            self.context.logger.error(f'Cannot read FASTQ inputs: {exc}')
+            return False
         if not fastq_files:
             self.context.logger.error(f"No FASTQ files found in: {fastq_dir}")
             return False
@@ -204,7 +192,7 @@ class NanoTelProcessor(ProcessorBase):
                 if results_per_barcode.get(task['barcode']) and path.exists()
                 and path.stat().st_mtime_ns != previous_km[path]
             ]
-            # These CSVs contain KM only; r_analysis owns the general run summary.
+            # These CSVs contain KM only; post-analysis owns the general run summary.
             # Keep rates silent. Replace old aggregates with empty results if no
             # current KM exports exist, rather than presenting a previous run.
             if km_requested(self.context.config_manager.get_nanotel_params()) and (current_km or any((self.output_dir / name).exists() for name in (
@@ -283,7 +271,8 @@ class NanoTelProcessor(ProcessorBase):
 
         for barcode_dir in barcode_dirs:
             # Check if this directory has FASTQ files
-            fastq_files = list(barcode_dir.rglob("*.fastq*"))
+            from dorado_workflow.utils.input_files import input_files
+            fastq_files = list(input_files(barcode_dir, ("*.fastq", "*.fastq.gz", "*.fq", "*.fq.gz")))
             if not fastq_files:
                 self.context.logger.warning(
                     f"No FASTQ files found in {barcode_dir.name}, skipping"
@@ -577,14 +566,9 @@ class NanoTelProcessor(ProcessorBase):
         config = self.context.config_manager
         nanotel_params = config.get_nanotel_params()
 
-        nanotel_script = config.get_nanotel_script_path()
-        engine, reason = self.choose_engine(nanotel_params)
         if task.get('engine_logged') is not True:
             task['engine_logged'] = True
-            self.context.logger.info(
-                "NanoTel engine: Python port" if engine == 'python'
-                else f"NanoTel engine: R (NanoTel.R){' - ' + reason if reason else ''}"
-            )
+            self.context.logger.info("NanoTel engine: Python port")
         telomere_pattern = nanotel_params.get('telomere_pattern', 'CCCTAA')
         min_density = nanotel_params.get('min_density', 0.5)
         tvr_patterns = nanotel_params.get('tvr_patterns', [])
@@ -606,10 +590,7 @@ class NanoTelProcessor(ProcessorBase):
 
         # Build command parts as individual arguments so paths with spaces
         # (for example "Telomere Analyzer") are quoted correctly.
-        launcher = (
-            [sys.executable, "-m", "dorado_workflow.nanotel_port"] if engine == 'python'
-            else ["Rscript", "--vanilla", nanotel_script]
-        )
+        launcher = [sys.executable, "-m", "dorado_workflow.nanotel_port"]
         command_arguments = [
             *launcher,
             "-i", str(task['input_dir']),
@@ -642,10 +623,7 @@ class NanoTelProcessor(ProcessorBase):
             command_arguments.append("--include_km")
 
         if summary_only:
-            command_arguments.append(
-                "--summary_only" if engine == 'python'
-                else self._summary_only_flag(nanotel_script)
-            )
+            command_arguments.append("--summary_only")
 
         if tvr_patterns:
             if isinstance(tvr_patterns, str):
@@ -658,51 +636,12 @@ class NanoTelProcessor(ProcessorBase):
 
     @staticmethod
     def choose_engine(nanotel_params: Dict) -> tuple:
-        """Pick the NanoTel implementation for these settings.
+        """Use Python for all GUI-supported NanoTel settings.
 
-        The Python port (dorado_workflow.nanotel_port) gives the same results
-        as NanoTel.R for the options it supports; anything else runs in R.
-
-        Args:
-            nanotel_params: Dict; effective NanoTel settings for this run.
-
-        Returns:
-            ('python', '') or ('r', reason shown in the log; '' when chosen).
+        The signature remains compatible with existing callers and saved profiles;
+        legacy engine preferences are ignored.
         """
-        if str(nanotel_params.get('engine', 'python')).lower() == 'r':
-            return 'r', 'selected in settings'
-        unsupported = []
-        if nanotel_params.get('tvr_patterns'):
-            unsupported.append('TVR patterns')
-        if km_requested(nanotel_params):
-            unsupported.append('Kaplan-Meier')
-        if len(str(nanotel_params.get('telomere_pattern', 'CCCTAA')).split()) != 1:
-            unsupported.append('more than one telomere pattern')
-        if unsupported:
-            return 'r', 'the Python port does not support ' + ', '.join(unsupported) + ' yet'
         return 'python', ''
-
-    @staticmethod
-    def _summary_only_flag(nanotel_script: str) -> str:
-        """Use the clearest supported summary-only flag for the NanoTel script.
-
-        Args:
-            nanotel_script: str; path to the NanoTel R script.
-
-        Returns:
-            str: Text value.
-        """
-        try:
-            script_text = Path(nanotel_script).read_text(encoding="utf-8")
-        except OSError:
-            return "--skip_single_read_outputs"
-
-        if "--summary_only" in script_text:
-            return "--summary_only"
-        if "--quick_run" in script_text:
-            return "--quick_run"
-        return "--skip_single_read_outputs"
-
 
     def _collect_statistics(self, results_per_barcode: Dict[str, bool]) -> Dict[str, any]:
         """

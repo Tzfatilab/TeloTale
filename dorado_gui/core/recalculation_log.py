@@ -37,7 +37,7 @@ class RecalculationLog:
             return 'WARNING: Some R packages were built with another R version. Details are in the full run log.'
         if not self.reanalysis and re.match(
                 r'^(?:(?:OK\s+)?PIPELINE COMPLETED SUCCESSFULLY|Total duration:|'
-                r'Complete R analysis pipeline finished successfully|NanoTel: Processed)', line, re.I):
+                r'Complete (?:R analysis|post-analysis) pipeline finished successfully|NanoTel: Processed)', line, re.I):
             return None
         # These stage summaries replace per-barcode chatter in the GUI only.
         # Source messages, identifiers and measurements remain in the run log.
@@ -166,7 +166,7 @@ class RecalculationLog:
             r'(?:OK\s+)?Mapping analysis completed successfully!?$|'
             r'(?:OK\s+)?[^A-Za-z]*Mapping analysis completed successfully$|'
             r'(?:OK\s+)?PIPELINE COMPLETED SUCCESSFULLY$|Total duration:|'
-            r'Complete R analysis pipeline finished successfully!?$|NanoTel: Processed|Mapping: Processed|'
+            r'Complete (?:R analysis|post-analysis) pipeline finished successfully!?$|NanoTel: Processed|Mapping: Processed|'
             r'(?:OK\s+)?Command completed in |(?:OK\s+)?Post-analysis completed\.$|'
             r'Mapping filter mode:)', line, re.I):
             return None

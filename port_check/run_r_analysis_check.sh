@@ -13,11 +13,11 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 cp -R "$SNAP/three" "$OUT/three"
 RUN="$OUT/three"
 mkdir -p "$RUN/results/reports"
-sed "s|@ROOT@|$RUN|g" "$SNAP/config_template.json" > "$RUN/results/reports/r_pipeline_config.json"
+sed "s|@ROOT@|$RUN|g" "$SNAP/config_template.json" > "$RUN/results/reports/post_analysis_config.json"
 start=$(date +%s)
 if [ "$ENGINE" = r ]; then
-  (cd "$ROOT/dorado_workflow/r_analysis" && Rscript main_analysis_pipeline.R "$RUN/results/reports/r_pipeline_config.json" three) > "$OUT/stdout.txt" 2>&1
+  (cd "$ROOT/dorado_workflow/r_analysis" && Rscript main_analysis_pipeline.R "$RUN/results/reports/post_analysis_config.json" three) > "$OUT/stdout.txt" 2>&1
 else
-  (cd "$ROOT" && "$PY" -m dorado_workflow.r_analysis_port "$RUN/results/reports/r_pipeline_config.json" three) > "$OUT/stdout.txt" 2>&1
+  (cd "$ROOT" && "$PY" -m dorado_workflow.post_analysis "$RUN/results/reports/post_analysis_config.json" three) > "$OUT/stdout.txt" 2>&1
 fi
 echo "$ENGINE r_analysis done in $(( $(date +%s) - start )) s"

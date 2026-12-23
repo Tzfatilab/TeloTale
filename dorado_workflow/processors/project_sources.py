@@ -8,6 +8,7 @@ from openpyxl import load_workbook, Workbook
 from openpyxl.cell import WriteOnlyCell
 from dorado_workflow.reports.storage.saved_sources import ArchivedDetail
 from dorado_workflow.utils.source_links import link_source
+from dorado_workflow.utils.post_analysis_config import saved_pipeline_config
 from dorado_workflow.utils.source_discovery import source_files
 from dorado_workflow.reports.storage.saved_sources import source_folders, MANIFEST
 
@@ -50,7 +51,7 @@ class ProjectSources:
                       results / 'nanotel_summary.xlsx', results / 'nanotel/nanotel_results.xlsx']
         workbook = next((path for path in candidates if path.is_file()), None)
         settings, organism = {}, None
-        config = results / "reports" / "r_pipeline_config.json"
+        config = saved_pipeline_config(results)
         snapshot = results / "reports" / "nanotel_source_settings.json"
         if config.is_file():
             settings = json.loads(config.read_text(encoding="utf-8-sig"))
@@ -248,7 +249,7 @@ class ProjectSources:
             evidence.create_sheet("Post-analysis source")
             for sheet in evidence:
                 if sheet.title.startswith("_source_"): sheet.sheet_state = "hidden"
-            results = context.path_manager.get_r_analysis_dir_path()
+            results = context.path_manager.get_post_analysis_dir_path()
             destination = results / 'reports' / 'post_analysis_sources' / 'nanotel_summary.xlsx'
             destination.parent.mkdir(parents=True, exist_ok=True)
             from dorado_workflow.reports.exports.workbook_io import save_cancellable

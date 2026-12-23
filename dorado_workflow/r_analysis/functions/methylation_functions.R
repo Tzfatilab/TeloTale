@@ -93,6 +93,10 @@ standardize_methylation_data <- function(bed_data_list) {
   all_samples <- all_samples %>%
     filter(modification != "h")
 
+  # Modkit bedMethyl column 11 is a percentage (0-100). Normalize once so
+  # the 0.5/0.75 summary thresholds and percentage display use the correct units.
+  all_samples$fraction_modified <- all_samples$fraction_modified / 100
+
   # Adjust positions based on reference genome (1-based coordinates)
   all_samples$start_pos <- all_samples$start_pos + 1
   all_samples$end_pos <- all_samples$end_pos + 1
@@ -502,6 +506,25 @@ generate_methylation_report <- function(methylation_data, summary_stats,
   })
 
   return(output_file)
+}
+
+# Select one authoritative set of BED exports per barcode. A merged file already
+# contains its per-BAM rows; otherwise all distinct individual files are needed.
+select_pileup_bed_files <- function(bed_info) {
+  bed_info <- bed_info[!duplicated(bed_info$bed_path, fromLast=TRUE), , drop=FALSE]
+  keep <- rep(TRUE, nrow(bed_info))
+  for (barcode in unique(bed_info$barcode[!is.na(bed_info$barcode)])) {
+    indices <- which(bed_info$barcode == barcode)
+    merged <- indices[tolower(basename(bed_info$bed_path[indices])) ==
+                        tolower(paste0("pileup-", barcode, ".bed"))]
+    if (length(merged) > 1L) stop(paste("Multiple merged BED files for", barcode,
+                                      "; select one source directory"))
+    if (length(merged) == 1L) {
+      keep[indices] <- FALSE
+      keep[merged] <- TRUE
+    }
+  }
+  bed_info[keep, , drop=FALSE]
 }
 
 # Find pileup BED files for processing

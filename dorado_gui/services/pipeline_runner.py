@@ -96,6 +96,14 @@ def run_pipeline(
     log = _make_log_callback(log_cb)
     check_cancelled = _make_cancel_checker(stop_cb)
 
+    if do_post_analysis and (config_data or {}).get('reports', {}).get('rebuild_only'):
+        from dorado_workflow.operators.report_publication import rebuild_reports
+        path = rebuild_reports(project_path, progress=log, check_cancelled=check_cancelled)
+        if report_cb:
+            report_cb(str(path))
+        log('Reports completed: dashboard, Excel and barcode-summary PDF saved.')
+        return 0, 'Reports rebuilt from saved results'
+
     if do_post_analysis:
         return _run_post_analysis(
             project_path=project_path, output_dir=output_dir, organism=organism,
@@ -180,10 +188,15 @@ def run_pipeline(
     check_cancelled()
     # The shared workflow publishes reports once. The GUI only opens the result.
     if result and do_nanotel and report_cb:
-        analysis = operator.get_result('r_analyzer')
+        analysis = operator.get_result('post_analyzer')
         report_path = analysis.get_output('dashboard') if analysis else None
         if report_path:
             report_cb(str(report_path))
+    report = operator.get_result('report')
+    if result and report is not None and not report.success:
+        message = 'Scientific analysis completed; report export failed. Use Reanalyze > Rebuild reports only to retry.'
+        log(message)
+        return 0, message
     return _finish_pipeline_run(result, run_started_at, context, log)
 
 

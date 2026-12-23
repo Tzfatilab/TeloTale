@@ -1,9 +1,9 @@
 """Read immutable per-read exports in their original project without staging copies."""
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 import zipfile
-from functools import lru_cache
 
 from .archive import member_path
 
@@ -12,30 +12,74 @@ MANIFEST = "report_sources.json"
 
 def source_folders(nanotel):
     from dorado_workflow.utils.source_discovery import barcode_directories
-    local = {folder.name: folder for folder in barcode_directories(nanotel)
-             if any((folder / name).exists() for name in ('reads', 'report_details', 'report_details.zip'))}
+    local = {}
+    for folder in barcode_directories(nanotel):
+        if not _has_local_details(folder):
+            continue
+        previous = local.get(folder.name)
+        if previous is not None and previous.resolve() != folder.resolve():
+            raise ValueError(f'Duplicate saved detail folders for {folder.name}: {previous}, {folder}')
+        local[folder.name] = folder
     from dorado_workflow.utils.source_discovery import source_files
     paths = list(source_files(nanotel, MANIFEST))
     if len(paths) > 1:
         raise ValueError('Duplicate saved report source manifests')
     path = paths[0] if paths else Path(nanotel) / MANIFEST
     if path.is_file():
-        info = (path.archive if isinstance(path, ArchivedDetail) else path).stat()
-        return dict(_source_folders(path, info.st_mtime_ns, info.st_size, False)) | local
+        return dict(_source_folders(path, workbook=False)) | local
     # Legacy recalculations kept source references in their unified Excel.
     # Current projects retain the native manifest in source_data.zip instead.
     for book in (Path(nanotel) / 'nanotel_results.xlsx', Path(nanotel).parent / 'nanotel_summary.xlsx'):
         if book.is_file():
-            info = book.stat()
-            return dict(_source_folders(book, info.st_mtime_ns, info.st_size, True)) | local
+            return dict(_source_folders(book, workbook=True)) | local
     return local
 
 
-@lru_cache(maxsize=32)
-def _source_folders(path, modified, size, workbook):
+def _has_local_details(folder):
+    """Recognize native and legacy layouts without treating placeholders as data."""
+    for directory in (folder / 'reads', folder):
+        if any(path.name.endswith(('.fasta', '.fasta.gz')) and path.is_file()
+               for path in directory.glob('*.fasta*')):
+            return True
+    def read_detail(name):
+        return re.search(r'(?:^|_)read(?:s|[0-9]+)_.+\.(?:csv(?:\.gz)?|json)$', name, re.I) is not None
+    details = folder / 'report_details'
+    if details.is_dir() and any(read_detail(path.name) and path.is_file() for path in details.iterdir()):
+        return True
+    archive = folder / 'report_details.zip'
+    if archive.is_file():
+        with zipfile.ZipFile(archive) as saved:
+            return any(not info.is_dir() and read_detail(info.filename) for info in saved.infolist())
+    return False
+
+
+def _reference(label, folder, base):
+    """Validate a stored reference and anchor relative paths to its source file."""
+    if (not isinstance(label, str) or not label.strip()
+            or not isinstance(folder, str) or not folder.strip() or '\x00' in folder):
+        raise ValueError('Invalid saved report source reference')
+    from pathlib import PureWindowsPath
+    result = Path(folder)
+    if not result.is_absolute() and not PureWindowsPath(folder).drive:
+        result = (base / result).resolve()
+    return label, result
+
+
+def _source_folders(path, workbook):
+    # A render owns its source index. Re-read between builds even when copying
+    # a replacement manifest preserved its size and timestamp (common on NAS).
     if not workbook:
-        saved = json.loads(path.read_text(encoding='utf-8'))
-        return tuple((label, Path(folder)) for label, folder in saved.items())
+        def unique_pairs(pairs):
+            result = {}
+            for label, folder in pairs:
+                if label in result:
+                    raise ValueError(f'Duplicate saved report source reference: {label}')
+                result[label] = folder
+            return result
+        saved = json.loads(path.read_text(encoding='utf-8-sig'), object_pairs_hook=unique_pairs)
+        if not isinstance(saved, dict):
+            raise ValueError('Saved report source manifest must be an object')
+        return tuple(_reference(label, folder, path.parent) for label, folder in saved.items())
     from openpyxl import load_workbook
     book = load_workbook(path, read_only=True, data_only=True)
     try:
@@ -46,9 +90,10 @@ def _source_folders(path, modified, size, workbook):
             raise ValueError('Invalid saved report source references')
         saved = {}
         for label, folder in rows:
-            if label in saved or not isinstance(label, str) or not isinstance(folder, str):
-                raise ValueError('Invalid or duplicate saved report source reference')
-            saved[label] = Path(folder)
+            label, folder = _reference(label, folder, path.parent)
+            if label in saved:
+                raise ValueError('Duplicate saved report source reference')
+            saved[label] = folder
         return tuple(saved.items())
     finally:
         book.close()
@@ -83,11 +128,15 @@ class ArchivedDetail:
         return self.read_bytes().decode(encoding)
 
 
-def referenced_details(nanotel):
+def referenced_details(nanotel, on_missing=None):
     """Discover detail exports only; old filtered populations and plots stay excluded."""
     for label, folder in sorted(source_folders(nanotel).items()):
         if not folder.is_dir():
-            raise FileNotFoundError(f"Original NanoTel read details are unavailable: {folder}")
+            message = f'Original NanoTel read details are unavailable: {folder}'
+            if on_missing is None:
+                raise FileNotFoundError(message)
+            on_missing(message + '; optional detailed tracks omitted from Summary report')
+            continue
         details = folder / "report_details"
         loose = {p.relative_to(details).as_posix(): p for p in details.rglob("*") if p.is_file()}
         archive = folder / "report_details.zip"

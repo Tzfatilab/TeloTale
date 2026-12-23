@@ -87,6 +87,10 @@ def build_dashboard_workbook(run, results_root=None, workbook=None, comparisons=
 
     def sheet(name, headers, second_headers=None, merges=()):
         ws = wb.create_sheet(name)
+        if results_root is not None:
+            from ..storage.scratch import report_scratch_directory
+            from .workbook_io import configure_sheet_scratch
+            configure_sheet_scratch(ws, report_scratch_directory(results_root))
         widths[ws] = len(headers)
         ws.freeze_panes = 'B3' if second_headers is not None else 'B2'
         ws.sheet_view.showGridLines = False

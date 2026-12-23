@@ -18,7 +18,7 @@ Status values:
 | --- | --- | --- |
 | Python workflow and GUI source | `SHIP` | The installed `telomere-analyzer` command launches the GUI; backend-only workflow subcommands are not exposed as the public entry point. |
 | `dorado_workflow/data/NanoTel.R` | `SHIP` | Created and owned by the lab; included as package data and passed the approved real-data regression baseline in an isolated Linux environment. |
-| Core scripts under `dorado_workflow/r_analysis/` | `SHIP` | Lab-owned integral analysis code; the eight runtime scripts are included and their installed paths are tested. |
+| Core scripts under `dorado_workflow/r_analysis/` | `SHIP` | Retained for standalone legacy use and R/Python comparisons; the GUI runs the Python implementation. |
 | `dorado_workflow/configs/default_config.json` | `SHIP` | Included as read-only defaults. The GUI supplies input, output, organism, and run settings at runtime; external reference/model overrides still need a supported mechanism. |
 | GUI icons | `SHIP` | All nine PNG assets are included; installed discovery and offscreen startup of the real Conda-installed GUI passed. |
 | Human chromosome-end FASTA | `SHIP` after completing provenance | Upstream T2T data is CC0; record the exact source file and transformation procedure. |
@@ -26,7 +26,7 @@ Status values:
 | Zebrafish GRCz12tu reference FASTA | `AWAITING DECISION` | Preferred outcome is to ship it like the human and mouse references. It is temporarily excluded because the local file is absent and its exact source/redistribution record still needs confirmation. External download is a fallback only. |
 | Dorado executable | `EXTERNAL` | Users install the lab-tested Dorado version separately; its exact executable version still needs to be recorded in `DORADO_COMPATIBILITY.md`. |
 | Dorado neural-network model | `EXTERNAL` | The initial package is pinned to `dna_r10.4.1_e8.2_400bps_sup@v5.2.0`; approximately 315 MB and subject to ONT redistribution terms. |
-| minimap2, samtools, Modkit, Python, R, and language libraries | `CONDA DEPENDENCY` | Declare these in the Bioconda recipe rather than copying their files into this repository. Modkit is supplied by the approved `ont-modkit` dependency while public methylation modes await a decision. |
+| minimap2, samtools, Modkit, Python, R, and language libraries | `CONDA DEPENDENCY` | Declare these in the Bioconda recipe rather than copying their files into this repository. Modkit is supplied by `ont-modkit` in the base package. R and its libraries are optional legacy/validation dependencies. |
 | User POD5, BAM, FASTQ, and result files | `EXCLUDE` | User data and generated output are never distribution resources. |
 | Sanitized integration FASTQ/BAM fixtures | `CONDA TEST METADATA` | Sample/run identifiers use anonymous test labels; lab authorization for public redistribution was recorded on 2026-08-05. Excluded from wheel, sdist, and the installed runtime, but conda-build stores `test.source_files` under the downloadable artifact's `info/test` metadata. |
 | Windows executable and installer artifacts | `EXCLUDE` | Native Windows distribution is deferred to a separately built and validated executable; it is not part of the Bioconda recipe or Python package archives. |
@@ -37,16 +37,16 @@ Package resources do not need a fixed path chosen by the team. Conda installs th
 environment prefix, for example under `site-packages/dorado_workflow/`, and the application locates
 them relative to the installed Python modules.
 
-- `RAnalyzer` already locates `r_analysis/main_analysis_pipeline.R` relative to its own installed
-  Python file.
-- The R entry scripts determine their own directory and source the sibling files under
+- The `PostAnalyzer` launches `dorado_workflow.post_analysis` with the
+  current Python interpreter; it does not invoke R.
+- When invoked directly, legacy R entry scripts determine their own directory and source the sibling files under
   `r_analysis/functions/` relative to that directory.
 - `ConfigManager` resolves relative resource paths against the installed `dorado_workflow` package
   directory rather than the user's current working directory.
 - The GUI supplies the selected input/output locations and analysis overrides in memory. It does not
   edit the installed default configuration.
 
-The R runtime files to include are:
+The legacy R reference files retained for compatibility and comparisons are:
 
 - `r_analysis/main_analysis_pipeline.R`
 - `r_analysis/batch_mapping_analysis.R`
@@ -55,7 +55,7 @@ The R runtime files to include are:
 - all four `.R` files under `r_analysis/functions/`
 
 Do not include `.RData`, `.Rhistory`, `r_analysis.Rproj`, the `47911FD4/` RStudio session directory,
-debug scripts, or notebook/session artifacts. They are development state rather than runtime code.
+debug scripts, or notebook/session artifacts. They are development state.
 
 The remaining user-path issue is narrower: the GUI currently creates `ConfigManager` with
 `config_path=None` and has no selectors for overriding external reference FASTAs or a Dorado model.

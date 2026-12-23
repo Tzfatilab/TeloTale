@@ -1,3 +1,4 @@
+"""Allow the package to run with python -m dorado_workflow.nanotel_port."""
 import sys
 
 from .nanotel import main

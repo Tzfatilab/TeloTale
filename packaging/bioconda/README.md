@@ -10,10 +10,11 @@ incomplete and cannot be submitted while `PACKAGING TODO` release blockers remai
 
 The recipe builds two packages, because Conda has no optional dependencies:
 
-- `<package>`: the app with the Python analysis, plus `minimap2` and `samtools`. No R is installed.
-- `<package>-r`: the same app plus R, the R packages and `ont-modkit`. Needed only for runs that
-  still use R: methylation analysis, TVR patterns, Kaplan-Meier results, or the R engine chosen in
-  Settings (untick "Python analysis (no R needed)").
+- `<package>`: the Python app plus `minimap2`, `samtools` and `ont-modkit`. No R is installed.
+  TVR/TSQ, Kaplan-Meier, multiple canonical motifs and methylation reports all use Python;
+  Modkit remains the external methylation pileup tool.
+- `<package>-r`: the same app plus R and its libraries, for standalone legacy scripts and
+  R/Python validation only. The GUI never requires this extension.
 
 The recipe does not compile minimap2, samtools, or Modkit. Bioconda installs their existing Conda
 packages as runtime dependencies. Dorado and its
@@ -39,15 +40,16 @@ use a separately built and tested executable rather than being treated as part o
 
 ## Resource policy for this draft
 
-The Python package includes the approved configuration, NanoTel script, runtime R scripts, and GUI
-icons. Their installed paths are covered by package and recipe tests. References and trained models
+The Python package includes the approved configuration, legacy NanoTel/R reference scripts, and GUI
+icons. The R files are retained for compatibility and validation, not GUI runtime use. Their installed paths are covered by package and recipe tests. References and trained models
 remain excluded until their inventory blockers are resolved. Do not add the Dorado executable or the
 315 MB ONT model without explicit permission. Current decisions and checksums are tracked in
 `../RESOURCE_INVENTORY.md`.
 
-Sanitized real-data fixtures are copied into the Bioconda test environment through
+The historical rehearsal copied sanitized real-data fixtures into the Bioconda test environment through
 `test.source_files`. They are not installed in the Python wheel, source distribution, or runtime
 environment. Conda-build does preserve them under the downloadable Conda artifact's `info/test`
 metadata, where they contributed approximately 18.7 MB in the local rehearsal. The lab authorized
 public redistribution on 2026-08-05 after sample/run identifiers were replaced with anonymous test
-labels. See `../BIOCONDA_BUILD_REHEARSAL.md` for the complete local build record.
+labels. See `../BIOCONDA_BUILD_REHEARSAL.md` for that historical build record. The current draft has
+smoke checks only and needs a fresh clean Conda build and representative-data validation.

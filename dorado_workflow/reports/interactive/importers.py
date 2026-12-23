@@ -16,6 +16,7 @@ from pathlib import Path
 import re
 
 from openpyxl import load_workbook
+from dorado_workflow.utils.post_analysis_config import saved_pipeline_config
 
 from dorado_workflow.reports.exports.workbook import barcode_from_summary_filename
 from ..shared.mapping_labels import annotate_alignment
@@ -49,11 +50,12 @@ class ResultImporter:
         self._source_digests = {}
         self._track_store = None
         self.warnings = []
+        self.report_source_warnings = []
         self.metadata = {}
         self.saved_statistics = {}
         self.meta_evidence = []
-        # The persisted R configuration describes what was requested for this run.
-        saved_config = self.root / "reports/r_pipeline_config.json"
+        # The persisted post-analysis configuration describes what was requested for this run.
+        saved_config = saved_pipeline_config(self.root)
         if saved_config.is_file():
             saved = json.loads(saved_config.read_text(encoding="utf-8-sig"))
             self.metadata = {"settings": saved, "stages": {}}
@@ -165,7 +167,13 @@ class ResultImporter:
             from ..storage.saved_sources import referenced_details
             local_details = {(p.parent.parent.name, p.name) for p in self._file_index
                              if p.parent.name == "report_details"}
-            for label, path in referenced_details(self.root / "nanotel"):
+            # Summary recovery uses the retained tables/compact aggregates;
+            # missing optional original read tracks must not block those tables.
+            def missing_detail(message):
+                self.report_source_warnings.append(message)
+                self.warnings.append(message)
+            on_missing = missing_detail if self.metadata.get('stages', {}).get('summary_only') is True else None
+            for label, path in referenced_details(self.root / "nanotel", on_missing=on_missing):
                 if (label, path.name) not in local_details:
                     self._file_index.append(path)
         return [p for p in self._file_index if fnmatch.fnmatch(p.name, pattern)]
@@ -660,16 +668,16 @@ class ResultImporter:
             if self.metadata.get('stages', {}).get('summary_only') is not True:
                 if self._track_store is None:
                     from ..storage.track_store import TrackStore
-                    self._track_store = TrackStore()
+                    from ..storage.scratch import report_scratch_directory
+                    self._track_store = TrackStore(report_scratch_directory(self.root))
                 self._track_store.spill(b)
             barcodes.append(b)
 
         if barcode_labels:
             self.progress(f"Dashboard: barcode loading {len(barcode_labels)}/{len(barcode_labels)} (complete)")
 
-        # A standalone/partially completed run may have NanoTel analysis exports
-        # without R post-analysis tables. Use one population for the whole run;
-        # never silently mix the two filtering definitions across barcodes.
+        # Use NanoTel's recorded final population only when post-analysis tables
+        # are absent; never mix populations from the two filtering definitions.
         if barcodes and not filtered and not stat_rows:
             from .nanotel_final import import_final_population
             for barcode in barcodes:
@@ -696,8 +704,7 @@ class ResultImporter:
                         found.append((match.group(1), Evidence(self.source(path, "log").id, line_number)))
             if found and len({value for value, _ in found}) == 1:
                 organism = Fact(A.AVAILABLE, found[0][0], evidence=[ev for _, ev in found])
-        # Log-only projects establish the organism after mapping import. Refresh
-        # presentation labels now, preserving the raw reference and all mappings.
+        # Resolve presentation labels after all source metadata is available.
         if organism.status == A.AVAILABLE:
             from ..shared.mapping_labels import annotate_alignment
             for barcode in barcodes:
@@ -727,6 +734,8 @@ class ResultImporter:
         from .identities import assign_display_numbers
         for barcode in run.barcodes:
             assign_display_numbers(barcode)
+        if self.report_source_warnings:
+            run.metrics['missing_read_detail_sources'] = unavailable('\n'.join(self.report_source_warnings), A.MISSING)
         validate(run)
         run._track_store = self._track_store
         self._track_store = None  # The returned model owns its temporary tracks.

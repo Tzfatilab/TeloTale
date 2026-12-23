@@ -4,7 +4,7 @@ Dorado Workflow Package
 
 A modular workflow system for processing Oxford Nanopore sequencing data
 with Dorado basecaller, demultiplexing, NanoTel telomere analysis,
-alignment, and downstream R analysis.
+alignment, and downstream post-analysis.
 
 Package Structure:
 -----------------

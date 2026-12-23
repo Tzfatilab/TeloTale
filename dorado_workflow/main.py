@@ -15,7 +15,7 @@ Usage:
     # Single process execution
     python -m dorado_workflow.main nanotel Trial_75 /path/to/fastq
     python -m dorado_workflow.main align Trial_75 /path/to/fastq --organism mouse
-    python -m dorado_workflow.main r-analysis Trial_75 --no-mapping --no-methylation
+    python -m dorado_workflow.main post-analysis Trial_75 --no-mapping --no-methylation
 
     # Show version
     python -m dorado_workflow.main --version
@@ -30,6 +30,7 @@ from typing import Optional, Callable
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from dorado_workflow.utils.input_files import input_files
 from dorado_workflow.managers.barcode_manager import BarcodeManager
 from dorado_workflow.managers.config_manager import ConfigManager
 from dorado_workflow.managers.path_manager import PathManager
@@ -152,7 +153,7 @@ def cmd_fastq_workflow(args) -> int:
         raise ValueError('--bam-is-aligned is used with --has-methylation; ordinary mapping uses fresh subtelomeric queries.')
     if getattr(args, 'has_methylation', False):
         source = Path(args.input)
-        has_bam = source.suffix.lower() == '.bam' if source.is_file() else any(source.rglob('*.bam'))
+        has_bam = source.suffix.lower() == '.bam' if source.is_file() else any(input_files(source, ('*.bam',)))
         if not has_bam:
             raise ValueError('--has-methylation requires BAM input with modified-base tags; FASTQ has no methylation tags.')
     context = _cli_context(args)
@@ -206,8 +207,8 @@ def cmd_alignment_only(args) -> int:
     return 0 if success else 1
 
 
-def cmd_r_analysis_only(args) -> int:
-    """Execute R analysis only.
+def cmd_post_analysis_only(args) -> int:
+    """Execute post-analysis only.
 
     Args:
         args: Command-line arguments or forwarded positional arguments.
@@ -220,7 +221,7 @@ def cmd_r_analysis_only(args) -> int:
     context = _cli_context(args)
     operator = WorkflowOperator(context)
 
-    success = operator.run_r_analysis_only(
+    success = operator.run_post_analysis_only(
         run_filtration=args.filtration,
         run_mapping=args.mapping,
         run_methylation=args.methylation
@@ -228,6 +229,14 @@ def cmd_r_analysis_only(args) -> int:
 
     return 0 if success else 1
 
+
+
+def cmd_reports(args) -> int:
+    """Regenerate saved reports without running scientific processing."""
+    from dorado_workflow.operators.report_publication import rebuild_reports
+    path = rebuild_reports(args.project, progress=print)
+    print('Reports completed: ' + str(path))
+    return 0
 
 
 def cmd_reanalyze(args) -> int:
@@ -309,12 +318,12 @@ Examples:
   # Reanalyze a saved project
   python -m dorado_workflow.main reanalyze /data/previous_project --summary-only
 
-  # R analysis - all three by default
-  python -m dorado_workflow.main r-analysis Trial_75
+  # post-analysis - all three by default
+  python -m dorado_workflow.main post-analysis Trial_75
 
-  # R analysis - selective (use --no-* flags to skip)
-  python -m dorado_workflow.main r-analysis Trial_75 --no-mapping --no-methylation  # filtration only
-  python -m dorado_workflow.main r-analysis Trial_75 --no-filtration                 # mapping & methylation only
+  # post-analysis - selective (use --no-* flags to skip)
+  python -m dorado_workflow.main post-analysis Trial_75 --no-mapping --no-methylation  # filtration only
+  python -m dorado_workflow.main post-analysis Trial_75 --no-filtration                 # mapping & methylation only
         """
     )
 
@@ -379,19 +388,24 @@ Examples:
                               help='Reference key from config (e.g. human or reference_custom); default: saved organism')
     parser_align.set_defaults(func=cmd_alignment_only)
 
-    # R analysis only
-    parser_r = subparsers.add_parser(
-        'r-analysis',
-        help='Run R analysis only (requires prior NanoTel and/or alignment outputs)'
+    # post-analysis only
+    parser_post = subparsers.add_parser(
+        'post-analysis', aliases=['r-analysis'],
+        help='Run post-analysis only (requires prior NanoTel and/or alignment outputs)'
     )
-    parser_r.add_argument('trial_name', help='Trial name')
-    parser_r.add_argument('--no-filtration', dest='filtration', action='store_false', default=True,
+    parser_post.add_argument('trial_name', help='Trial name')
+    parser_post.add_argument('--no-filtration', dest='filtration', action='store_false', default=True,
                           help='Skip NanoTel filtration (default: run filtration)')
-    parser_r.add_argument('--no-mapping', dest='mapping', action='store_false', default=True,
+    parser_post.add_argument('--no-mapping', dest='mapping', action='store_false', default=True,
                           help='Skip mapping analysis (default: run mapping)')
-    parser_r.add_argument('--no-methylation', dest='methylation', action='store_false', default=True,
+    parser_post.add_argument('--no-methylation', dest='methylation', action='store_false', default=True,
                           help='Skip methylation analysis (default: run methylation)')
-    parser_r.set_defaults(func=cmd_r_analysis_only)
+    parser_post.set_defaults(func=cmd_post_analysis_only)
+
+    parser_reports = subparsers.add_parser(
+        'reports', help='Rebuild dashboard, Excel and PDF from saved raw or archived results; no analysis')
+    parser_reports.add_argument('project', help='Project, results or NanoTel directory; reports are replaced in place')
+    parser_reports.set_defaults(func=cmd_reports)
 
     parser_reanalyze = subparsers.add_parser(
         'reanalyze', help='Refilter saved NanoTel results and rebuild reports without new detection or alignment')
@@ -413,10 +427,10 @@ Examples:
 
     # Accept common options before or after the subcommand without replacing
     # values already parsed by the parent parser.
-    for command in (parser_pod5, parser_fastq, parser_nanotel, parser_align, parser_r):
+    for command in (parser_pod5, parser_fastq, parser_nanotel, parser_align, parser_post):
         command.add_argument('--config', default=argparse.SUPPRESS, help='Path to workflow config JSON')
         command.add_argument('--output-dir', default=argparse.SUPPRESS, help='Base output directory')
-        if command in (parser_nanotel, parser_r):
+        if command in (parser_nanotel, parser_post):
             command.add_argument('--organism', default=None,
                                  help='Reference key from config; default: saved organism')
         if command is not parser_align:

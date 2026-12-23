@@ -41,6 +41,9 @@ def barcode_views(run, icons, histograms=None, results_root=None, summary_only=F
     Returns:
         Tuple containing barcode navigation HTML and all barcode-page HTML.
     """
+    from ..storage.saved_sources import source_folders
+    source_index = source_folders(Path(results_root) / 'nanotel') if results_root is not None and not summary_only else {}
+
     progress = progress or (lambda message: None)
     comparisons = comparison_data(run, progress=progress) if comparisons is None else comparisons
     from ..shared.barcode_statistics import mapping_statistics_available
@@ -131,7 +134,7 @@ def barcode_views(run, icons, histograms=None, results_root=None, summary_only=F
                                   requested=True if mismatch_panels else repeats_requested, method=repeat_method)
             + positions_section(motifs, requested=repeats_requested, title='Canonical and ' + variant_panel_title(run.settings).replace(' patterns', ' Positions Along Telomeres')) + '</div>'
             + (chromosome_section([c for c in comparisons['cells'] if c['barcode'] == barcode.label], cutoff_bp=short_cutoff_bp(run.settings, barcode)) if show_mapping else '')
-            + reads_section(barcode, results_root, show_completeness=km_enabled,summary_only=summary_only,track_sink=track_sink,progress=progress)
+            + reads_section(barcode, results_root, show_completeness=km_enabled,summary_only=summary_only,track_sink=track_sink,progress=progress,source_index=source_index)
             + tsq_tandem_section(barcode, run.settings) + '</div>'))
     progress(f'Stage progress: dashboard-barcodes {len(run.barcodes)}/{len(run.barcodes)} (complete)')
     navigation = '<nav class="barcode-navigation" aria-label="Choose a barcode"><strong>Explore a barcode</strong>' + ''.join(links) + '</nav>'

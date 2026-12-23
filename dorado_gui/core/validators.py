@@ -34,16 +34,21 @@ def validate_input_directories(pod5, fastq, bam):
             return False
         if p.is_file():
             return any(p.match(pattern) for pattern in patterns)
-        return any(list(p.rglob(pat)) for pat in patterns)
+        from dorado_workflow.utils.input_files import input_files
+        return next(input_files(p, patterns), None) is not None
 
-    if pod5 and not has_files(pod5, ["*.pod5"]):
-        errors.append("POD5 directory has no .pod5 files")
-
-    if fastq and not has_files(fastq, ["*.fastq", "*.fastq.gz"]):
-        errors.append("FASTQ directory has no FASTQ files")
-
-    if bam and not has_files(bam, ["*.bam"]):
-        errors.append("BAM directory has no .bam files")
+    for value, patterns, label, missing in (
+        (pod5, ['*.pod5'], 'POD5', 'POD5 directory has no .pod5 files'),
+        (fastq, ['*.fastq', '*.fastq.gz', '*.fq', '*.fq.gz'], 'FASTQ', 'FASTQ directory has no FASTQ files'),
+        (bam, ['*.bam'], 'BAM', 'BAM directory has no .bam files'),
+    ):
+        if not value:
+            continue
+        try:
+            if not has_files(value, patterns):
+                errors.append(missing)
+        except (OSError, ValueError, RuntimeError) as exc:
+            errors.append(f'Cannot read {label} input: {exc}')
 
     return errors
 
@@ -78,7 +83,8 @@ def inspect_bam_directory(bam_path, max_files=3, methylation_read_limit=1000):
         result["errors"].append(f"BAM path does not exist: {bam_path}")
         return result
 
-    bam_files = sorted(path for path in root.rglob("*.bam") if path.is_file())
+    from dorado_workflow.utils.input_files import input_files
+    bam_files = sorted(input_files(root, ("*.bam",)))
     result["bam_files"] = len(bam_files)
     if not bam_files:
         result["errors"].append(f"No BAM files found in: {bam_path}")

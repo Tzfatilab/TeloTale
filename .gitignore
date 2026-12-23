@@ -30,3 +30,9 @@ dorado_workflow/r_analysis/.Rproj.user/
 
 # Generated local analysis runs (keep results out of source control).
 Telomere Analyzer_*/
+
+# R editor/session state; reference scripts are retained.
+.Rhistory
+*.Rproj
+dorado_workflow/r_analysis/47911FD4/
+dorado_workflow/r_analysis/shared/

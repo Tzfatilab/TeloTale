@@ -514,6 +514,7 @@ class AppWindow(
         """
         output_dir = self.output_input["edit"].text().strip()
         config = self.settings_store.snapshot()
+        config.setdefault('reports', {})['rebuild_only'] = bool(flags.get('do_post_analysis') and self.rebuild_reports_only.isChecked())
         choice = self.organism.currentData()
         if not flags.get('do_post_analysis', False) and isinstance(choice, dict):
             # The run owns this snapshot. Choosing a reference never rewrites
@@ -573,6 +574,10 @@ class AppWindow(
 
         # If NanoTel not running → no need
         if not (flags.get("do_nanotel", False) or flags.get("do_post_analysis", False)):
+            self.non_pod5_trim_status = "auto"
+            return True
+
+        if flags.get("do_post_analysis", False) and self.rebuild_reports_only.isChecked():
             self.non_pod5_trim_status = "auto"
             return True
 
@@ -806,14 +811,15 @@ class AppWindow(
         if not self.settings_page.confirm_pending():
             return
 
-        if self.min_density_threshold.text().strip() and not self.min_density_threshold.hasAcceptableInput():
+        reports_only = "post_analysis" in self.selected_workflows and self.rebuild_reports_only.isChecked()
+        if not reports_only and self.min_density_threshold.text().strip() and not self.min_density_threshold.hasAcceptableInput():
             self._show_error_dialog("Invalid density", ["Minimum telomeric repeat density must be between 0 and 100 percent."])
             return
 
         inputs = self._get_selected_inputs()
 
         output_dir = self.output_input["edit"].text().strip()
-        if not output_dir:
+        if not output_dir and not reports_only:
             self._show_error_dialog("Invalid input", ["An output directory is required."])
             return
 

@@ -8,9 +8,9 @@ from html import escape
 
 
 class TrackSpool:
-    def __init__(self, check_cancelled=None):
+    def __init__(self, check_cancelled=None, *, directory):
         self.check_cancelled = check_cancelled or (lambda: None)
-        self.stream = tempfile.TemporaryFile('w+b')
+        self.stream = tempfile.TemporaryFile('w+b', dir=directory)
         self.ranges = []
 
     def __enter__(self):

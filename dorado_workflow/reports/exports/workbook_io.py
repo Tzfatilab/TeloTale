@@ -24,3 +24,44 @@ def close_streaming_workbook(workbook):
         if writer is not None and Path(writer.out).exists():
             writer.cleanup()
     workbook.close()
+
+
+def configure_sheet_scratch(sheet, directory):
+    """Allocate this write-only sheet's XML on the report disk when first used.
+
+    openpyxl's streaming writer uses a private writer API. Keep that dependency
+    in this adapter; normal writer cleanup and its exit-time registry still own
+    the XML file, including on cancellation.
+    """
+    import os
+    import tempfile
+    from types import MethodType
+    from openpyxl.worksheet._writer import WorksheetWriter, ALL_TEMP_FILES
+
+    def get_writer(ws):
+        if ws._writer is None:
+            descriptor, name = tempfile.mkstemp(prefix='worksheet-', suffix='.xml', dir=directory)
+            os.close(descriptor)
+            ALL_TEMP_FILES.append(name)
+            try:
+                ws._writer = WorksheetWriter(ws, out=name)
+                ws._writer.write_top()
+            except BaseException:
+                # A failure before the first row has no worksheet stream for
+                # normal cleanup to finish. Close the XML generator explicitly.
+                if ws._writer is not None:
+                    try:
+                        ws._writer.close()
+                    except Exception:
+                        pass
+                ws._writer = None
+                ws._closed = True
+                try:
+                    os.unlink(name)
+                except OSError:
+                    pass  # Preserve the original disk/write error.
+                if name in ALL_TEMP_FILES:
+                    ALL_TEMP_FILES.remove(name)
+                raise
+
+    sheet._get_writer = MethodType(get_writer, sheet)

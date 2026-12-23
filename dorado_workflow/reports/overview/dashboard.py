@@ -177,10 +177,16 @@ def render_screen(run, results_root=None, summary_only=False, comparisons=None, 
                     + (' &nbsp; | &nbsp; Summary' if summary_only else ''))
     if summary_only:
         css += 'body[data-summary-only] .reads-table tr:focus{outline:2px solid #d59a15}'
+    source_notice = ''
+    source_warnings = run.metrics.get('missing_read_detail_sources')
+    if source_warnings and source_warnings.status == 'missing':
+        source_notice = ('<details class="note"><summary>Some original read details are unavailable</summary>'
+            '<p>Summary statistics use the retained data. Charts requiring missing details may be unavailable.</p>'
+            + '<p style="white-space:pre-wrap">' + escape(source_warnings.reason) + '</p></details>')
     # The per-barcode statistics table leads the overview comparison panels.
     from ..shared.visualization import browser_visualization_runtime
     visual_runtime = browser_visualization_runtime()
-    html = f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(report_title)}</title><style>{css}</style><script>{get_plotlyjs()}</script>{visual_runtime}</head><body{body_attributes}><header><h1>{TITLE}</h1><span class="run-identity">{run_identity}</span></header><main><div id="run-overview">{navigation}{barcode_summary}<div class="charts">{"".join(panels)}</div>{selection_data}</div>{barcode_pages}<section id="unknown-barcode" hidden><h2>Barcode or read not found</h2><a href="#/">Back to All Barcodes</a></section>{SAVED_REPORTS_MARKER}</main>{ROUTER.removeprefix(visual_runtime)}</body></html>'
+    html = f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(report_title)}</title><style>{css}</style><script>{get_plotlyjs()}</script>{visual_runtime}</head><body{body_attributes}><header><h1>{TITLE}</h1><span class="run-identity">{run_identity}</span></header><main><div id="run-overview">{navigation}{source_notice}{barcode_summary}<div class="charts">{"".join(panels)}</div>{selection_data}</div>{barcode_pages}<section id="unknown-barcode" hidden><h2>Barcode or read not found</h2><a href="#/">Back to All Barcodes</a></section>{SAVED_REPORTS_MARKER}</main>{ROUTER.removeprefix(visual_runtime)}</body></html>'
     export_script = (Path(__file__).parents[1] / 'assets' / 'graph_export.js').read_text(encoding='utf-8')
     table_export_script = (Path(__file__).parents[1] / 'assets' / 'table_export.js').read_text(encoding='utf-8')
     spacing_script = (Path(__file__).parents[1] / 'assets' / 'chromosome_spacing.js').read_text(encoding='utf-8')

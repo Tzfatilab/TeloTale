@@ -56,32 +56,43 @@ def saved_read_sequence(folder, serial, header, length):
     """
     import gzip
     import re
-    if folder is None or serial is None or length is None:
+    import zlib
+    from ..interactive.identities import serial_number
+    if folder is None or not isinstance(header, str) or not header.split():
         return None
+    number = serial_number(serial) if not isinstance(serial, bool) else None
+    expected = serial_number(length) if not isinstance(length, bool) else None
+    if number is None or expected is None:
+        return None
+    identifier = header.split()[0]
     folder = Path(folder)
-    from dorado_workflow.reports.storage.saved_sources import source_folders
-    folder = source_folders(folder.parent).get(folder.name, folder)
-    try:
-        number = int(serial)
-    except (ValueError, TypeError):
-        return None
     names = (f'{folder.name}_read{number}', f'read{number}')
     for directory in (folder / 'reads', folder):
         for name in names:
             for suffix in ('.fasta.gz', '.fasta'):
                 path = directory / (name + suffix)
-                if not path.is_file():
-                    continue
                 opener = gzip.open if suffix.endswith('.gz') else open
                 try:
+                    if not path.is_file():
+                        continue
                     with opener(path, 'rt', encoding='utf-8') as stream:
                         title = stream.readline().strip()
-                        sequence = ''.join(line.strip() for line in stream).upper()
-                except (OSError, EOFError, UnicodeError):
+                        tokens = title[1:].split() if title.startswith('>') else []
+                        if not tokens or tokens[0] != identifier:
+                            continue
+                        parts, size = [], 0
+                        for line in stream:
+                            part = line.strip().upper()
+                            size += len(part)
+                            if size > expected:
+                                break  # A mismatched/corrupt export must not grow unbounded.
+                            parts.append(part)
+                        if size == expected:
+                            sequence = ''.join(parts)
+                            if re.fullmatch('[ACGTRYSWKMBDHVN]+', sequence):
+                                return sequence
+                except (OSError, EOFError, UnicodeError, zlib.error):
                     continue
-                if (title.startswith('>') and title[1:].split()[0] == header.split()[0]
-                        and len(sequence) == length and re.fullmatch('[ACGTRYSWKMBDHVN]+', sequence)):
-                    return sequence
     return None
 
 

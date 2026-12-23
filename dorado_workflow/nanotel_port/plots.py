@@ -121,6 +121,7 @@ def r_pretty(lo: float, up: float, n: int = 45) -> list[float]:
 
 
 def r_median(values: list[float]) -> float:
+    """Return the sample median, averaging the middle pair for even-sized input."""
     v = sorted(values)
     n = len(v)
     half = n // 2
@@ -156,17 +157,20 @@ def r_hist_counts(x: list[float], breaks: list[float]) -> list[int]:
 
 
 def _r_mean(x: list[float]) -> float:
+    """Reproduce the corrected mean used by R numerical helpers."""
     n = len(x)
     s = math.fsum(x) / n
     return s + math.fsum(v - s for v in x) / n
 
 
 def r_sd(x: list[float]) -> float:
+    """Return sample standard deviation using the R-compatible mean."""
     m = _r_mean(x)
     return math.sqrt(math.fsum((v - m) ** 2 for v in x) / (len(x) - 1))
 
 
 def r_quantile7(sorted_x: list[float], p: float) -> float:
+    """Interpolate a quantile of sorted input using R's default type-7 rule."""
     index = 1 + (len(sorted_x) - 1) * p
     lo, hi = math.floor(index), math.ceil(index)
     q = sorted_x[lo - 1]
@@ -177,6 +181,7 @@ def r_quantile7(sorted_x: list[float], p: float) -> float:
 
 
 def bw_nrd0(x: list[float]) -> float:
+    """Choose the Gaussian smoothing bandwidth using R's nrd0 rule."""
     hi = r_sd(x)
     s = sorted(x)
     lo = min(hi, (r_quantile7(s, 0.75) - r_quantile7(s, 0.25)) / 1.34)
@@ -220,6 +225,8 @@ def r_density(x: list[float], start: float, end: float, n: int = 512):
             y[0] += weight * fx
         elif ix == grid - 1:
             y[ix] += weight * (1 - fx)
+    # Preserve the current kernel grid. R 4.3.1 uses a slightly different grid;
+    # the measured smoothing difference is documented in the parity checks.
     kords = np.array(r_seq(0.0, (2 * grid - 1) / (grid - 1) * (up - lo), 2 * grid))
     kords[grid + 1:] = -kords[grid - 1:0:-1]
     kords = _dnorm(kords, bw)
@@ -231,6 +238,7 @@ def r_density(x: list[float], start: float, end: float, n: int = 512):
 
 
 def _approx(xs, ys, v):
+    """Linearly interpolate one point on a sorted grid; return None outside it."""
     i, j = 0, len(xs) - 1
     if v < xs[i] or v > xs[j]:
         return None
@@ -284,6 +292,7 @@ def r_format(values: list, integer: bool = False) -> list[str]:
 # ----------------------------------------------------------------- figures
 
 def barcode_title(barcode: str) -> str:
+    """Format the barcode label used in native analysis figure titles."""
     import re
     if re.match(r"^(barcode|bc)[_-]?[0-9]+$", barcode, re.I):
         return "Barcode %02d" % int(re.sub(r"[^0-9]", "", barcode))
@@ -291,6 +300,7 @@ def barcode_title(barcode: str) -> str:
 
 
 def _unbox(values: list):
+    """Match R JSON scalar unboxing for a one-element vector."""
     return values[0] if len(values) == 1 else values
 
 
@@ -531,6 +541,7 @@ def line_figure(rows: list[dict], barcode: str, mismatch: int, max_edge: float) 
 
 
 def _json_number(value):
+    """Convert non-finite floats to null-compatible values before JSON export."""
     if isinstance(value, float):
         if not math.isfinite(value):
             return None
@@ -540,6 +551,7 @@ def _json_number(value):
 
 
 def _clean(value):
+    """Recursively normalize a figure for strict JSON serialization."""
     if isinstance(value, dict):
         return {k: _clean(v) for k, v in value.items()}
     if isinstance(value, list):
@@ -548,6 +560,7 @@ def _clean(value):
 
 
 def to_json(figure: dict) -> str:
+    """Serialize the figure as strict JSON, without NaN or Infinity."""
     return json.dumps(_clean(figure), indent=2, ensure_ascii=False, allow_nan=False)
 
 
@@ -562,18 +575,30 @@ def save_plot(figure: Figure, prefix: Path) -> None:
     (details / (prefix.name + ".plotly.json")).write_text(to_json(figure.build(config)) + "\n", encoding="utf-8")
 
 
-def render(rows: list[dict], save: Path, barcode: str, max_edge: float, mismatch: int) -> None:
+def render(rows: list[dict], save: Path, barcode: str, max_edge: float, mismatch: int, include_km: bool = False) -> None:
     """NanoTel.R's per-read plot and histogram, for rows already in df_for_plot order."""
     length_column = "Telomere_length" + ("" if mismatch == 0 else "_mismatch")
     final = []
+    ids, events = [], []
+    if include_km:
+        from .kaplan_meier import BUFFER
     for r in rows:
         edge = r["SeqLen_minus_RunMed"]
         if edge is None:
+            ids.append(None)
+            events.append(None)
             final.append(None)              # R's df[NA, ] keeps an all-NA row
         elif edge > max_edge:
             final.append(r[length_column])
+            ids.append(str(r['sequence_ID']).split()[0])
+            if include_km:
+                end = r['Telomere_end' + ('' if mismatch == 0 else '_mismatch')]
+                events.append(int(r['sequence_length'] - end >= BUFFER))
+            else:
+                events.append(None)
     save_plot(line_figure(rows, barcode, mismatch, max_edge), save / f"{barcode}_telomere_plot")
-    save_plot(histogram_figure(final, barcode, mismatch), save / f"{barcode}_telomere_histogram")
+    save_plot(histogram_figure(final, barcode, mismatch, include_km=include_km,
+                               read_ids=ids, events=events), save / f"{barcode}_telomere_histogram")
 
 
 def render_requests(requests: list[dict]) -> dict:

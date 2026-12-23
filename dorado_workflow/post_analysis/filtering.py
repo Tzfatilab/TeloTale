@@ -13,7 +13,7 @@ from pathlib import Path
 
 from . import rtable
 from .rtable import as_character, r_mean, r_median, r_round
-from .util import (extract_barcode_from_path, find_files_by_pattern, log_message,
+from .util import (extract_barcode_from_path, log_message,
                    report_stage_progress, rep_str, clean_read_id)
 
 REQUIRED = ["telo_density_mismatch", "Telomere_start_mismatch",
@@ -129,13 +129,14 @@ def process_nanotel_barcode(path, density_threshold, max_telomere_start, max_edg
 
 def find_nanotel_summary_files(input_dir):
     log_message(f"Looking for NanoTel summary files in: {input_dir}")
-    found = []
-    for pattern in (r"summary.*\.csv$", r".*summary.*\.csv$", r"nanotel.*\.csv$"):
-        for path in find_files_by_pattern(input_dir, pattern):
-            if path not in found:
-                found.append(path)
-    found = [p for p in found if "filtered_" not in os.path.basename(p)
-             and "statistics" not in os.path.basename(p)]
+    from dorado_workflow.utils.source_discovery import source_files
+    patterns = (r"summary.*\.csv$", r".*summary.*\.csv$", r"nanotel.*\.csv$")
+    found = sorted((p for p in source_files(input_dir, '*.csv')
+                    if any(re.search(pattern, p.name) for pattern in patterns)
+                    and 'filtered_' not in p.name and 'statistics' not in p.name), key=str)
+    labels = [extract_barcode_from_path(p) or Path(p).stem for p in found]
+    if len(labels) != len(set(labels)):
+        raise ValueError('Duplicate NanoTel barcode summaries; refusing to overwrite a population')
     if found:
         log_message(f"Found {len(found)} NanoTel summary files")
     return found
@@ -270,12 +271,18 @@ def run(config) -> dict:
     output_dir.mkdir(parents=True, exist_ok=True)
     processed, failures = {}, []
     flat = summary_only or bool(config.get("flat_output"))
+    from dorado_workflow.utils.source_discovery import barcode_directories
+    existing_folders = {}
+    for folder in barcode_directories(output_dir):
+        if folder.name in existing_folders:
+            raise ValueError(f'Duplicate output barcode folders: {folder.name}')
+        existing_folders[folder.name] = folder
     for i, path in enumerate(files):
         report_stage_progress("telomere-filtering", i, len(files), os.path.basename(path))
         try:
             barcode, columns, rows, audit = process_nanotel_barcode(
                 path, density_threshold, max_telomere_start, max_edge_distance, min_read_length)
-            folder = output_dir if flat else output_dir / barcode
+            folder = output_dir if flat else existing_folders.get(barcode, output_dir / barcode)
             name = "filtered_summary" + re.sub("bc", "BC", barcode).upper() + ".csv"
             rtable.write_csv(folder / name, columns, rows)
             rtable.write_csv(output_dir / f"{barcode}_filtration_reasons.csv",

@@ -233,7 +233,7 @@ def read_populations(barcode):
     return cached
 
 
-def reads_section(barcode, results_root=None, show_completeness=True, summary_only=False, track_sink=None, progress=None):
+def reads_section(barcode, results_root=None, show_completeness=True, summary_only=False, track_sink=None, progress=None, source_index=None):
     """Embed JSON safely; the browser inserts all source text with textContent.
 
     Args:
@@ -245,8 +245,8 @@ def reads_section(barcode, results_root=None, show_completeness=True, summary_on
     Returns:
         HTML markup for reads section.
     """
-    folder = None
-    if results_root is not None:
+    folder = source_index.get(barcode.label) if source_index is not None else None
+    if results_root is not None and source_index is None:
         root = Path(results_root)
         candidates = [root / 'nanotel' / 'supporting_data' / barcode.label,
                       root / 'supporting_data' / barcode.label,
@@ -258,8 +258,11 @@ def reads_section(barcode, results_root=None, show_completeness=True, summary_on
                 if barcode.label in source_folders(base):
                     # A recalculated report references immutable original details;
                     # no empty local barcode directory is needed to read sequences.
-                    folder = base / barcode.label
+                    folder = source_folders(base)[barcode.label]
                     break
+    if folder is not None and source_index is None:
+        from ..storage.saved_sources import source_folders
+        folder = source_folders(folder.parent).get(folder.name, folder)
     rows, extra_rows = read_populations(barcode)
     by_id = {read.id: read for read in barcode.reads}
     # Keep images/coordinates out of the searchable table payload. Only the

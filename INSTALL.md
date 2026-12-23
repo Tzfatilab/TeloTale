@@ -148,7 +148,7 @@ about a missing `Consolas` font is harmless.
 
 To start the GUI from an icon instead of Terminal, first install the analysis
 tools (step 3). Then, from the project folder, in a Terminal where `dorado`,
-`samtools` and `minimap2` work (and `Rscript`, if you use R), run:
+`samtools` and `minimap2` work (also `modkit` for methylation), run:
 
 ```bash
 bash packaging/macos/make_app.sh
@@ -201,7 +201,7 @@ in `PATH`:
 
 | Tool | Needed for |
 | --- | --- |
-| R / Rscript | Only for methylation analysis, NanoTel runs with TVR patterns or Kaplan-Meier, or when "Python analysis" is turned off in Settings |
+| R / Rscript | Optional: standalone legacy scripts and R/Python validation only |
 | Dorado and a compatible model | Basecalling and demultiplexing POD5 input |
 | samtools | BAM input and mapping |
 | minimap2 | Mapping to a reference |
@@ -210,18 +210,19 @@ in `PATH`:
 Check what is already available:
 
 ```bash
-which Rscript dorado samtools minimap2 modkit
+which dorado samtools minimap2 modkit
 ```
 
 Each missing tool prints nothing, or prints a "not found" message.
 
-Since the Python analysis became the default, R is not needed for a standard
-run (telomere detection, figures, filtering, mapping and reports). Install it
-only for the cases in the table; otherwise skip the next section.
+The GUI workflow runs in Python, including multiple canonical motifs, figures,
+filtering, mapping and methylation reports. R is optional for the standalone
+legacy scripts or validation; otherwise skip the next section.
 
-### R packages
+### Optional R packages for legacy scripts and validation
 
-Skip this if you will not use R (see the table above).
+Skip this section for the GUI workflow. R is needed only when running the
+legacy scripts directly or comparing Python results against R.
 
 The full list is in [R dependencies](packaging/R_DEPENDENCIES.md). The workflow
 does not download R packages while it runs, so install them first. This command

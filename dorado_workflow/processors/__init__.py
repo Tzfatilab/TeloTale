@@ -12,7 +12,7 @@ This package provides:
 - DemuxProcessor: Dorado demultiplexing
 - NanoTelProcessor: NanoTel telomere analysis
 - AlignmentProcessor: Dorado alignment
-- RAnalyzer: R analysis pipeline
+- PostAnalyzer: post-analysis pipeline
 """
 
 from .base import ProcessorBase, ProcessorResult, WorkflowContext
@@ -20,9 +20,10 @@ from .basecaller import BasecallerProcessor
 from .demuxer import DemuxProcessor
 from .aligner import AlignmentProcessor
 from .nanotel import NanoTelProcessor
+from .post_analyzer import PostAnalyzer
 from .r_analyzer import RAnalyzer
 from .bam_to_fastq import BamToFastqProcessor
 
 __all__ = ['ProcessorBase', 'ProcessorResult', 'WorkflowContext',
            'BasecallerProcessor', 'DemuxProcessor', 'AlignmentProcessor',
-           'NanoTelProcessor', 'RAnalyzer', 'BamToFastqProcessor']
+           'NanoTelProcessor', 'PostAnalyzer', 'RAnalyzer', 'BamToFastqProcessor']

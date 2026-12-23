@@ -20,6 +20,9 @@ class ArchivedSource(ArchivedDetail):
     def __str__(self):
         return str(self.path)
 
+    def __fspath__(self):
+        return str(self.path)
+
     def is_file(self):
         return self.archive.is_file()
 

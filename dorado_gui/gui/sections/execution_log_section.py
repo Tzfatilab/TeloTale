@@ -80,6 +80,26 @@ class ExecutionLogSection:
         self.log.append("")
         self._last_gui_log_blank = True
 
+    def _reset_run_log_state(self):
+        """Forget prior-run presentation filters without changing run settings."""
+        self._recalculate_log = 'post_analysis' in getattr(self, 'selected_workflows', set())
+        self._recalculation_formatter = RecalculationLog()
+        self._post_analysis_log = False
+        self._barcode_progress_stage = None
+        self._hide_workflow_summary = False
+        self._hide_r_environment_details = False
+        self._hide_next_nanotel_input_path = False
+        self._hide_next_nanotel_result_path = False
+        self._last_gui_log_blank = False
+        self._nanotel_current_barcode = None
+        self._nanotel_seen_barcode_processing = False
+        self._nanotel_actual_tvr_enabled = False
+        self._nanotel_stat_title = None
+        self._nanotel_stat_values_pending = False
+        self._nanotel_stat_tables = {}
+        self._nanotel_pending_stats_render = False
+        self._shown_nanotel_result_dirs = set()
+
     def _append_log(self, message):
         """Append a worker log message to the execution log widget.
 
@@ -99,10 +119,7 @@ class ExecutionLogSection:
         for raw_line in message.split("\n"):
             line = self._normalize_log_prefix(raw_line)
             if line.strip() == 'Run started':
-                self._recalculate_log = 'post_analysis' in getattr(self, 'selected_workflows', set())
-                self._recalculation_formatter = RecalculationLog()
-                self._barcode_progress_stage = None
-                self._post_analysis_log = False
+                self._reset_run_log_state()
             if re.fullmatch(r'Step \d+/\d+: Post-analysis', line.strip()):
                 self._post_analysis_log = True
                 self._recalculation_formatter = RecalculationLog(reanalysis=getattr(self, '_recalculate_log', False))
@@ -613,7 +630,7 @@ class ExecutionLogSection:
                 analysis_line.startswith("NanoTel completed for ")
                 and " in " not in analysis_line
             )
-            or analysis_line.endswith("R analysis completed")
+            or analysis_line.endswith(("R analysis completed", "OK post-analysis completed"))
             or analysis_line.startswith("Post-analysis failed: Post-analysis failed:")
             or analysis_line.startswith("Command completed in ")
             or analysis_line.startswith("Work started at:")
@@ -628,17 +645,21 @@ class ExecutionLogSection:
         Returns:
             True when the operation or check succeeds; False when it does not.
         """
+        # The backend summary is intentionally compacted, but its trailing GUI
+        # completion/path messages and any failure must always remain visible.
+        if (analysis_line.startswith(("Workflow completed", "Total run time:", "Results:",
+                                     "Stop requested by user", "Cancelled by user"))
+                or "PIPELINE COMPLETED SUCCESSFULLY" in analysis_line
+                or "PIPELINE FAILED" in analysis_line
+                or analysis_line == "Pipeline finished successfully"
+                or re.match(r"^(?:ERROR|WARNING|CRITICAL)\b", analysis_line)):
+            self._hide_workflow_summary = False
+            self._hide_r_environment_details = False
+            return False
         if analysis_line in {"WORKFLOW COMPLETED SUCCESSFULLY", "=== WORKFLOW SUMMARY ==="}:
             self._hide_workflow_summary = True
             return True
         if getattr(self, "_hide_workflow_summary", False):
-            if (
-                "PIPELINE COMPLETED SUCCESSFULLY" in analysis_line
-                or "PIPELINE FAILED" in analysis_line
-                or analysis_line == "Pipeline finished successfully"
-            ):
-                self._hide_workflow_summary = False
-                return False
             return True
         if analysis_line.startswith("Log Path:"):
             self._hide_r_environment_details = True

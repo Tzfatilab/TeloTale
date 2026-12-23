@@ -6,6 +6,7 @@ Handles alignment of BAM or FASTQ files to reference genome using minimap2.
 """
 
 from pathlib import Path
+from dorado_workflow.utils.input_files import input_files
 from typing import Dict, Optional
 from .base import ProcessorBase, ProcessorResult, WorkflowContext
 from ..utils.cancellation import WorkflowCancelled
@@ -261,12 +262,12 @@ class AlignmentProcessor(ProcessorBase):
             list[Path]: Sorted list of matching values.
         """
         if input_type == "bam":
-            return sorted(path for path in input_dir.rglob('*')
+            return sorted(path for path in input_files(input_dir)
                           if path.is_file() and path.suffix.lower() == '.bam'
                           and not self._is_skipped_bam(path.relative_to(input_dir)))
 
         return sorted(
-            path for path in input_dir.rglob("*")
+            path for path in input_files(input_dir)
             if path.is_file()
             and (
                 path.name.lower().endswith(".fastq")
@@ -679,11 +680,11 @@ class AlignmentProcessor(ProcessorBase):
         """
         # Look for files recursively (in case of barcode subdirectories)
         bam_files = [
-            path for path in input_path.rglob("*")
+            path for path in input_files(input_path)
             if path.is_file() and path.suffix.lower() == ".bam"
         ]
         fastq_files = [
-            path for path in input_path.rglob("*")
+            path for path in input_files(input_path)
             if path.is_file()
             and (
                 path.name.lower().endswith(".fastq")
