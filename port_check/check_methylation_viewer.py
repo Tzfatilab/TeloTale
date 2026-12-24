@@ -2,9 +2,15 @@
 
 This is a JavaScript unit test with a minimal DOM/Plotly stub, not a replacement
 for browser visual/export checks. It covers safe labels and current-view data.
+
+Node.js is found from --node, the TELOTALE_NODE environment variable, PATH or
+common install folders. Without it the Python half (viewer written, labels kept
+inside their script) still runs and the JavaScript half is reported as skipped.
 """
 import argparse
+import glob
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -25,10 +31,34 @@ class Scripts(HTMLParser):
   if self.active:self.scripts[-1]+=data
 
 
+def find_node(explicit=None):
+ """Return a Node.js executable, or None when none is installed."""
+ if explicit:
+  if not Path(explicit).is_file():raise SystemExit(f'--node {explicit}: no such file')
+  return explicit
+ named=os.environ.get('TELOTALE_NODE')
+ if named:
+  if not Path(named).is_file():raise SystemExit(f'TELOTALE_NODE={named}: no such file')
+  return named
+ found=shutil.which('node') or shutil.which('nodejs')
+ if found:return found
+ # GUI-launched shells often lack these folders on PATH.
+ home=Path.home()
+ patterns=['/opt/homebrew/bin/node','/usr/local/bin/node',str(home/'.volta/bin/node'),
+           str(home/'.nvm/versions/node/*/bin/node'),str(home/'micromamba/envs/*/bin/node'),
+           str(home/'miniforge3/bin/node'),str(home/'miniforge3/envs/*/bin/node'),
+           os.path.expandvars(r'%ProgramFiles%\nodejs\node.exe')]
+ for pattern in patterns:
+  matches=sorted(glob.glob(pattern))
+  if matches:return matches[-1]
+ return None
+
+
 def main():
  parser=argparse.ArgumentParser(description=__doc__)
- parser.add_argument('--node',default=shutil.which('node') or r'C:\Users\inbar\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe')
+ parser.add_argument('--node',default=None,help='Node.js executable (default: TELOTALE_NODE, PATH, common install folders)')
  args=parser.parse_args()
+ node=find_node(args.node)
  label='DATA STYLES </script><script>untrusted</script>'
  rows=[dict(chromosome=chromosome,start_pos=position,fraction_modified=fraction,score=score,strand='+',Ncanonical=1,Nmod=1,barcode='barcode01',cell_line=cell)
   for chromosome,position,fraction,score,cell in [('chr1',10,.125,10,label),('chr1',20,.5,None,'Sample B'),('chr2',30,.875,20,label),('chr2',40,.75,30,'Sample B')]]
@@ -65,6 +95,10 @@ vm.runInContext(fs.readFileSync(process.argv[2],'utf8'),context);
 })().catch(error=>{console.error(error);process.exitCode=1});
 """
   (tmp/'test.cjs').write_text(test,encoding='utf-8')
-  subprocess.run([args.node,str(tmp/'test.cjs'),str(tmp/'logic.js')],check=True)
+  if node is None:
+   print('PASS (Python half): viewer written, embedded labels stay inside their script.')
+   print('SKIP (JavaScript half): Node.js not found; install it or pass --node / set TELOTALE_NODE.')
+   return
+  subprocess.run([node,str(tmp/'test.cjs'),str(tmp/'logic.js')],check=True)
 
 if __name__=='__main__':main()
