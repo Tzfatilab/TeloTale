@@ -214,7 +214,11 @@ def generate_methylation_report(rows, summary, path, params):
              '', 'CELL LINES:', '   ' + ', '.join(text(x) for x in unique('cell_line')),
              '', 'CHROMOSOMES:', '   ' + ', '.join(text(x) for x in unique('chromosome')), '', 'METHYLATION STATISTICS:']
     for row in summary:
-        lines += [f"   {row['cell_line'] or 'Unknown'} - {row['barcode'] or 'Unknown'} :",
+        # Each summary row is one chromosome end and strand; name it, not only the sample.
+        region = row.get('chromosome') or 'Unknown'
+        if row.get('strand'):
+            region += f" ({row['strand']})"
+        lines += [f"   {row['cell_line'] or 'Unknown'} - {row['barcode'] or 'Unknown'} - {region} :",
                   f"    Sites: {text(row['total_sites'])}",
                   f"    Mean fraction modified: {text(row['mean_fraction_modified'])}",
                   f"    Mean coverage: {text(row['mean_coverage'])}", '']

@@ -136,13 +136,61 @@ def get_bam_read_ids(bam):
     return ids, subtelomeric
 
 
+def _source_exists(path):
+    """True for an existing disk file or a present archived native source."""
+    if isinstance(path, (str, bytes)):
+        return os.path.exists(path)
+    return path.exists()
+
+
+def nanotel_source_files(directory, pattern):
+    """find_files_by_pattern, also covering sources archived in source_data.zip.
+
+    A finished run archives its NanoTel summaries; a later post-analysis
+    rewrites filtered summaries on disk. Disk files take precedence over their
+    archived copies, so each logical source is listed once.
+    """
+    from dorado_workflow.utils.source_discovery import source_files
+    rx = re.compile(pattern)
+    root = os.path.abspath(directory)
+
+    def rank(path):
+        on_disk = isinstance(path, Path)
+        inside = os.path.abspath(os.fspath(path)).startswith(root + os.sep)
+        return (not (on_disk and inside), not on_disk)
+
+    # Summary file names carry the barcode; keep one copy of each, preferring
+    # the requested folder, then any disk copy, then the archived one.
+    chosen = {}
+    for path in source_files(directory, "*.csv"):
+        name = os.path.basename(path)
+        # Like find_files_by_pattern: hidden files include macOS "._" AppleDouble
+        # companions on external/network drives, which are not CSV data.
+        if name.startswith("."):
+            continue
+        if rx.search(name) and (name not in chosen or rank(path) < rank(chosen[name])):
+            chosen[name] = path
+    found = sorted(chosen.values(), key=lambda p: str(p).encode())
+    print(f"Found {len(found)} files matching pattern ' {pattern} ' in {directory} (including archived sources)")
+    return found
+
+
 def mapping_read_orientation(nanotel_path):
-    path = re.sub(r"_summary\.csv$", "_analysis.json", str(nanotel_path))
-    if path == str(nanotel_path) or not os.path.exists(path):
+    name = os.path.basename(nanotel_path)
+    analysis_name = re.sub(r"_summary\.csv$", "_analysis.json", name)
+    if analysis_name == name:
+        return None
+    if isinstance(nanotel_path, (str, bytes)):
+        nanotel_path = Path(nanotel_path)
+    archived = nanotel_path.with_name(analysis_name)
+    # Prefer a disk copy; an archived summary keeps its metadata in the same archive.
+    candidates = [Path(os.fspath(archived))] + ([] if isinstance(archived, Path) else [archived])
+    source = next((c for c in candidates if _source_exists(c)), None)
+    if source is None:
         return None
     try:
-        metadata = json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        metadata = json.loads(source.read_text(encoding="utf-8"))
+    except (OSError, ValueError, KeyError):
         return None
     if not isinstance(metadata, dict):
         return None
@@ -368,7 +416,7 @@ def process_barcode_mapping(alignment, nanotel_path, bam, output_dir, barcode_na
                             head_max_start, tail_min_end, retained_nanotel_path, orientation):
     log_message(f"Processing mapping for barcode: {barcode_name}")
     for path, what in ((nanotel_path, "NanoTel detection summary"), (bam, "BAM file")):
-        if not os.path.exists(path):
+        if not _source_exists(path):
             raise FileNotFoundError(f"{what} does not exist: {path}")
     Path(output_dir).mkdir(parents=True, exist_ok=True)
     m_columns, minimap = alignment
@@ -574,7 +622,7 @@ def process_barcode(configs, alignment):
     header, preview = rtable.read_csv(configs[0]["filtered_nanotel_path"], all_character=True, n_max=1)
     if not any(c in header for c in ("read_id", "sequence_ID")):
         raise ValueError("NanoTel summary has no read_id or sequence_ID column: "
-                         + configs[0]["filtered_nanotel_path"])
+                         + str(configs[0]["filtered_nanotel_path"]))
     if not preview:
         log_message(f"Skipping mapping for {barcode} - no detected telomeric reads.")
         return {"barcode": barcode, "status": "empty"}
@@ -675,9 +723,9 @@ def run(config):
     if nanotel_dir is None:
         raise ValueError("Missing NanoTel detection summary directory")
     log_message("Configuration loaded successfully")
-    files = find_files_by_pattern(nanotel_dir, r"^barcode[0-9]+_summary\.csv$")
+    files = nanotel_source_files(nanotel_dir, r"^barcode[0-9]+_summary\.csv$")
     if not files and config.get("nanotel_input_dir") is None:
-        files = find_files_by_pattern(nanotel_dir, r"filtered_summary.*\.csv$")
+        files = nanotel_source_files(nanotel_dir, r"filtered_summary.*\.csv$")
     output = Path(config["output_dir"])
     if not files:
         log_message(f"No NanoTel detection summaries found in: {nanotel_dir} - mapping will be "
@@ -710,7 +758,7 @@ def run(config):
                 "modkit_timeout_seconds": setting("modkit_timeout_seconds", 900),
                 "run_modkit_pileup": run_pileup, "reference_path": config.get("reference_path")})
     if run_pileup:
-        retained = find_files_by_pattern(config["filtered_nanotel_dir"], r"filtered_summary.*\.csv$")
+        retained = nanotel_source_files(config["filtered_nanotel_dir"], r"filtered_summary.*\.csv$")
         for barcode, configs in grouped.items():
             matching = [p for p in retained if normalize_barcode_name(extract_barcode_from_path(p)) == barcode]
             if len(matching) != 1:

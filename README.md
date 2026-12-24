@@ -249,7 +249,7 @@ Run these commands from the repository root. Common options `--config` and
 ```sh
 python -m dorado_workflow.main --help
 python -m dorado_workflow.main --config lab_config.json --output-dir runs pod5 Trial_75 /data/pod5 --organism mouse
-python -m dorado_workflow.main --config lab_config.json --output-dir runs fastq Trial_75 /data/fastq --organism human
+python -m dorado_workflow.main --config lab_config.json --output-dir runs fastq Trial_75 /data/fastq --organism human --trim-status untrimmed
 python -m dorado_workflow.main --config lab_config.json --output-dir runs nanotel Trial_75 /data/fastq
 python -m dorado_workflow.main --config lab_config.json --output-dir runs align Trial_75 /data/fastq --organism mouse
 python -m dorado_workflow.main --config lab_config.json --output-dir runs post-analysis Trial_75 --no-mapping --no-methylation
@@ -260,8 +260,8 @@ The workflow commands are `pod5`, `fastq`, `nanotel`, `align`, `post-analysis`, 
 | Command | Command-specific options and behavior |
 | --- | --- |
 | `pod5 TRIAL INPUT` | `--mapping` / `--no-mapping` (off by default), `--methylation`, `--align-during-basecalling` |
-| `fastq TRIAL INPUT` | FASTQ or BAM input; `--mapping` / `--no-mapping` (on by default), `--has-methylation`, `--bam-is-aligned` |
-| `nanotel TRIAL INPUT` | Barcode FASTQ folders; Full runs detection only, Summary also filters and publishes reports |
+| `fastq TRIAL INPUT` | FASTQ or BAM input; `--trim-status trimmed\|untrimmed` (required unless saved in the config), `--mapping` / `--no-mapping` (on by default), `--has-methylation`, `--bam-is-aligned` |
+| `nanotel TRIAL INPUT` | Barcode FASTQ folders; Full runs detection only, Summary also filters and publishes reports; `--trim-status` is required with `--summary-only` |
 | `align TRIAL INPUT` | Align input sequences only; does not run NanoTel or publish reports |
 | `post-analysis TRIAL` | Process existing workspace outputs; filtration, mapping and methylation default to on; disable with `--no-filtration`, `--no-mapping`, `--no-methylation` |
 | `reanalyze PROJECT` | Restore a saved project or results folder, refilter and rebuild reports; see options below |
@@ -295,6 +295,12 @@ defaults to on and can be disabled with `--no-mapping`; POD5 mapping defaults to
 off unless requested directly or through methylation/basecalling alignment.
 For already aligned BAM inputs with modification tags, use `fastq ...
 --has-methylation --bam-is-aligned`; omit `--bam-is-aligned` for unmapped tagged BAMs.
+`--trim-status` states whether adapters/barcodes were trimmed from the reads (the GUI
+asks the same question). Untrimmed reads, e.g. basecalled with Dorado `--no-trim`, use the
+untrimmed telomere-start limit (134 bp by default) instead of 50 bp; with the wrong
+setting nearly every read is filtered out. Without the option, a value saved as
+`nanotel.input_trim_status` in the config is used. POD5 runs infer it from the
+basecalling and demux `no_trim` settings.
 FASTQ files cannot provide those tags.
 The `nanotel` command accepts a barcode folder, a root with barcode folders, or
 a BAM/FASTQ file with a barcodeNN identity in its name or parent. It performs detection only in

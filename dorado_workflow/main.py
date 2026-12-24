@@ -10,7 +10,7 @@ Usage:
     python -m dorado_workflow.main pod5 Trial_75 /path/to/pod5 --organism mouse
 
     # FASTQ workflow (from MinKNOW output)
-    python -m dorado_workflow.main fastq Trial_75 /path/to/fastq --organism mouse
+    python -m dorado_workflow.main fastq Trial_75 /path/to/fastq --organism mouse --trim-status untrimmed
 
     # Single process execution
     python -m dorado_workflow.main nanotel Trial_75 /path/to/fastq
@@ -111,6 +111,54 @@ def _cli_context(args):
     return context
 
 
+TRIM_STATES = ('trimmed', 'untrimmed')
+
+
+def _cli_trim_status(args, required=True):
+    """Resolve the original read trimming state before any output is created.
+
+    BAM/FASTQ reads may or may not still carry adapters and barcodes, which
+    sets the telomere-start filter (50 bp trimmed, 134 bp untrimmed by default).
+    Order: --trim-status, then a saved config value. When filtering depends on
+    it and none is known, stop rather than guess.
+
+    Returns:
+        (trim_status or None, note describing where it came from).
+    """
+    trim = getattr(args, 'trim_status', None)
+    if trim in TRIM_STATES:
+        return trim, 'Input trimming set by --trim-status.'
+    config_path = getattr(args, 'config', None)
+    config = ConfigManager(Path(config_path) if config_path else None)
+    trim = config.get_nanotel_params().get('input_trim_status')
+    if trim in TRIM_STATES:
+        return trim, 'Using the trimming state saved in the config.'
+    if required:
+        raise ValueError('Original trimming state is unknown. Specify '
+                         '--trim-status trimmed or untrimmed (untrimmed when reads still carry '
+                         'adapters/barcodes, e.g. Dorado --no-trim).')
+    return None, ''
+
+
+def _pod5_trim_status(config_manager):
+    """POD5 reads stay untrimmed only when both Dorado stages skip trimming (as in the GUI)."""
+    basecalling = config_manager.get_basecalling_params()
+    demuxing = config_manager.get_demuxing_params()
+    return 'untrimmed' if basecalling.get('no_trim', True) and demuxing.get('no_trim', True) else 'trimmed'
+
+
+def _apply_trim_status(context, trim, note=''):
+    """Set the telomere-start and edge-distance filters for the trimming state, as the GUI does."""
+    from dorado_workflow.operators.reanalysis import _resolve_telomere_start
+    if note:
+        context.logger.info(note)
+    params = context.config_manager.get_nanotel_params()
+    start = int(_resolve_telomere_start(params, params.get('max_telomere_start', ''), trim))
+    context.config_manager.update_nanotel_params(
+        {'max_telomere_start': start, 'max_edge_distance': start, 'input_trim_status': trim})
+    context.logger.info(f'Input trimming: {trim}; latest telomere start and edge distance: {start} bp')
+
+
 def cmd_pod5_workflow(args) -> int:
     """Execute POD5 complete workflow.
 
@@ -123,6 +171,7 @@ def cmd_pod5_workflow(args) -> int:
     context = _cli_context(args)
     if getattr(args, 'methylation', False) and not context.config_manager.get_basecalling_params().get('modified_bases'):
         raise ValueError('--methylation requires basecalling.modified_bases in the config.')
+    _apply_trim_status(context, _pod5_trim_status(context.config_manager))
     operator = WorkflowOperator(context)
 
     success = operator.run_pod5_workflow(
@@ -154,7 +203,9 @@ def cmd_fastq_workflow(args) -> int:
         has_bam = source.suffix.lower() == '.bam' if source.is_file() else any(input_files(source, ('*.bam',)))
         if not has_bam:
             raise ValueError('--has-methylation requires BAM input with modified-base tags; FASTQ has no methylation tags.')
+    trim, trim_note = _cli_trim_status(args)
     context = _cli_context(args)
+    _apply_trim_status(context, trim, trim_note)
     operator = WorkflowOperator(context)
 
     success = operator.run_nanotel_workflow(
@@ -177,7 +228,16 @@ def cmd_nanotel_only(args) -> int:
     Returns:
         Exit status: zero for success and nonzero for failure.
     """
+    summary_only = getattr(args, 'summary_only', None)
+    if summary_only is None:
+        config_path = getattr(args, 'config', None)
+        summary_only = bool(ConfigManager(Path(config_path) if config_path else None)
+                            .get_nanotel_params().get('summary_only', False))
+    # Full mode only detects; Summary mode also filters, which needs the trimming state.
+    trim, trim_note = _cli_trim_status(args, required=summary_only)
     context = _cli_context(args)
+    if trim:
+        _apply_trim_status(context, trim, trim_note)
     operator = WorkflowOperator(context)
 
     success = operator.run_nanotel_only(fastq_input=args.input)
@@ -307,7 +367,7 @@ Examples:
   python -m dorado_workflow.main pod5 Trial_75 /data/pod5_files --organism mouse
 
   # FASTQ workflow (from MinKNOW)
-  python -m dorado_workflow.main fastq Trial_75 /data/fastq_pass --organism human
+  python -m dorado_workflow.main fastq Trial_75 /data/fastq_pass --organism human --trim-status untrimmed
 
   # Single processes
   python -m dorado_workflow.main nanotel Trial_75 /data/fastqs
@@ -364,6 +424,9 @@ Examples:
                               help='BAM input contains modified-base tags; unmapped BAMs are aligned before methylation')
     parser_fastq.add_argument('--bam-is-aligned', action='store_true',
                               help='BAM input already has reference alignments (used with --has-methylation)')
+    parser_fastq.add_argument('--trim-status', choices=TRIM_STATES, default=None,
+                              help='Were adapters/barcodes trimmed from the reads? Sets the telomere-start '
+                                   'filter (untrimmed: 134 bp by default). Required unless saved in the config')
     parser_fastq.set_defaults(func=cmd_fastq_workflow)
 
     # NanoTel only
@@ -373,6 +436,9 @@ Examples:
     )
     parser_nanotel.add_argument('trial_name', help='Trial name')
     parser_nanotel.add_argument('input', help='BAM/FASTQ barcode folder, input root or named file')
+    parser_nanotel.add_argument('--trim-status', choices=TRIM_STATES, default=None,
+                                help='Were adapters/barcodes trimmed from the reads? Required for '
+                                     '--summary-only (which filters) unless saved in the config')
     parser_nanotel.set_defaults(func=cmd_nanotel_only)
 
     # Alignment only

@@ -24,6 +24,50 @@ def _resolve_telomere_start(nanotel_params, requested_start, trim_status):
     return str(requested_start).strip() or str(nanotel_params.get("max_telomere_start", trimmed_start_default))
 
 
+def _reanalysis_methylation(source, context, mapping, log):
+    """Rerun methylation when the original run had it, from the saved alignments.
+
+    Reanalysis keeps the original stages: the refiltered reads change, so the
+    pileup over them must be recalculated, or the new project would carry no
+    (or stale) methylation. It needs modkit and the alignment reference; when
+    either is missing, filtering and mapping still run and the log says why
+    methylation was not rerun.
+
+    Args:
+        source: Inspected source project.
+        context: Fresh workflow context of the reanalysis.
+        mapping: Whether saved alignments are refiltered.
+        log: Callback receiving user-visible progress messages.
+
+    Returns:
+        True when methylation should run.
+    """
+    if not (mapping and source.settings.get("run_methylation_analysis", False)):
+        return False
+    config_manager = context.config_manager
+    organism = config_manager.get_current_organism()
+    references = config_manager.config.setdefault("paths", {}).setdefault("references", {})
+    saved = source.settings.get("mapping_analysis", {}).get("reference_path")
+    if saved and Path(saved).is_file():
+        # The saved BAMs were aligned to this FASTA. Prefer it over the current
+        # registration, which may since point at another reference (modkit
+        # refuses a BAM whose header does not match) or have been removed.
+        references[organism] = saved
+    try:
+        reference = Path(config_manager.get_reference_path(organism))
+    except (KeyError, TypeError):
+        reference = None
+    if reference is None or not reference.is_file():
+        log("Reanalyze: methylation not rerun; the alignment reference FASTA is not available.")
+        return False
+    available, _ = context.command_executor.validate_tools(["modkit"])
+    if not available:
+        log("Reanalyze: methylation not rerun; modkit is not installed.")
+        return False
+    log("Reanalyze: methylation will be recalculated with modkit from the refiltered saved alignments.")
+    return True
+
+
 def run_reanalysis(*, project_path, output_dir, organism, summary_only, read_length,
                        max_telomere_start, density, short_cutoff, config_data,
                        log, check_cancelled, stop_cb, report_cb, context_factory, trim_status="auto",
@@ -80,6 +124,7 @@ def run_reanalysis(*, project_path, output_dir, organism, summary_only, read_len
     elif organism.startswith('reference_') and source.settings.get('reference_name'):
         context.config_manager.config['paths'].setdefault('reference_names', {})[organism] = source.settings['reference_name']
     context.command_executor.stop_callback = stop_cb
+    methylation = _reanalysis_methylation(source, context, mapping, log)
     params = dict(context.config_manager.get_nanotel_params())
     params.update(source.params)
     params["include_km"] = source.includes_km
@@ -104,7 +149,9 @@ def run_reanalysis(*, project_path, output_dir, organism, summary_only, read_len
     params["read_length"] = params.get("min_read_length")
     params["max_edge_distance"] = params["max_telomere_start"]
     params["min_density"] = params["density_threshold"]
-    context.config_manager.config.setdefault("post_analysis", {})["run_nanotel_analysis"] = True
+    post_analysis = context.config_manager.config.setdefault("post_analysis", {})
+    post_analysis["run_nanotel_analysis"] = True
+    post_analysis["run_methylation_analysis"] = methylation
     context.config_manager.update_nanotel_params(params)
     reports = context.path_manager.get_reports_dir_path()
     reports.mkdir(parents=True, exist_ok=True)
@@ -114,7 +161,7 @@ def run_reanalysis(*, project_path, output_dir, organism, summary_only, read_len
     log("Post-analysis: restoring original before-filter NanoTel populations; TVR and mismatch settings are locked.")
     operator = WorkflowOperator(context=context)
     result = operator.run_post_analysis(source=source, check_cancelled=check_cancelled,
-                                       run_mapping=mapping)
+                                       run_mapping=mapping, run_methylation=methylation)
     if result is None:
         return (1, "Post-analysis failed; original project was not modified. Inspect the run log.")
     report = operator.get_result('report')
