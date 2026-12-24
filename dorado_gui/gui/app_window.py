@@ -558,7 +558,8 @@ class AppWindow(
 
     def _prompt_non_pod5_trim_status(self, inputs, flags):
         """
-        Prompt the user for trimming state when using FASTQ/BAM inputs.
+        Resolve the trimming state for FASTQ/BAM inputs: detected from the
+        reads when clear (logged), otherwise asked, showing what was found.
 
         Args:
             inputs (dict): selected input paths.
@@ -589,13 +590,34 @@ class AppWindow(
                 self.non_pod5_trim_status = saved_trim_status
                 return True
 
+        # Detect from the reads (barcode left at read ends); ask only when unclear.
+        detection_note = ""
+        source = inputs.get("bam") or inputs.get("fastq")
+        if source:
+            from dorado_workflow.utils.trim_detection import detect_trim_status
+            QApplication.setOverrideCursor(Qt.WaitCursor)
+            try:
+                detection = detect_trim_status(source)
+            except (OSError, ValueError) as error:
+                detection_note = f"Trimming could not be detected: {error}"
+            else:
+                detection_note = detection.message
+                if detection.status in ("trimmed", "untrimmed"):
+                    self.non_pod5_trim_status = detection.status
+                    if hasattr(self, "_append_log"):
+                        self._append_log(detection_note)
+                    return True
+            finally:
+                QApplication.restoreOverrideCursor()
+
         # Ask user
         dialog = QMessageBox(self)
         dialog.setWindowTitle("Input Trimming")
         dialog.setIcon(QMessageBox.Question)
         dialog.setText("Were the reads trimmed for barcode removal?")
         dialog.setInformativeText(
-            "Choose the trimming state of the original reads. "
+            (detection_note + "\n\n" if detection_note else "")
+            + "Choose the trimming state of the original reads. "
             "Untrimmed reads use the configured untrimmed telomere-start "
             "and edge-distance threshold (134 bp by default)."
         )
@@ -621,8 +643,9 @@ class AppWindow(
     def _detect_bam_metadata(self, inputs, flags):
         """Detect BAM alignment and modification state.
 
-        Trim state remains a separate prompt because it affects NanoTel
-        filtering thresholds and cannot be proven reliably from a BAM file.
+        Trim state is handled separately (_prompt_non_pod5_trim_status): it
+        affects NanoTel filtering thresholds, is not recorded reliably in file
+        headers, and is detected from the reads, asking only when unclear.
 
         Args:
             inputs: Selected input paths keyed by input kind.

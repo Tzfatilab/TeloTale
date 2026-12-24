@@ -16,6 +16,33 @@ from dorado_workflow.post_analysis import mapping, methylation
 from dorado_workflow.reports.storage.source_archive import ArchivedSource
 
 
+BARCODE01 = 'CACAAAGACACCGACAACTTTCTT'
+
+
+def reads(count, barcode, seed=1, telomeric=True):
+    """Synthetic telomeric reads, optionally still carrying adapter + barcode01 at the start."""
+    import random
+    rng = random.Random(seed)
+    random_bases = lambda n: ''.join(rng.choice('ACGT') for _ in range(n))
+    out = []
+    for _ in range(count):
+        start = (random_bases(20) + BARCODE01 + random_bases(40)) if barcode else ''
+        body = ('CCCTAA' * 60 if telomeric else random_bases(360)) + random_bases(1500)
+        out.append(start + body)
+    return out
+
+
+def interleave(first, second):
+    return [read for pair in zip(first, second) for read in pair]
+
+
+def write_fastq(path, sequences):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, 'w') as handle:
+        for i, sequence in enumerate(sequences):
+            handle.write(f'@r{i}\n{sequence}\n+\n{"5" * len(sequence)}\n')
+
+
 class FakeConfig:
     def __init__(self, nanotel, basecalling=None, demuxing=None):
         self.nanotel = dict(nanotel)
@@ -66,6 +93,26 @@ class TrimStatusChecks(unittest.TestCase):
         self.assertEqual(cli._cli_trim_status(explicit)[0], 'untrimmed')
         saved = SimpleNamespace(trim_status=None, config=self.config_file(input_trim_status='trimmed'), input=None)
         self.assertEqual(cli._cli_trim_status(saved)[0], 'trimmed')
+
+    def test_detection_is_used_when_trim_status_is_omitted(self):
+        folder = Path(self.temp.name) / 'barcode01'
+        write_fastq(folder / 'reads.fastq', reads(300, barcode=True))
+        args = SimpleNamespace(trim_status=None, config=self.config_file(input_trim_status='trimmed'),
+                               input=str(folder))
+        trim, note = cli._cli_trim_status(args)
+        self.assertEqual(trim, 'untrimmed')       # measured reads beat a saved default
+        self.assertIn('Detected untrimmed', note)
+        args.trim_status = 'trimmed'               # an explicit choice beats detection
+        self.assertEqual(cli._cli_trim_status(args)[0], 'trimmed')
+
+    def test_unclear_detection_falls_back_to_saved_value_or_stops(self):
+        folder = Path(self.temp.name) / 'mixed'
+        write_fastq(folder / 'reads.fastq', interleave(reads(150, barcode=True), reads(150, barcode=False, seed=2)))
+        args = SimpleNamespace(trim_status=None, config=self.config_file(), input=str(folder))
+        with self.assertRaisesRegex(ValueError, 'unclear.*--trim-status'):
+            cli._cli_trim_status(args)
+        args.config = self.config_file(input_trim_status='untrimmed')
+        self.assertEqual(cli._cli_trim_status(args)[0], 'untrimmed')
 
     def test_untrimmed_uses_untrimmed_start_and_edge_distance(self):
         context = context_for(DEFAULTS)
@@ -182,6 +229,99 @@ class MethylationReportChecks(unittest.TestCase):
             text = path.read_text()
         self.assertIn('barcode01 - barcode01 - chr10_Head (+) :', text)
         self.assertIn('barcode01 - barcode01 - chr10_Tail (-) :', text)
+
+
+class TrimDetectionChecks(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+
+    def detect(self, path):
+        from dorado_workflow.utils.trim_detection import detect_trim_status
+        return detect_trim_status(path)
+
+    def test_untrimmed_and_trimmed_fastq(self):
+        write_fastq(self.root / 'u/barcode01/a.fastq', reads(300, barcode=True))
+        write_fastq(self.root / 't/barcode01/a.fastq', reads(300, barcode=False))
+        self.assertEqual(self.detect(self.root / 'u').status, 'untrimmed')
+        self.assertEqual(self.detect(self.root / 't').status, 'trimmed')
+
+    def test_gzipped_fastq_and_unclassified_folder_ignored(self):
+        import gzip
+        folder = self.root / 'run'
+        write_fastq(folder / 'unclassified/a.fastq', reads(300, barcode=False))
+        target = folder / 'barcode01/a.fastq.gz'
+        target.parent.mkdir(parents=True)
+        with gzip.open(target, 'wt') as handle:
+            for i, sequence in enumerate(reads(300, barcode=True)):
+                handle.write(f'@r{i}\n{sequence}\n+\n{"5" * len(sequence)}\n')
+        self.assertEqual(self.detect(folder).status, 'untrimmed')
+
+    def test_any_of_96_barcodes_and_flank_alone_count_as_untrimmed(self):
+        from dorado_workflow.utils.trim_detection import NATIVE_BARCODES, NATIVE_LEFT_FLANK
+        self.assertEqual(len(NATIVE_BARCODES), 96)
+        self.assertEqual(len(set(NATIVE_BARCODES)), 96)
+        self.assertEqual(NATIVE_BARCODES[0], BARCODE01)
+        self.assertEqual(NATIVE_BARCODES[36], 'GCTTGCGATTGATGCTTAGTATCA')   # NB37
+        nb75 = [read.replace(BARCODE01, NATIVE_BARCODES[74]) for read in reads(300, barcode=True)]
+        write_fastq(self.root / 'nb75/a.fastq', nb75)
+        self.assertEqual(self.detect(self.root / 'nb75').status, 'untrimmed')
+        # An unknown barcode still sits behind the constant flank.
+        unknown = [NATIVE_LEFT_FLANK + 'ACGTTGCAACGTTGCAACGTTGCA' + read for read in reads(300, barcode=False)]
+        write_fastq(self.root / 'flank/a.fastq', unknown)
+        self.assertEqual(self.detect(self.root / 'flank').status, 'untrimmed')
+
+    def test_truncated_or_corrupt_gzip_does_not_stop_detection(self):
+        import gzip
+        folder = self.root / 'writing' / 'barcode01'
+        folder.mkdir(parents=True)
+        complete = gzip.compress(''.join(f'@r{i}\n{s}\n+\n{"5" * len(s)}\n'
+                                         for i, s in enumerate(reads(300, barcode=True))).encode())
+        (folder / 'a_done.fastq.gz').write_bytes(complete)
+        (folder / 'b_writing.fastq.gz').write_bytes(complete[: len(complete) // 2])   # EOFError
+        (folder / 'c_corrupt.fastq.gz').write_bytes(complete[:20] + b'\xff' * 400)   # zlib.error
+        (folder / '._a_done.fastq.gz').write_bytes(b'\x00\x05\x16\x07')            # AppleDouble
+        self.assertEqual(self.detect(folder.parent).status, 'untrimmed')
+        only_bad = self.root / 'bad'
+        only_bad.mkdir()
+        (only_bad / 'x.fastq.gz').write_bytes(complete[: len(complete) // 50])
+        self.assertIsNone(self.detect(only_bad).status)   # unclear: the caller asks
+
+    def test_mixed_or_too_few_reads_stay_undecided(self):
+        write_fastq(self.root / 'mixed/a.fastq', interleave(reads(150, barcode=True), reads(150, barcode=False, seed=2)))
+        write_fastq(self.root / 'few/a.fastq', reads(10, barcode=True))
+        mixed, few = self.detect(self.root / 'mixed'), self.detect(self.root / 'few')
+        self.assertIsNone(mixed.status)
+        self.assertIn('unclear', mixed.message)
+        self.assertIsNone(few.status)
+        self.assertEqual(few.basis, 'none')
+
+    def test_non_telomeric_reads_decide_when_telomeric_reads_are_scarce(self):
+        write_fastq(self.root / 'plain/a.fastq', reads(300, barcode=True, telomeric=False))
+        result = self.detect(self.root / 'plain')
+        self.assertEqual((result.status, result.basis), ('untrimmed', 'all reads'))
+
+    def test_bam_reads_restore_original_orientation(self):
+        import shutil
+        if not shutil.which('samtools'):
+            self.skipTest('samtools not available')
+        from dorado_workflow.utils.trim_detection import _reverse_complement
+        sam = self.root / 'reads.sam'
+        lines = ['@HD\tVN:1.6\tSO:unsorted']
+        for i, sequence in enumerate(reads(300, barcode=True)):
+            if i % 2:   # mapped to the reverse strand: stored reverse-complemented
+                lines.append(f'r{i}\t16\tchr1\t1\t60\t{len(sequence)}M\t*\t0\t0\t{_reverse_complement(sequence)}\t*')
+            else:
+                lines.append(f'r{i}\t4\t*\t0\t0\t*\t*\t0\t0\t{sequence}\t*')
+        lines[0] += '\n@SQ\tSN:chr1\tLN:5000'
+        sam.write_text('\n'.join(lines) + '\n')
+        bam = self.root / 'barcode01' / 'reads.bam'
+        bam.parent.mkdir()
+        subprocess.run(['samtools', 'view', '-b', '-o', str(bam), str(sam)], check=True)
+        result = self.detect(bam.parent)
+        self.assertEqual(result.status, 'untrimmed')
+        self.assertEqual(result.fraction, 1.0)
 
 
 class ReanalysisMethylationChecks(unittest.TestCase):

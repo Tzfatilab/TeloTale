@@ -119,8 +119,9 @@ def _cli_trim_status(args, required=True):
 
     BAM/FASTQ reads may or may not still carry adapters and barcodes, which
     sets the telomere-start filter (50 bp trimmed, 134 bp untrimmed by default).
-    Order: --trim-status, then a saved config value. When filtering depends on
-    it and none is known, stop rather than guess.
+    Order: --trim-status, then detection from the reads when it is clear, then a
+    saved config value. When filtering depends on it and none is known, stop
+    rather than guess.
 
     Returns:
         (trim_status or None, note describing where it came from).
@@ -128,16 +129,28 @@ def _cli_trim_status(args, required=True):
     trim = getattr(args, 'trim_status', None)
     if trim in TRIM_STATES:
         return trim, 'Input trimming set by --trim-status.'
+    note = ''
+    source = getattr(args, 'input', None)
+    if source and Path(source).exists():
+        from dorado_workflow.utils.trim_detection import detect_trim_status
+        try:
+            detection = detect_trim_status(source)
+        except (OSError, ValueError) as error:
+            note = f'Trimming could not be detected: {error}'
+        else:
+            note = detection.message
+            if detection.status in TRIM_STATES:
+                return detection.status, note
     config_path = getattr(args, 'config', None)
     config = ConfigManager(Path(config_path) if config_path else None)
     trim = config.get_nanotel_params().get('input_trim_status')
     if trim in TRIM_STATES:
-        return trim, 'Using the trimming state saved in the config.'
+        return trim, (note + ' ' if note else '') + 'Using the trimming state saved in the config.'
     if required:
-        raise ValueError('Original trimming state is unknown. Specify '
+        raise ValueError((note + ' ' if note else '') + 'Original trimming state is unknown. Specify '
                          '--trim-status trimmed or untrimmed (untrimmed when reads still carry '
                          'adapters/barcodes, e.g. Dorado --no-trim).')
-    return None, ''
+    return None, note
 
 
 def _pod5_trim_status(config_manager):
@@ -426,7 +439,8 @@ Examples:
                               help='BAM input already has reference alignments (used with --has-methylation)')
     parser_fastq.add_argument('--trim-status', choices=TRIM_STATES, default=None,
                               help='Were adapters/barcodes trimmed from the reads? Sets the telomere-start '
-                                   'filter (untrimmed: 134 bp by default). Required unless saved in the config')
+                                   'filter (untrimmed: 134 bp by default). Default: detected from the reads, '
+                                   'else the saved config value')
     parser_fastq.set_defaults(func=cmd_fastq_workflow)
 
     # NanoTel only
@@ -437,8 +451,8 @@ Examples:
     parser_nanotel.add_argument('trial_name', help='Trial name')
     parser_nanotel.add_argument('input', help='BAM/FASTQ barcode folder, input root or named file')
     parser_nanotel.add_argument('--trim-status', choices=TRIM_STATES, default=None,
-                                help='Were adapters/barcodes trimmed from the reads? Required for '
-                                     '--summary-only (which filters) unless saved in the config')
+                                help='Were adapters/barcodes trimmed from the reads? Default: detected '
+                                     'from the reads, else the saved config value')
     parser_nanotel.set_defaults(func=cmd_nanotel_only)
 
     # Alignment only
