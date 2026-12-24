@@ -75,6 +75,10 @@ BAM remapping uses a tag-preserving pipe into Minimap2 without a FASTQ file.
 Mapping and base-modification options are available in their corresponding
 analysis panels and require the appropriate reference files and tools.
 
+For **BAM** and **FASTQ** input the app checks the reads for adapter and barcode
+sequences to tell whether they were trimmed, which sets the telomere-start limit. It
+asks only when the result is unclear; the execution log shows what was detected.
+
 Each run creates a new timestamped output directory. Follow progress in the
 execution log and open the generated HTML report when the run completes.
 **Cancel** stops active commands and prevents subsequent stages from starting.
