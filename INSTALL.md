@@ -205,7 +205,7 @@ in `PATH`:
 | Dorado and a compatible model | Basecalling and demultiplexing POD5 input |
 | samtools | BAM input and mapping |
 | minimap2 | Mapping to a reference |
-| modkit | Methylation pileup, only when requested |
+| modkit | Methylation pileup, when requested, and when reanalysing a run that had methylation |
 
 Check what is already available:
 
@@ -280,6 +280,11 @@ earlier version then uses its default post-analysis settings. This only matters
 if you keep using the earlier version and changed those settings from their
 defaults; if so, export the profile from the earlier version first
 (**Settings & Configuration → Export**) so you can import it there again.
+
+Saved settings that point at files bundled with the earlier copy (reference
+genomes, the Dorado model, `NanoTel.R`) switch to TeloTale's own copies
+automatically, when TeloTale has the same file. Files you chose from other
+folders are kept as they are.
 
 To make the app icon open TeloTale instead, rerun the icon script from the
 TeloTale folder (see the app icon sections above). The earlier copy can be

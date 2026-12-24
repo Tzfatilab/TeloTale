@@ -37,7 +37,7 @@ Install external tools separately and make them available in `PATH`:
 - R is optional, for standalone legacy scripts and R/Python validation only; see [R dependencies](packaging/R_DEPENDENCIES.md).
 - samtools for direct BAM reading, indexing and inspection.
 - minimap2 for new reference alignments.
-- modkit when methylation pileup is requested.
+- modkit when methylation pileup is requested, and when reanalysing a run that had methylation.
 
 Reference FASTA files and Dorado models must be supplied locally. See
 [packaging notes](packaging/README.md) for resource and distribution limitations.
@@ -108,7 +108,11 @@ selected. Manual patterns must contain at least five A/C/G/T bases.
    its saved alignments are refiltered automatically; there is no mapping toggle
    or new alignment step in Reanalyze.
 4. Choose **Summary only** or a full report. **Output Path** defaults to `Recalculated results` inside the source project; each run creates its own timestamped folder there. You can choose another output location.
-5. Run the analysis to regenerate filtered results, Excel and the dashboard.
+5. Run the analysis to regenerate filtered results, Excel and the dashboard. If the
+   original run included methylation, it is recalculated from the refiltered reads,
+   using the reference FASTA saved with that run (or the organism's current reference
+   if that file is gone); without modkit or a reference, the log says why methylation
+   was skipped.
 
 Original TVR and mismatch settings are loaded from the source run and locked;
 changing them requires a new NanoTel detection run. The recorded trimming state
