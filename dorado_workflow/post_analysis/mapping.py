@@ -16,6 +16,9 @@ import re
 import shutil
 import subprocess
 import tempfile
+from collections import deque
+from contextlib import closing
+from threading import Thread
 from pathlib import Path
 
 from . import rtable
@@ -75,21 +78,60 @@ def load_alignment_summary(path):
     return columns, rows
 
 
+def _bam_sam_lines(bam, *, include_header=False):
+    """Stream SAM records without retaining sequence/quality/modification data.
+
+    Drain stderr separately so verbose decoder failures cannot block stdout.
+    Closing this generator early terminates the decoder, including tag probes.
+    """
+    command = ['samtools', 'view', *(['-h'] if include_header else []), str(bam)]
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               text=True, encoding='utf-8')
+    errors = deque(maxlen=20)
+
+    def collect_errors():
+        for message in process.stderr:
+            errors.append(message.rstrip())
+
+    reader = Thread(target=collect_errors, daemon=True)
+    reader.start()
+    try:
+        yield from process.stdout
+        status = process.wait()
+        reader.join()
+        if status:
+            raise RuntimeError('samtools view failed: ' + '\n'.join(errors))
+    finally:
+        process.stdout.close()
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+        reader.join(timeout=5)
+        process.stderr.close()
+
+
 def get_bam_read_ids(bam):
     log_message(f"Extracting read IDs from BAM: {os.path.basename(bam)}")
-    done = subprocess.run(["samtools", "view", "-h", str(bam)], capture_output=True, text=True)
-    if done.returncode != 0:
-        raise RuntimeError("Failed to extract read IDs from BAM: " + done.stderr.strip())
     ids, seen, subtelomeric = [], set(), False
-    for line in done.stdout.splitlines():
-        if line.startswith("@"):
-            if re.match(r"^@CO\tmapping_mode=subtelomeric(;|$)", line):
-                subtelomeric = True
-            continue
-        name = line.split("\t", 1)[0]
-        if name not in seen:
-            seen.add(name)
-            ids.append(name)
+    try:
+        with closing(_bam_sam_lines(bam, include_header=True)) as records:
+            for line in records:
+                if line.startswith('@'):
+                    if re.match(r"^@CO\tmapping_mode=subtelomeric(;|$)", line.rstrip('\r\n')):
+                        subtelomeric = True
+                    continue
+                name = line.split('\t', 1)[0]
+                if name not in seen:
+                    seen.add(name)
+                    ids.append(name)
+    except MemoryError as error:
+        raise RuntimeError('Not enough memory while reading BAM identifiers; mapping was not completed.') from error
+    except RuntimeError as error:
+        raise RuntimeError('Failed to extract read IDs from BAM: ' + str(error)) from error
     log_message(f"Extracted {len(ids)} unique read IDs from BAM")
     return ids, subtelomeric
 
@@ -440,11 +482,11 @@ def create_filtered_bam(ids, input_bam, output_bam):
 
 def bam_has_modified_base_tags(bam):
     try:
-        done = subprocess.run(["samtools", "view", str(bam)], capture_output=True, text=True, check=True)
-    except (OSError, subprocess.CalledProcessError) as error:
+        with closing(_bam_sam_lines(bam)) as records:
+            return any(re.search(r"\tM[Mm]:Z:|\tM[Ll]:B:C,", line) for line in records)
+    except (OSError, RuntimeError) as error:
         log_message(f"Could not inspect modified-base tags in {os.path.basename(bam)} : {error}", "WARNING")
         return True
-    return bool(re.search(r"\tM[Mm]:Z:|\tM[Ll]:B:C,", done.stdout))
 
 
 def modkit_timeout(read_count, configured=900):
