@@ -45,6 +45,17 @@ class ExecutionLogChecks(unittest.TestCase):
         self.host.deleteLater()
         self.app.processEvents()
 
+    def test_detail_import_updates_counter_without_flooding_execution_log(self):
+        self.host._append_log('Dashboard: detail loading barcode05_reads_motifs.csv.gz: 250000 records')
+        self.assertEqual(self.host.progress_stage_label.text(), 'Loading barcode data')
+        self.assertEqual(self.host.progress_label.text(), 'Motif matches: 250,000 records loaded')
+        self.assertEqual(self.host.progress_bar.maximum(), 0)
+        self.assertNotIn('detail loading', self.host.log.toPlainText())
+        self.host._append_log('Dashboard: detail loading barcode05_reads_density.csv: 500000 records (complete)')
+        self.assertIn('Density samples: 500,000', self.host.progress_label.text())
+        self.host._append_log('Dashboard: saved data loaded in 20.0s; building charts and HTML')
+        self.assertEqual(self.host.progress_stage_label.text(), 'Dashboard charts')
+
     def test_second_run_does_not_inherit_hidden_workflow_summary(self):
         h=self.host
         h._append_log('Run started')

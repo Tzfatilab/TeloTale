@@ -4,7 +4,7 @@ NanoTel Processor Module
 
 Handles telomere analysis using the Python NanoTel implementation
 (dorado_workflow.nanotel_port).
-Processes FASTQ files to identify and analyze telomeric sequences.
+Reads BAM directly, or FASTQ, to identify and analyze telomeric sequences.
 """
 
 from pathlib import Path
@@ -29,8 +29,8 @@ class NanoTelProcessor(ProcessorBase):
     Processor for running NanoTel telomere analysis.
 
     Responsibilities:
-    - Validate FASTQ input directory exists
-    - Process each barcode's FASTQ files through NanoTel
+    - Validate barcode BAM/FASTQ sequence inputs
+    - Process each barcode's reads through NanoTel
     - Organize output by barcode
     - Track success/failure per barcode
     - Collect statistics on telomere analysis
@@ -62,59 +62,48 @@ class NanoTelProcessor(ProcessorBase):
         self.mapping_sources = []
         self.barcode_inputs = []
 
-    def validate_inputs(self, fastq_dir: str) -> bool:
-        """
-        Validate that all prerequisites for NanoTel analysis are met.
-
-        Args:
-            fastq_dir: Path to directory containing FASTQ files (with barcode subdirs)
-
-        Returns:
-            True if validation passes, False otherwise
-        """
-        self.context.logger.info("Validating NanoTel inputs...")
-
-        # Check if input directory exists
-        fastq_path = Path(fastq_dir)
-        if not fastq_path.exists():
-            self.context.logger.error(f"FASTQ directory not found: {fastq_dir}")
-            return False
-
-        if not fastq_path.is_dir():
-            self.context.logger.error(f"FASTQ path is not a directory: {fastq_dir}")
-            return False
-
-        # Check if there are any FASTQ files or barcode directories
+    @staticmethod
+    def _sequence_inputs(path):
+        """Select one source format per barcode, never BAM plus copied FASTQ."""
         from dorado_workflow.utils.input_files import input_files
+        files = list(input_files(path, ('*.bam', '*.fastq', '*.fastq.gz', '*.fq', '*.fq.gz')))
+        bams = [file for file in files if file.suffix.lower() == '.bam']
+        fastqs = [file for file in files if file.suffix.lower() != '.bam']
+        if bams and fastqs:
+            raise ValueError(f'Mixed BAM and FASTQ inputs in {path}; select one source format to avoid duplicate reads.')
+        return ('bam', bams) if bams else ('fastq', fastqs)
+
+    def validate_inputs(self, fastq_dir: str) -> bool:
+        """Accept barcode BAM/FASTQ inputs; BAM decoding requires Samtools."""
+        self.context.logger.info('Validating NanoTel inputs...')
+        path = Path(fastq_dir)
+        if not path.exists():
+            self.context.logger.error(f'NanoTel input not found: {fastq_dir}')
+            return False
         try:
-            fastq_files = list(input_files(fastq_path, ("*.fastq", "*.fastq.gz", "*.fq", "*.fq.gz")))
+            fmt, files = self._sequence_inputs(path)
         except (OSError, ValueError, RuntimeError) as exc:
-            self.context.logger.error(f'Cannot read FASTQ inputs: {exc}')
+            self.context.logger.error(f'Cannot read NanoTel inputs: {exc}')
             return False
-        if not fastq_files:
-            self.context.logger.error(f"No FASTQ files found in: {fastq_dir}")
+        if not files:
+            self.context.logger.error(f'No BAM or FASTQ files found in: {fastq_dir}')
             return False
-
-        empty_files = [str(path) for path in fastq_files if path.stat().st_size == 0]
-        if empty_files:
-            self.context.logger.error("Empty FASTQ input files: " + ", ".join(empty_files))
+        if any(file.stat().st_size == 0 for file in files):
+            self.context.logger.error('Empty NanoTel input files are not supported.')
             return False
-
-        self.context.logger.info(f"Found {len(fastq_files)} FASTQ files")
-
-        # Ensure output directory exists
+        if fmt == 'bam' and not self.context.validate_tools(['samtools']):
+            return False
+        self.context.logger.info(f'Found {len(files)} {fmt.upper()} files')
         self.output_dir.mkdir(parents=True, exist_ok=True)
-
-        self.context.logger.info("OK All NanoTel prerequisites validated")
         return True
-    
+
     def execute(self, fastq_dir: str, parallel: bool = False,
                 subtelomeric_output_dir=None) -> ProcessorResult:
         """
         Execute the NanoTel telomere analysis.
 
         Args:
-            fastq_dir: Path to directory containing FASTQ files (with barcode subdirs)
+            fastq_dir: BAM/FASTQ barcode folder, input root, or named sequence file
             parallel: Run barcode processing in parallel (currently not implemented)
             subtelomeric_output_dir: Workflow-owned temporary folder for optional
                 direct NanoTel mapping FASTA; None creates no cut sequences.
@@ -166,7 +155,7 @@ class NanoTelProcessor(ProcessorBase):
             if not barcode_tasks:
                 result = ProcessorResult(
                     success=False,
-                    error="No barcode directories with FASTQ files found"
+                    error="No barcode BAM/FASTQ inputs found"
                 )
                 self.log_complete(result)
                 return result
@@ -245,72 +234,45 @@ class NanoTelProcessor(ProcessorBase):
             return result
 
     def _create_barcode_tasks(self, fastq_dir: str) -> List[Dict]:
+        """Schedule known barcode sources without making sequence copies.
+
+        Support a root with barcode folders, one barcode folder, or one named
+        BAM/FASTQ file. Ambiguous formats/folders and unassigned files fail
+        explicitly rather than being silently omitted or counted twice.
         """
-        Create processing tasks for each barcode directory.
-
-        Args:
-            fastq_dir: Path to directory containing barcode subdirectories
-
-        Returns:
-            List of task dictionaries with barcode info
-        """
-        fastq_path = Path(fastq_dir)
-        tasks = []
-        seen_barcodes = {}
-        summary_only = bool(
-            self.context.config_manager.get_nanotel_params().get(
-                'summary_only', False
-            )
-        )
-
-        # Find barcode directories
-        barcode_dirs = sorted([
-            d for d in fastq_path.iterdir()
-            if d.is_dir() and 'barcode' in d.name.lower()
-        ])
-
-        for barcode_dir in barcode_dirs:
-            # Check if this directory has FASTQ files
-            from dorado_workflow.utils.input_files import input_files
-            fastq_files = list(input_files(barcode_dir, ("*.fastq", "*.fastq.gz", "*.fq", "*.fq.gz")))
-            if not fastq_files:
-                self.context.logger.warning(
-                    f"No FASTQ files found in {barcode_dir.name}, skipping"
-                )
+        path = Path(fastq_dir)
+        _, all_files = self._sequence_inputs(path)
+        barcode_pattern = r'(?:barcode|bc)[_-]*[0-9]+'
+        if path.is_file() or re.fullmatch(barcode_pattern, path.name, re.I):
+            sources = [path]
+        else:
+            sources = sorted(p for p in path.iterdir()
+                             if p.is_dir() and re.fullmatch(barcode_pattern, p.name, re.I))
+        tasks, seen_barcodes, assigned = [], {}, set()
+        summary_only = bool(self.context.config_manager.get_nanotel_params().get('summary_only', False))
+        for source in sources:
+            source_format, files = self._sequence_inputs(source)
+            if not files:
+                self.context.logger.warning(f'No BAM or FASTQ files found in {source.name}, skipping')
                 continue
-
-            # Extract and normalize barcode name
-            barcode_name = self.context.barcode_manager.extract_barcode(str(barcode_dir))
-            if barcode_name:
-                barcode_name = self.context.barcode_manager.normalize_barcode(barcode_name)
-            else:
-                barcode_name = barcode_dir.name
-
-            if barcode_name in seen_barcodes:
-                raise ValueError(
-                    f"Input folders {seen_barcodes[barcode_name].name} and "
-                    f"{barcode_dir.name} both resolve to {barcode_name}; "
-                    "rename or combine them before running NanoTel"
-                )
-            seen_barcodes[barcode_name] = barcode_dir
-
-            # Summary runs keep barcode files together so the final workbook is
-            # the single entry point. Full runs retain their per-barcode folders.
-            if summary_only:
-                barcode_output_dir = self.output_dir
-            else:
-                barcode_output_dir = self.context.path_manager.get_barcode_nanotel_dir(
-                    barcode_name
-                )
-
-            tasks.append({
-                'barcode': barcode_name,
-                'input_dir': barcode_dir,
-                'output_dir': barcode_output_dir,
-                'fastq_count': len(fastq_files),
-                'total_chunks': self._count_fastq_chunks(fastq_files),
-            })
-
+            # Only the selected file/folder and its immediate parent establish
+            # identity, never unrelated barcode-like text in a distant run path.
+            label = self.context.barcode_manager.extract_barcode(str(source))
+            if not label:
+                raise ValueError(f'No barcode identity for {source}; place input in a barcodeNN folder.')
+            label = self.context.barcode_manager.normalize_barcode(label)
+            if label in seen_barcodes:
+                raise ValueError(f'Input folders {seen_barcodes[label].name} and {source.name} both resolve to {label}; combine them before running NanoTel')
+            seen_barcodes[label] = source
+            assigned.update(file.resolve() for file in files)
+            output = self.output_dir if summary_only else self.context.path_manager.get_barcode_nanotel_dir(label)
+            tasks.append(dict(barcode=label, input_dir=source, output_dir=output,
+                              input_format=source_format, file_count=len(files),
+                              total_chunks=self._count_fastq_chunks(files) if source_format == 'fastq' else None))
+        missing = [file for file in all_files if file.resolve() not in assigned
+                   and not any(part.lower() in {'unclassified', 'mix'} for part in file.relative_to(path).parts)]
+        if missing:
+            raise ValueError(f'Unassigned NanoTel inputs: {missing[0]}; use barcodeNN folders.')
         return tasks
 
     @staticmethod
@@ -353,7 +315,7 @@ class NanoTelProcessor(ProcessorBase):
             self.context.command_executor.check_cancelled()
             barcode = task['barcode']
             self.context.logger.info(
-                f"Processing {barcode} ({task['fastq_count']} FASTQ files)..."
+                f"Processing {barcode} ({task['file_count']} {task['input_format'].upper()} files)..."
             )
 
             try:
@@ -362,7 +324,7 @@ class NanoTelProcessor(ProcessorBase):
                     analysis_path.stat().st_mtime_ns if analysis_path.exists() else None
                 )
                 command = self._build_command(task)
-                # Stream R's progress messages so GUI users see them as NanoTel runs.
+                # Stream analysis progress messages to the GUI.
                 self.context.command_executor.execute(
                     command,
                     stream_output=True,
@@ -554,7 +516,7 @@ class NanoTelProcessor(ProcessorBase):
 
     def _build_command(self, task: Dict) -> str:
         """
-        Build the NanoTel R script command.
+        Build the Python NanoTel command for the selected input format.
 
         Args:
             task: Task dictionary with barcode info
@@ -594,6 +556,8 @@ class NanoTelProcessor(ProcessorBase):
         command_arguments = [
             *launcher,
             "-i", str(task['input_dir']),
+            "--format", task.get('input_format', 'fastq'),
+            "--barcode", str(task['barcode']),
             "--save_path", str(task['output_dir']),
             "--log_path", str(
                 self.context.path_manager.get_logs_dir_path()

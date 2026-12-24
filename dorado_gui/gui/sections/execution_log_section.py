@@ -129,6 +129,8 @@ class ExecutionLogSection:
             self._update_progress_from_log(line.strip())
             if re.fullmatch(r'Dashboard: barcode loading \d+/\d+ \([^)]+\)', line.strip()):
                 continue  # Update the existing progress bar without adding log rows.
+            if line.strip().startswith('Dashboard: detail loading '):
+                continue  # Keep long imports visible in the panel without log spam.
             if re.fullmatch(r'Stage progress: [\w-]+ \d+/\d+ \([^)]+\)', line.strip()):
                 continue
             if recalculate or getattr(self, '_post_analysis_log', False):
@@ -218,6 +220,13 @@ class ExecutionLogSection:
                 active = '' if barcode_loading[3] == 'complete' else f' - {barcode_loading[3]}'
                 self.progress_label.setText(f"{completed} of {total} {'barcode' if total == 1 else 'barcodes'} loaded{active}")
             return
+        detail_loading = re.fullmatch(r'Dashboard: detail loading (.+): (\d+) records(?: \(complete\))?', line)
+        if detail_loading:
+            self.progress_stage_label.setText('Loading barcode data')
+            name, count = detail_loading.groups()
+            kind = 'Motif matches' if '_motifs.' in name else 'Density samples' if '_density.' in name else 'Read details'
+            self._show_busy_progress(f'{kind}: {int(count):,} records loaded')
+            return
         if line.startswith('Dashboard: saved data loaded'):
             self.progress_stage_label.setText('Dashboard charts')
             self._show_busy_progress('Building charts and HTML...')
@@ -290,7 +299,7 @@ class ExecutionLogSection:
 
         stage = line.strip()
         if stage in {
-            "Basecalling", "Demultiplexing", "BAM to FASTQ conversion",
+            "Basecalling", "Demultiplexing",
             "NanoTel analysis", "Alignment", "Post-analysis",
         }:
             self.progress_stage_label.setText(f"{stage} ·")
@@ -741,7 +750,6 @@ class ExecutionLogSection:
         return line in {
             "Basecalling",
             "Demultiplexing",
-            "BAM to FASTQ conversion",
             "NanoTel analysis",
             "Alignment",
             "Post-analysis",

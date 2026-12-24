@@ -13,6 +13,7 @@ import io
 from contextlib import ExitStack, contextmanager
 import zipfile
 from pathlib import Path
+from functools import lru_cache
 import re
 
 from openpyxl import load_workbook
@@ -25,6 +26,18 @@ from .identities import ReadIndex, serial_number
 from .supplementary import import_statistics, chromosome_fact, detected_chromosomes
 from .models import (Availability as A, Barcode, Evidence, Fact, Read, Run,
                      Source, safe_id, unavailable, validate)
+
+
+@lru_cache(maxsize=4096)
+def _valid_short_motif(sequence):
+    return bool(re.fullmatch(r"[ACGTWSMKRYBDHVN]+", sequence))
+
+
+def _valid_motif_sequence(sequence):
+    """Cache common repeats; validate unusually long input without caching it."""
+    if len(sequence) <= 128:
+        return _valid_short_motif(sequence)
+    return bool(re.fullmatch(r"[ACGTWSMKRYBDHVN]+", sequence))
 
 
 class ResultImporter:
@@ -198,6 +211,16 @@ class ResultImporter:
             with Path(path).open('rb') as stream:
                 yield stream
 
+    def _spill_tracks(self, barcode):
+        """Keep immutable Full-mode tracks on the run's disk between adapters."""
+        if self.metadata.get('stages', {}).get('summary_only') is True:
+            return
+        if self._track_store is None:
+            from ..storage.track_store import TrackStore
+            from ..storage.scratch import report_scratch_directory
+            self._track_store = TrackStore(report_scratch_directory(self.root))
+        self._track_store.spill(barcode)
+
     def csv_table(self, path, stream=False):
         # Read a header-based table with UTF-8 BOM support. Evidence row numbers
         # start at 2 because row 1 is the CSV header; malformed tables raise errors.
@@ -216,15 +239,40 @@ class ResultImporter:
                 if path.name.endswith('.gz'):
                     binary = stack.enter_context(gzip.GzipFile(fileobj=binary))
                 handle = stack.enter_context(io.TextIOWrapper(binary, encoding='utf-8-sig', newline=''))
-                reader = csv.DictReader(handle)
-                headers = reader.fieldnames or []
+                reader = csv.reader(handle)
+                headers = next(reader, [])
                 if len(headers) != len(set(headers)) or not headers:
                     raise ValueError(f"Invalid/duplicate CSV columns: {path.name}")
                 yield headers
-                for number, row in enumerate(reader, 2):
-                    if None in row:
+                # Millions of hits repeat the same motif, role and method. Share
+                # their strings within this file, retaining every row and value.
+                # Bound both pool size and string length for unusual user inputs.
+                shared_columns = [i for i, key in enumerate(headers)
+                                  if stream and key in {'motif', 'matched_sequence', 'role', 'method'}]
+                shared = {}
+                number = 1
+                if stream:
+                    self.progress(f"Dashboard: detail loading {path.name}: 0 records")
+                for values in reader:
+                    if not values:  # DictReader also skips empty records.
+                        continue
+                    number += 1
+                    if len(values) > len(headers):
                         raise ValueError(f"Extra CSV columns: {path.name}:{number}")
-                    yield row, Evidence(source.id, number)
+                    if len(values) < len(headers):
+                        values.extend([None] * (len(headers) - len(values)))
+                    for column in shared_columns:
+                        value = values[column]
+                        if value is not None:
+                            if len(shared) < 4096 and len(value) <= 128:
+                                values[column] = shared.setdefault(value, value)
+                            else:
+                                values[column] = shared.get(value, value)
+                    if stream and (number - 1) % 250000 == 0:
+                        self.progress(f"Dashboard: detail loading {path.name}: {number - 1} records")
+                    yield dict(zip(headers, values)), Evidence(source.id, number)
+                if stream:
+                    self.progress(f"Dashboard: detail loading {path.name}: {number - 1} records (complete)")
         rows = records()
         headers = next(rows)
         return headers, rows if stream else list(rows), source
@@ -360,14 +408,13 @@ class ResultImporter:
             recovery_path = path.parent / "motif_recovery.json"
             recovery = Evidence(self.source(recovery_path, "json").id) if recovery_path.is_file() else None
             for row, ev in rows:
-                targets = index.find(row.get("read_id"), row.get("Serial"))
-                if (self.metadata.get('stages', {}).get('summary_only') is True and len(targets) == 1
-                        and targets[0].metrics.get('_repeat_summary_export') is not None):
+                read = index.find_unique(row.get("read_id"), row.get("Serial"))
+                if (self.metadata.get('stages', {}).get('summary_only') is True and read is not None
+                        and read.metrics.get('_repeat_summary_export') is not None):
                     continue
-                if len(targets) != 1:
+                if read is None:
                     barcode.warnings.append(f"{path.name}: unmatched or ambiguous motif read ID")
                     continue
-                read = targets[0]
                 method = row.get("method")
                 evidence.setdefault(read.id, []).append(ev)
                 if recovery and recovery not in evidence[read.id]:
@@ -392,8 +439,8 @@ class ResultImporter:
                 allowance = row.get("max_mismatch")
                 if (row.get("record_type") != "match" or bounds is None
                         or row.get("role") not in {"canonical", "tvr"}
-                        or not re.fullmatch(r"[ACGTWSMKRYBDHVN]+", motif)
-                        or not re.fullmatch(r"[ACGTWSMKRYBDHVN]+", matched)
+                        or not _valid_motif_sequence(motif)
+                        or not _valid_motif_sequence(matched)
                         or allowance not in {"0", "1"}
                         or len(matched) != bounds[1] - bounds[0]):
                     invalid.add(read.id); continue
@@ -444,11 +491,10 @@ class ResultImporter:
         for path in paths:
             _, rows, source = self.detail_table(path)
             for row, ev in rows:
-                targets = index.find(row.get("read_id"), row.get("Serial"))
-                if len(targets) != 1:
+                read = index.find_unique(row.get("read_id"), row.get("Serial"))
+                if read is None:
                     barcode.warnings.append(f"{path.name}: density read ID unmatched or ambiguous")
                     continue
-                read = targets[0]
                 try:
                     bounds = interval_endpoints(row.get("start"), row.get("end"),
                         convention=row.get("convention"))
@@ -642,6 +688,8 @@ class ResultImporter:
             self.log_counts(b)
             self.mapping(b)
             self.density_details(b)
+            # Density is immutable now; release it before importing motif hits.
+            self._spill_tracks(b)
             self.motif_details(b)
             from .supplementary import restore_summary_sources
             restore_summary_sources(self,b)
@@ -665,12 +713,7 @@ class ResultImporter:
                 b.metrics['filtered_length_records'] = Fact(
                     A.AVAILABLE, [], unit='bp', population='post_filtered_telomeres',
                     origin='presentation_aggregate', evidence=empty_count.evidence.copy())
-            if self.metadata.get('stages', {}).get('summary_only') is not True:
-                if self._track_store is None:
-                    from ..storage.track_store import TrackStore
-                    from ..storage.scratch import report_scratch_directory
-                    self._track_store = TrackStore(report_scratch_directory(self.root))
-                self._track_store.spill(b)
+            self._spill_tracks(b)
             barcodes.append(b)
 
         if barcode_labels:

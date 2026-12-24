@@ -9,10 +9,9 @@ from pathlib import Path
 from dorado_workflow.utils.input_files import input_files as find_input_files
 from contextlib import nullcontext
 import tempfile
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Optional
 
 from ..processors.aligner import AlignmentProcessor
-from ..processors.bam_to_fastq import BamToFastqProcessor
 from ..processors.base import WorkflowContext, ProcessorResult
 from ..processors.basecaller import BasecallerProcessor
 from ..processors.demuxer import DemuxProcessor
@@ -52,7 +51,6 @@ class WorkflowOperator:
         self.nanotel = NanoTelProcessor(context)
         self.aligner = AlignmentProcessor(context)
         self.post_analyzer = PostAnalyzer(context)
-        self.bam_to_fastq = BamToFastqProcessor(context)
 
         # Track workflow state
         self.results: Dict[str, ProcessorResult] = {}
@@ -69,10 +67,6 @@ class WorkflowOperator:
         'Basecalling and demultiplexing': (
             'Basecalls and separates reads by barcode through a pipe',
             'barcode-specific FASTQ files without intermediate BAM files',
-        ),
-        'BAM to FASTQ conversion': (
-            'Converts BAM reads',
-            'FASTQ files for each barcode',
         ),
         'NanoTel analysis': (
             'Measures telomere features',
@@ -156,18 +150,19 @@ class WorkflowOperator:
         self._print_workflow_summary()
         return True
 
-    def _run_basecall_to_fastq(self, pod5_input: str, organism: Optional[str],
-                               align_during_basecalling: bool, require_bam: bool = False
-                               ) -> Optional[Tuple[Any, Any]]:
-        """Shared POD5 prefix: basecall and demultiplex, converting BAM only when required.
-        Returns:
-            (demuxed_dir, fastq_dir) on success, or None on failure.
+    def _basecall_and_demultiplex(self, pod5_input: str, organism: Optional[str],
+                                 align_during_basecalling: bool, require_bam: bool = False
+                                 ) -> Optional[Path]:
+        """Return barcode-separated BAM or directly emitted FASTQ from POD5.
+
+        BAM is retained whenever alignment or modifications require it. NanoTel
+        reads that BAM directly; no additional FASTQ copies are generated.
 
         Args:
-            pod5_input: str; pOD5 input file or directory.
-            organism: Optional[str]; organism label selecting reference and analysis defaults.
-            align_during_basecalling: bool; whether Dorado should align reads while basecalling.
-            require_bam: bool; whether downstream stages require retained BAM data. Default: False.
+            pod5_input: POD5 input file or directory.
+            organism: Organism selecting reference and analysis defaults.
+            align_during_basecalling: Request aligned Dorado BAM output.
+            require_bam: Retain BAM for downstream stages such as methylation.
         """
         config = self.context.config_manager
         basecalling = config.get_basecalling_params()
@@ -194,11 +189,11 @@ class WorkflowOperator:
             if result is None:
                 return None
             output = result.get_output('output_dir')
-            return output, output
+            return output
         if emit_fastq:
             self.context.logger.info(
                 "No mapping or modification data required: basecalling and demultiplexing "
-                "directly to FASTQ; skipping intermediate BAM files and BAM-to-FASTQ conversion."
+                "directly to FASTQ; no intermediate BAM files are saved."
             )
         result = self._run_step('basecaller', 'Basecalling', self.basecaller,
                                  pod5_input, organism, align_during_basecalling,
@@ -212,27 +207,16 @@ class WorkflowOperator:
                                  **({'input_format': 'fastq'} if emit_fastq else {}))
         if result is None:
             return None
-        demuxed_dir = result.get_output('output_dir')
+        return result.get_output('output_dir')
 
-        if emit_fastq:
-            return demuxed_dir, demuxed_dir
-
-        result = self._run_step('bam_to_fastq', 'BAM to FASTQ conversion',
-                                 self.bam_to_fastq, str(demuxed_dir))
-        if result is None:
-            return None
-        fastq_dir = result.get_output('fastq_dir')
-
-        return demuxed_dir, fastq_dir
-
-    def _prepare_fastq_input(self, input_path: str) -> Optional[Any]:
-        """Prepare barcode-separated FASTQ input for NanoTel.
+    def _prepare_sequence_input(self, input_path: str) -> Optional[Any]:
+        """Prepare barcode-separated sequence input, keeping BAM input direct.
 
         Args:
             input_path: str; input path.
 
         Returns:
-            Prepared FASTQ input path, or None when preparation fails.
+            Prepared BAM/FASTQ input path, or None when preparation fails.
         """
         path = Path(input_path)
         input_files = [path] if path.is_file() else list(find_input_files(path))
@@ -242,12 +226,10 @@ class WorkflowOperator:
                        if file.is_file() and self.demuxer._is_fastq_file(file)]
 
         if bam_files and not fastq_files:
-            self.context.logger.info("BAM input detected - converting to FASTQ...")
-            result = self._run_step('bam_to_fastq', 'BAM to FASTQ conversion',
-                                    self.bam_to_fastq, input_path)
-            if result is None:
-                return None
-            return result.get_output('fastq_dir')
+            return input_path
+
+        if bam_files and fastq_files:
+            raise ValueError('Mixed BAM and FASTQ input: select one source format to avoid duplicate reads.')
 
         if fastq_files:
             barcode_dirs = ([directory for directory in path.iterdir()
@@ -404,18 +386,17 @@ class WorkflowOperator:
         self.context.logger.section_header("POD5 COMPLETE WORKFLOW")
         self._log_inputs(pod5_input, organism)
 
-        prep = self._run_basecall_to_fastq(pod5_input, organism, align_during_basecalling,
-                                         require_bam=methylation_enabled)
-        if prep is None:
+        sequence_input = self._basecall_and_demultiplex(
+            pod5_input, organism, align_during_basecalling, require_bam=methylation_enabled)
+        if sequence_input is None:
             return False
-        demuxed_dir, fastq_dir = prep
 
         do_mapping = run_mapping or align_during_basecalling or methylation_enabled
         alignment_kwargs = ({"input_type": "bam", "use_existing_alignment": True}
                             if methylation_enabled and align_during_basecalling else {})
-        if not self._run_detection_and_alignment(str(fastq_dir), organism,
+        if not self._run_detection_and_alignment(str(sequence_input), organism,
                 do_mapping=do_mapping, subtelomeric=do_mapping and not methylation_enabled,
-                alignment_input=str(demuxed_dir if methylation_enabled else fastq_dir),
+                alignment_input=str(sequence_input),
                 alignment_kwargs=alignment_kwargs):
             return False
 
@@ -434,7 +415,7 @@ class WorkflowOperator:
     def run_basecalling(self, pod5_input: str, organism: str = None,
                         align_during_basecalling: bool = False) -> bool:
         """Execute the basecalling portion of the workflow.
-        Workflow: POD5 ג†’ basecall ג†’ demux ג†’ BAM to FASTQ
+        Workflow: POD5 -> basecall -> optional demultiplexing; retain BAM or native FASTQ.
         Args:
             pod5_input: Path to POD5 input (file or directory)
             organism: str; organism label selecting reference and analysis defaults. Default: None.
@@ -452,17 +433,18 @@ class WorkflowOperator:
             return self._run_step('basecaller', 'Basecalling', self.basecaller,
                                   pod5_input, organism, align_during_basecalling) is not None
 
-        return self._run_basecall_to_fastq(
+        return self._basecall_and_demultiplex(
             pod5_input, organism, align_during_basecalling) is not None
+
 
     def run_nanotel_workflow(self, path_input: str, organism: str = "mouse",
                              run_mapping: bool = False,
                              has_methylation: bool = False,
                              bam_is_aligned: bool = False) -> bool:
         """Execute workflow starting from FASTQ files (from MinKNOW) or BAM files.
-        Workflow: FASTQ (or BAM ג†’ FASTQ) ג†’ nanotel ג†’ align ג†’ post-analysis (filtration only)
-        Note: FASTQ from MinKNOW won't have methylation data, so we only run
-        NanoTel filtration. Mapping/methylation require POD5 workflow.
+        Workflow: BAM/FASTQ -> NanoTel -> optional mapping -> post-analysis.
+        BAM input is read directly; modified-base analysis uses the retained BAM.
+        FASTQ can provide sequences and mapping, but has no methylation tags.
         Args:
             path_input: Path to FASTQ or BAM directory
             organism: Organism type ('mouse' or 'human')
@@ -473,27 +455,26 @@ class WorkflowOperator:
         Returns:
             True if workflow succeeds, False otherwise
         """
-        self.context.logger.section_header("FASTQ analysis workflow")
+        self.context.logger.section_header("BAM/FASTQ analysis workflow")
         self._log_inputs(path_input, organism)
 
-        prepared = self._prepare_fastq_input(path_input)
+        prepared = self._prepare_sequence_input(path_input)
         if prepared is None:
             return False
-        fastq_input = prepared
+        sequence_input = prepared
         do_mapping = run_mapping
         original_input = Path(path_input)
-        use_existing_bam_alignment = (
-            bam_is_aligned
-            and ((original_input.is_file() and original_input.suffix.lower() == '.bam')
-                 or any(find_input_files(original_input, ("*.bam",))))
-        )
+        has_bam_input = (original_input.is_file() and original_input.suffix.lower() == '.bam'
+                         or any(find_input_files(original_input, ("*.bam",))))
+        if has_methylation and not has_bam_input:
+            raise ValueError('Methylation requires the original BAM with modified-base tags, not FASTQ.')
 
         total_steps = 3 if do_mapping else 2
-        alignment_kwargs = ({"input_type": "bam", "use_existing_alignment": True}
-                            if has_methylation and use_existing_bam_alignment else {})
-        if not self._run_detection_and_alignment(fastq_input, organism,
+        alignment_kwargs = ({"input_type": "bam", "use_existing_alignment": bool(bam_is_aligned),
+                             "verify_reference": True} if has_methylation else {})
+        if not self._run_detection_and_alignment(sequence_input, organism,
                 do_mapping=do_mapping, subtelomeric=do_mapping and not has_methylation,
-                alignment_input=path_input if has_methylation and use_existing_bam_alignment else fastq_input,
+                alignment_input=path_input if has_methylation else sequence_input,
                 alignment_kwargs=alignment_kwargs,
                 nanotel_step=f"Step 1/{total_steps}", alignment_step=f"Step 2/{total_steps}"):
             return False
@@ -512,7 +493,7 @@ class WorkflowOperator:
 
         return self._finish_success()
 
-    def _run_detection_and_alignment(self, fastq_input, organism, *, do_mapping,
+    def _run_detection_and_alignment(self, sequence_input, organism, *, do_mapping,
                                      subtelomeric, alignment_input,
                                      alignment_kwargs=None, nanotel_step=None,
                                      alignment_step=None):
@@ -534,7 +515,7 @@ class WorkflowOperator:
             if nanotel_step is not None:
                 detector_kwargs['step'] = nanotel_step
             if self._run_step('nanotel', 'NanoTel analysis', self.nanotel,
-                              str(fastq_input), **detector_kwargs) is None:
+                              str(sequence_input), **detector_kwargs) is None:
                 return False
             if do_mapping:
                 # Existing full-read alignments cannot replace a fresh cut-query

@@ -374,10 +374,10 @@ def _derive_analysis_flags(
         Resolved flags for methylation and alignment/mapping steps.
     """
     if bam_path:
-        # BAM modifications only count when alignment is already present.
-        # Otherwise the BAM still needs mapping before methylation can run.
-        has_methylation = bool(bam_is_aligned and bam_has_modifications)
-        nanotel_mapping = nanotel_mapping or bool(bam_is_aligned)
+        # Modified-base calls exist before alignment too. Mapping is required
+        # to place them in reference coordinates; keep the original tagged BAM.
+        has_methylation = bool(bam_has_modifications)
+        nanotel_mapping = nanotel_mapping or bool(bam_is_aligned) or has_methylation
     else:
         has_methylation = str(methylation_type or "").strip().lower() != "none"
 

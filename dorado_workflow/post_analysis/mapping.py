@@ -453,15 +453,27 @@ def modkit_timeout(read_count, configured=900):
     return min(max(120, math.ceil(read_count / 1000) * 60), configured)
 
 
-def run_modkit_pileup(bam, bed, threshold_c, threshold_g, threshold_m, timeout):
+def run_modkit_pileup(bam, bed, threshold_c, threshold_g, threshold_m, timeout, *, reference_path=None):
     log_message(f"Running modkit pileup on: {os.path.basename(bam)}")
     Path(bed).parent.mkdir(parents=True, exist_ok=True)
     if not bam_has_modified_base_tags(bam):
         log_message(f"Skipping modkit pileup for {os.path.basename(bam)} - filtered telomeric reads "
                     "do not contain MM/ML tags", "WARNING")
         return None
+    reference_arguments = []
+    if reference_path is not None:
+        from ..utils.reference_identity import fasta_dictionary, header_matches_reference
+        reference = Path(reference_path).expanduser().resolve()
+        sequences = fasta_dictionary(reference)
+        header = subprocess.run(['samtools', 'view', '-H', str(bam)], capture_output=True,
+                                text=True, check=True, timeout=30).stdout
+        # Fresh BAMs were aligned above. Also reject incompatible dictionaries
+        # for standalone/saved-config callers before supplying --ref to Modkit.
+        if not header_matches_reference(header, sequences, require_digest=False):
+            raise RuntimeError('Methylation BAM does not match the selected reference; remap the original tagged BAM.')
+        reference_arguments = ['--ref', str(reference)]
     try:
-        run_command(["modkit", "pileup", "--filter-threshold", f"C:{as_character(float(threshold_c))}",
+        run_command(["modkit", "pileup", *reference_arguments, "--filter-threshold", f"C:{as_character(float(threshold_c))}",
                      "--filter-threshold", f"G:{as_character(float(threshold_g))}",
                      "--mod-threshold", f"m:{as_character(float(threshold_m))}", str(bam), str(bed)],
                     "Modkit pileup", timeout=timeout)
@@ -553,7 +565,8 @@ def process_barcode(configs, alignment):
                 bed = run_modkit_pileup(bam, folder / f"pileup-{barcode.lower()}_bam{i}.bed",
                                         config["filter_threshold_c"], config["filter_threshold_g"],
                                         config["mod_threshold_m"],
-                                        modkit_timeout(len(ids), config.get("modkit_timeout_seconds") or 900))
+                                        modkit_timeout(len(ids), config.get("modkit_timeout_seconds") or 900),
+                                        reference_path=config.get("reference_path"))
                 if bed is not None:
                     beds.append(bed)
             filtered_bams.append(str(bam))
@@ -653,7 +666,7 @@ def run(config):
                 "filter_threshold_g": setting("filter_threshold_g", 0.75),
                 "mod_threshold_m": setting("mod_threshold_m", 0.75),
                 "modkit_timeout_seconds": setting("modkit_timeout_seconds", 900),
-                "run_modkit_pileup": run_pileup})
+                "run_modkit_pileup": run_pileup, "reference_path": config.get("reference_path")})
     if run_pileup:
         retained = find_files_by_pattern(config["filtered_nanotel_dir"], r"filtered_summary.*\.csv$")
         for barcode, configs in grouped.items():

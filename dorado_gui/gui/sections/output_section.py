@@ -62,10 +62,11 @@ class OutputSection:
 
         lbl = QLabel(label)
         lbl.setFixedWidth(70)
-        lbl.setStyleSheet("font-size: 14px; font-weight: bold;")
+        lbl.setStyleSheet("QLabel { font-size: 14px; font-weight: bold; } QLabel:disabled { color: #94a3b8; }")
 
         edit = QLineEdit()
         edit.setPlaceholderText(placeholder)
+        edit.setStyleSheet('QLineEdit:disabled { color: #94a3b8; background: #f1f5f9; border: 1px solid #d9e0e7; }')
 
         def browse():
             """Browse.
@@ -87,4 +88,4 @@ class OutputSection:
         layout.addWidget(edit)
         layout.addWidget(btn)
 
-        return {"layout": layout, "edit": edit}
+        return {"layout": layout, "edit": edit, "button": btn, "label": lbl}

@@ -34,9 +34,9 @@ class CallbackHandler(logging.Handler):
         r"Basecalling output:|Alignment output:|(?:Auto-)?Detected input type:|"
         r"Organizing demuxed files|"
         r"Moved |Organized \d+ directories|Registered \d+ barcodes|"
-        r"No BAM files in |Converting BAMs for |Starting (?:R analysis|post-analysis) pipeline|"
+        r"Starting (?:R analysis|post-analysis) pipeline|"
         r"Found NanoTel summaries for |Basecalling completed\.|Demux completed\.|"
-        r"BAM-to-FASTQ conversion completed\.|NanoTel analysis completed\.|"
+        r"NanoTel analysis completed\.|"
         r"Alignment completed\.).*"
     )
 

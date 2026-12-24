@@ -254,7 +254,6 @@ class ProcessorBase(ABC):
         names = {
             "BasecallerProcessor": "Basecalling",
             "DemuxerProcessor": "Demultiplexing",
-            "BamToFastqProcessor": "BAM-to-FASTQ conversion",
             "NanoTelProcessor": "NanoTel analysis",
             "AlignerProcessor": "Read alignment",
             "PostAnalyzer": "Post-analysis",

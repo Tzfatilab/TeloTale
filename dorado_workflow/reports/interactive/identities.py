@@ -45,12 +45,27 @@ class ReadIndex:
         # Repeated window/hit rows share identities. Cache only this index's
         # immutable resolution, with a bounded size and fresh caller-owned lists.
         self._cached_find = lru_cache(maxsize=4096)(self._find)
+        self._last_unique_key = None
+        self._last_unique_read = None
 
     def find(self, identifier, serial=None):
         identifier = str(identifier or '').strip()
         if not identifier:
             return []
         return list(self._cached_find(identifier, serial_number(serial)))
+
+    def find_unique(self, identifier, serial=None):
+        """Resolve adjacent detail rows once, preserving ambiguous/missing joins.
+
+        Native detail files usually group many rows for the same read. Cache
+        only the last raw query; noncontiguous rows still use the normal index.
+        """
+        key = (identifier, serial)
+        if key != self._last_unique_key:
+            targets = self.find(identifier, serial)
+            self._last_unique_key = key
+            self._last_unique_read = targets[0] if len(targets) == 1 else None
+        return self._last_unique_read
 
     def _find(self, identifier, number):
         candidates = self.full.get(identifier, []) or self.tokens.get(identifier.split()[0], [])

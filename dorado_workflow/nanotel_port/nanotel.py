@@ -168,8 +168,8 @@ def fmt_bp(x) -> str:
 # --------------------------------------------------------------------------- input
 
 def list_sequence_files(input_path: str, fmt: str) -> list[str]:
-    """Find FASTA/FASTQ inputs recursively, in the ordering used by the R runner."""
-    suffix = {"fastq": r"\.(fastq|fq)(\.gz)?$", "fasta": r"\.(fasta|fa|fna)(\.gz)?$"}[fmt]
+    """Find sequence inputs recursively, preserving the existing file ordering."""
+    suffix = {"fastq": r"\.(fastq|fq)(\.gz)?$", "fasta": r"\.(fasta|fa|fna)(\.gz)?$", "bam": r"\.bam$"}[fmt]
     rx = re.compile(suffix, re.IGNORECASE)
     path = Path(input_path)
     if path.is_dir():
@@ -185,8 +185,12 @@ def list_sequence_files(input_path: str, fmt: str) -> list[str]:
 
 
 def iter_records(files: list[str], fmt: str):
-    """Stream named sequences from plain or gzipped FASTA/FASTQ files."""
+    """Stream named sequences from FASTA/FASTQ or original-orientation BAM."""
     for path in files:
+        if fmt == 'bam':
+            from .bam_input import iter_bam_records
+            yield from iter_bam_records(path)
+            continue
         opener = gzip.open if path.endswith(".gz") else open
         with opener(path, "rt", encoding="ascii") as handle:
             if fmt == "fastq":
@@ -488,7 +492,9 @@ def run(opt) -> None:
     log.write(f"{VERSION}\nWork started at: {time.strftime('%Y-%m-%d %H:%M:%S')}\n"
               f"Engine: Python port\nThe patterns to search: {opt.patterns}\n")
 
-    barcode = get_barcode_file_prefix(opt.input_path)
+    barcode = getattr(opt, 'barcode', None) or get_barcode_file_prefix(opt.input_path)
+    if getattr(opt, 'barcode', None) and not re.fullmatch(r'barcode[0-9]+', barcode):
+        raise ValueError('Explicit barcode must have the form barcodeNN')
     files = list_sequence_files(opt.input_path, opt.format)
     for path in files:
         log.write(path + "\n")
@@ -698,7 +704,8 @@ def parse_args(argv=None):
     p.add_argument("--save_path", required=True)
     p.add_argument("--log_path")
     p.add_argument("--subtelomeric_output")
-    p.add_argument("--format", default="fastq", choices=["fastq", "fasta"])
+    p.add_argument("--format", default="fastq", choices=["fastq", "fasta", "bam"])
+    p.add_argument("--barcode", help="Explicit barcodeNN output prefix for workflow inputs")
     p.add_argument("-n", "--nrec", type=int, default=10000)
     p.add_argument("-r", "--rc", action="store_true")
     p.add_argument("--patterns", required=True)

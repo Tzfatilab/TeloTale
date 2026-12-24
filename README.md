@@ -35,7 +35,7 @@ Install external tools separately and make them available in `PATH`:
 
 - Dorado for basecalling and demultiplexing, plus the appropriate model.
 - R is optional, for standalone legacy scripts and R/Python validation only; see [R dependencies](packaging/R_DEPENDENCIES.md).
-- samtools for BAM conversion, indexing and inspection.
+- samtools for direct BAM reading, indexing and inspection.
 - minimap2 for new reference alignments.
 - modkit when methylation pileup is requested.
 
@@ -62,12 +62,16 @@ the input folder and **Output Path**. Then select the required **Analysis Steps*
 | Input Data | Analysis Steps | Purpose |
 | --- | --- | --- |
 | **POD5 (Raw Signals)** | **Basecalling**, optionally followed by **NanoTel Analysis** | Call bases and separate barcodes; add NanoTel to analyze telomeres. |
-| **BAM (Basecalled)** | **NanoTel Analysis** | Convert existing basecalled reads to FASTQ for telomere analysis. |
+| **BAM (Basecalled)** | **NanoTel Analysis** | Analyze BAM reads directly, keeping the original BAM and modification tags; no FASTQ copy is created. |
 | **FASTQ** | **NanoTel Analysis** | Analyze sequence reads; use barcode folders directly or demultiplex unsplit input with the configured kit. |
 | **NanoTel results** | **Reanalyze** | Refilter saved NanoTel measurements and regenerate reports. |
 
 For a complete POD5-to-telomere workflow, select both **Basecalling** and
 **NanoTel Analysis**. **Reanalyze** runs separately from those steps.
+Basecalling retains demultiplexed BAM when alignment or modifications are
+requested. Otherwise, Dorado can emit FASTQ directly. Existing BAM is never
+converted into additional FASTQ files for NanoTel or basecalling-only runs.
+BAM remapping uses a tag-preserving pipe into Minimap2 without a FASTQ file.
 Mapping and base-modification options are available in their corresponding
 analysis panels and require the appropriate reference files and tools.
 
@@ -200,6 +204,18 @@ confidence-interval reporting policy. Filtering, mapping post-analysis and
 methylation reports also run in Python. Multiple canonical search motifs are
 supported without R. Methylation pileup requires modkit.
 
+NanoTel reads BAM directly through Samtools, using primary mapped and unmapped
+reads in their original sequence orientation. Secondary/supplementary alignments
+are excluded. The source BAM is read-only and retains all modification tags.
+Use one source format per input folder; do not mix BAMs with FASTQ copies of the
+same reads. Direct BAM input supports single-end Nanopore reads; paired-end inputs
+are rejected explicitly. The engine CLI also accepts `--format bam`.
+
+For methylation, an existing BAM alignment is reused only when its reference
+names, lengths and M5 sequence checksums match the selected FASTA. Unmapped,
+mismatched or unverified BAMs are remapped with their modification tags intact;
+this full-read alignment and sorting can be the main runtime cost.
+
 TVR presets are separate for Human, Mouse and Zebrafish. Add sequences individually
 or paste a list; removal and restoring defaults support Undo. Empty presets are
 allowed, and each pattern must contain at least five A/C/G/T bases. Canonical
@@ -278,8 +294,10 @@ Methylation requires `basecalling.modified_bases` in the config. FASTQ mapping
 defaults to on and can be disabled with `--no-mapping`; POD5 mapping defaults to
 off unless requested directly or through methylation/basecalling alignment.
 For already aligned BAM inputs with modification tags, use `fastq ...
---has-methylation --bam-is-aligned`; FASTQ files cannot provide those tags.
-The `nanotel` command expects barcode folders and performs detection only in
+--has-methylation --bam-is-aligned`; omit `--bam-is-aligned` for unmapped tagged BAMs.
+FASTQ files cannot provide those tags.
+The `nanotel` command accepts a barcode folder, a root with barcode folders, or
+a BAM/FASTQ file with a barcodeNN identity in its name or parent. It performs detection only in
 Full mode. Its Summary mode also runs filtering to produce the compact reports.
 To retry report generation without rerunning analysis, choose **Reanalyze** in the
 GUI and select **Rebuild reports only (keep existing filters)**. This replaces the

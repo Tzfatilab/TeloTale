@@ -595,6 +595,8 @@ main h2,:is(#run-overview,.barcode-page,#read-detail) h2{font-size:var(--report-
    table scrolls sideways and keeps the 1140px it needs (min-width above). */
 @media(max-width:1399px){
   .barcode-statistics-table th:not(.short-summary-heading) .stat-column-heading{flex-direction:column;align-items:flex-start;gap:6px}
+  /* Windows fonts can make a long heading word wider than its fixed column. */
+  .barcode-statistics-table th:not(.short-summary-heading) .stat-column-heading>span{max-width:100%;min-width:0;overflow-wrap:anywhere}
 }
 
 

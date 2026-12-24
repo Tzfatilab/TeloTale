@@ -51,7 +51,7 @@ class AlignmentProcessor(ProcessorBase):
         self.output_dir = self.context.path_manager.get_aligned_dir_path()
 
     def validate_inputs(self, input_dir: str, organism: str = "mouse",
-                        use_existing_alignment: bool = False) -> bool:
+                        use_existing_alignment: bool = False, verify_reference: bool = False) -> bool:
         """Validate that all prerequisites for alignment are met.
 
         Args:
@@ -70,8 +70,8 @@ class AlignmentProcessor(ProcessorBase):
             self.context.logger.error(f"Input directory not found: {input_dir}")
             return False
 
-        if not input_path.is_dir():
-            self.context.logger.error(f"Input path is not a directory: {input_dir}")
+        if not (input_path.is_dir() or input_path.is_file()):
+            self.context.logger.error(f"Input path is not a file or directory: {input_dir}")
             return False
 
         # Check if alignment tools are available
@@ -79,8 +79,8 @@ class AlignmentProcessor(ProcessorBase):
         if not self.context.validate_tools(required_tools):
             return False
 
-        if not use_existing_alignment:
-            # Validate reference path exists
+        if not use_existing_alignment or verify_reference:
+            # Verified reuse and fresh alignment both require the selected FASTA.
             reference_path = self.context.config_manager.get_reference_path(organism)
             if not Path(reference_path).exists():
                 self.context.logger.error(f"Reference genome not found: {reference_path}")
@@ -109,13 +109,15 @@ class AlignmentProcessor(ProcessorBase):
     def execute(self, input_dir: str, organism: str = "mouse",
                 input_type: str = "auto",
                 use_existing_alignment: bool = False, link_inputs_only: bool = False,
-                nanotel_sources=None, barcode_inputs=None) -> ProcessorResult:
+                nanotel_sources=None, barcode_inputs=None, verify_reference=False) -> ProcessorResult:
         """Execute the alignment process.
 
         Args:
             input_dir: Path to directory containing BAM or FASTQ files
             organism: Organism type ('mouse' or 'human') for reference selection
             input_type: 'bam', 'fastq', or 'auto' (auto-detect)
+            verify_reference: Require reference identity before fresh BAM reuse;
+                remap unverified inputs with their modification tags intact.
             link_inputs_only: Reject copying existing BAMs if linking fails;
                 used by recalculation to avoid duplicating saved inputs.
             use_existing_alignment: bool; whether to reuse aligned BAMs instead of running minimap2. Default: False.
@@ -126,7 +128,7 @@ class AlignmentProcessor(ProcessorBase):
         self.log_start()
 
         # Validate inputs first
-        if not self.validate_inputs(input_dir, organism, use_existing_alignment):
+        if not self.validate_inputs(input_dir, organism, use_existing_alignment, verify_reference):
             result = ProcessorResult(
                 success=False,
                 error="Input validation failed"
@@ -147,6 +149,10 @@ class AlignmentProcessor(ProcessorBase):
                 if use_existing_alignment or link_inputs_only:
                     raise ValueError("Fresh subtelomeric mapping cannot reuse whole-read alignments.")
                 aligned_bams = self._run_subtelomeric_alignment(nanotel_sources, organism)
+            elif use_existing_alignment and verify_reference:
+                if link_inputs_only:
+                    raise ValueError('Reference verification cannot remap saved reanalysis inputs.')
+                aligned_bams = self._reuse_or_align_bams(Path(input_dir), organism, barcode_inputs)
             elif use_existing_alignment:
                 self.context.logger.info("Preparing existing aligned BAM files")
                 aligned_bams = self._stage_existing_aligned_bams(Path(input_dir), link_inputs_only=link_inputs_only,
@@ -217,6 +223,46 @@ class AlignmentProcessor(ProcessorBase):
             aligned_bams.append(output_bam)
 
         return aligned_bams
+
+    def _reuse_or_align_bams(self, input_dir, organism, barcode_inputs=None):
+        """Reuse proven reference matches; remap unknown/different tagged BAMs.
+
+        A matching filename or contig length is insufficient evidence. Missing
+        M5 checksums trigger the same safe BAM-to-BAM alignment as a mismatch.
+        Reanalysis does not enter this fresh-input path.
+        """
+        from ..utils.reference_identity import fasta_dictionary, header_matches_reference
+        reference = Path(self.context.config_manager.get_reference_path(organism))
+        expected = fasta_dictionary(reference, self.context.command_executor.check_cancelled)
+        preset = self.context.config_manager.get_alignment_params().get('minimap_preset', 'map-ont')
+        tasks = self._alignment_tasks(input_dir, 'bam', barcode_inputs)
+        if not tasks:
+            raise RuntimeError(f'No barcode BAM files found in: {input_dir}')
+        aligned = []
+        for index, (barcode, source) in enumerate(tasks, 1):
+            self.context.command_executor.check_cancelled()
+            header = self.context.command_executor.execute(
+                format_command(['samtools', 'view', '-H', source]), capture_output=True).stdout
+            output = self.output_dir / f'aligned_{barcode}_{index}.bam'
+            matches = header_matches_reference(header, expected)
+            if matches:
+                # GUI inspection is an aggregate across BAMs. A sibling BAM
+                # can still be unmapped even with a populated @SQ dictionary.
+                count = self.context.command_executor.execute(
+                    format_command(['samtools', 'view', '-c', '-F', '4', source]), capture_output=True).stdout
+                matches = int(count.strip()) > 0
+            if matches:
+                self.context.logger.info(f'{barcode}: BAM reference verified; reusing existing alignment.')
+                self._link_or_copy_bam(source, output)
+            else:
+                self.context.logger.info(
+                    f'{barcode}: BAM reference differs or cannot be verified; remapping original BAM with modification tags.')
+                if not self.context.validate_tools(['minimap2']):
+                    raise RuntimeError('minimap2 is required to align the BAM to the selected reference.')
+                self._align_one_file(source, output, reference, preset, 'bam')
+            self._index_bam(output)
+            aligned.append(output)
+        return aligned
 
     def _stage_existing_aligned_bams(self, input_dir: Path, *, link_inputs_only=False,
                                     barcode_inputs=None) -> list[Path]:
@@ -594,11 +640,12 @@ class AlignmentProcessor(ProcessorBase):
 
         if not (known is not None and input_type == 'fastq'):
             for path in self._find_alignment_inputs(input_dir, input_type):
-                relative = path.relative_to(input_dir)
+                relative = Path(path.name) if input_dir.is_file() else path.relative_to(input_dir)
                 if self._is_skipped_bam(relative):
                     continue
                 # Match complete folder labels, never fragments of run IDs.
-                folders = [part for part in relative.parts[:-1]
+                parts = (input_dir.parent.name,) if input_dir.is_file() else relative.parts[:-1]
+                folders = [part for part in parts
                            if re.fullmatch(r'(?:barcode|bc)[0-9]+', part, re.I)]
                 if re.fullmatch(r'(?:barcode|bc)[0-9]+', input_dir.name, re.I):
                     folders.insert(0, input_dir.name)

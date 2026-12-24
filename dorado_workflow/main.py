@@ -147,8 +147,6 @@ def cmd_fastq_workflow(args) -> int:
     """
     if getattr(args, 'has_methylation', False) and not getattr(args, 'mapping', True):
         raise ValueError('--has-methylation requires mapping; remove --no-mapping.')
-    if getattr(args, 'has_methylation', False) and not getattr(args, 'bam_is_aligned', False):
-        raise ValueError('--has-methylation requires --bam-is-aligned and BAM input with saved reference alignments.')
     if getattr(args, 'bam_is_aligned', False) and not getattr(args, 'has_methylation', False):
         raise ValueError('--bam-is-aligned is used with --has-methylation; ordinary mapping uses fresh subtelomeric queries.')
     if getattr(args, 'has_methylation', False):
@@ -363,7 +361,7 @@ Examples:
     parser_fastq.add_argument('--mapping', action=argparse.BooleanOptionalAction, default=True,
                               help='Run chromosome mapping (default: on; --no-mapping skips it)')
     parser_fastq.add_argument('--has-methylation', action='store_true',
-                              help='Aligned BAM input contains modified-base tags; requires --bam-is-aligned')
+                              help='BAM input contains modified-base tags; unmapped BAMs are aligned before methylation')
     parser_fastq.add_argument('--bam-is-aligned', action='store_true',
                               help='BAM input already has reference alignments (used with --has-methylation)')
     parser_fastq.set_defaults(func=cmd_fastq_workflow)
@@ -371,10 +369,10 @@ Examples:
     # NanoTel only
     parser_nanotel = subparsers.add_parser(
         'nanotel',
-        help='Run NanoTel on barcode FASTQ folders; Summary mode also filters and publishes reports'
+        help='Run NanoTel directly on barcode BAM/FASTQ inputs; Summary mode also filters and publishes reports'
     )
     parser_nanotel.add_argument('trial_name', help='Trial name')
-    parser_nanotel.add_argument('input', help='Path to FASTQ directory')
+    parser_nanotel.add_argument('input', help='BAM/FASTQ barcode folder, input root or named file')
     parser_nanotel.set_defaults(func=cmd_nanotel_only)
 
     # Alignment only

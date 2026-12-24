@@ -119,11 +119,14 @@ class ToggleSwitch(QCheckBox):
         track_color = QColor("#2563EB") if checked else QColor("#E5E7EB")
         border_color = QColor("#2563EB") if checked else QColor("#D1D5DB")
         knob_x = 22 if checked else 3
+        if not self.isEnabled():
+            track_color = QColor('#e2e8f0')
+            border_color = QColor('#cbd5e1')
 
         painter.setPen(border_color)
         painter.setBrush(track_color)
         painter.drawRoundedRect(track, 9, 9)
 
         painter.setPen(Qt.NoPen)
-        painter.setBrush(QColor("#FFFFFF"))
+        painter.setBrush(QColor('#FFFFFF' if self.isEnabled() else '#f8fafc'))
         painter.drawEllipse(QRectF(knob_x, 4, 14, 14))

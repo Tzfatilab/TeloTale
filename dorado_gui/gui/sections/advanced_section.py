@@ -6,7 +6,7 @@ Contains basecalling and NanoTel option cards and related helpers.
 The controls in this mixin are read by AppWindow when it creates a worker.
 Their enabled state follows the workflow selections managed by WorkflowSection.
 """
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QHBoxLayout, QPushButton, QFrame, QWidget, QGridLayout, QCheckBox, QLineEdit, QPlainTextEdit, QDialog, QDialogButtonBox, QGraphicsOpacityEffect
+from PySide6.QtWidgets import QLabel, QVBoxLayout, QHBoxLayout, QPushButton, QFrame, QWidget, QGridLayout, QCheckBox, QLineEdit, QPlainTextEdit, QDialog, QDialogButtonBox, QGraphicsOpacityEffect, QButtonGroup
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap, QIntValidator, QDoubleValidator
@@ -72,9 +72,9 @@ class AdvancedSection:
         )
 
         post = "post_analysis" in selected
-        self.rebuild_reports_only.setVisible(post)
+        self.report_mode_widget.setVisible(post)
         if not post:
-            self.rebuild_reports_only.setChecked(False)
+            self.refilter_saved_reads.setChecked(True)
         self.nanotel_mapping.setVisible(not post)
         self.tvr_mode_widget.setVisible(not post)
         self.allow_mismatch.setVisible(not post)
@@ -435,6 +435,7 @@ class AdvancedSection:
         header.addLayout(title_row)
         header.addStretch()
         summary_toggle = QWidget()
+        self.summary_only_control = summary_toggle
         summary_toggle.setCursor(Qt.PointingHandCursor)
         summary_toggle.setObjectName("summaryOnlyControl")
         summary_toggle.setStyleSheet("""
@@ -458,6 +459,7 @@ class AdvancedSection:
             }
         """)
 
+        summary_label.setStyleSheet(summary_label.styleSheet() + ' QLabel:disabled { color: #94a3b8; }')
         self.summary_only = ToggleSwitch()
         self.summary_only.setToolTip(
             "Save Excel with barcode statistics, before/after-filter read tables and available KM statistics. "
@@ -510,12 +512,63 @@ class AdvancedSection:
         tvr_layout.setContentsMargins(0, 0, 0, 0)
         self.tvr_mode_widget.setLayout(tvr_layout)
         body.addWidget(self.tvr_mode_widget)
-        self.rebuild_reports_only = QCheckBox('Rebuild reports only (keep existing filters)')
-        self.rebuild_reports_only.setToolTip("Replace the selected project's dashboard, Excel and PDF using saved data. No analysis is rerun; output stays in that project.")
-        self.rebuild_reports_only.setVisible(False)
-        body.addWidget(self.rebuild_reports_only)
+        # Explicit alternatives distinguish refiltering from report regeneration.
+        self.report_mode_widget = QWidget()
+        self.report_mode_widget.setObjectName('reportModeControl')
+        self.report_mode_widget.setStyleSheet("""
+            QWidget#reportModeControl { background: transparent; border: none; }
+            QWidget#reportModeSegments {
+                background: #f1f4f8; border: 1px solid #dce3ec; border-radius: 8px;
+            }
+            QPushButton {
+                background: transparent; color: #526175; border: 1px solid transparent;
+                border-radius: 5px; padding: 5px 12px; font-size: 12px; font-weight: 500;
+            }
+            QPushButton:hover { background: #e5ebf4; color: #1e3a5f; }
+            QPushButton:checked { background: #2563eb; color: white; font-weight: 600; }
+            QPushButton:focus { border-color: #1d4ed8; }
+        """)
+        mode_layout = QVBoxLayout(self.report_mode_widget)
+        mode_layout.setContentsMargins(0, 0, 0, 0)
+        mode_layout.setSpacing(5)
+        segments = QWidget()
+        segments.setObjectName('reportModeSegments')
+        choices = QHBoxLayout(segments)
+        choices.setContentsMargins(3, 3, 3, 3)
+        choices.setSpacing(2)
+        self.refilter_saved_reads = QPushButton('Re-filter reads')
+        self.rebuild_reports_only = QPushButton('Rebuild reports only')
+        for button in (self.refilter_saved_reads, self.rebuild_reports_only):
+            button.setCheckable(True)
+            button.setCursor(Qt.PointingHandCursor)
+        self._report_mode_group = QButtonGroup(self.report_mode_widget)
+        self._report_mode_group.addButton(self.refilter_saved_reads)
+        self._report_mode_group.addButton(self.rebuild_reports_only)
+        self.refilter_saved_reads.setChecked(True)
+        self.refilter_saved_reads.setToolTip('Apply the filters below to saved NanoTel measurements and create updated reports.')
+        self.rebuild_reports_only.setToolTip("Rebuild HTML, Excel and PDF using the project's saved filtering and report settings. No filtering or analysis is rerun.")
+        choices.addWidget(self.refilter_saved_reads)
+        choices.addWidget(self.rebuild_reports_only)
+        mode_row = QHBoxLayout()
+        mode_row.setSpacing(10)
+        mode_label = HoverHelpLabel('Run mode', 'Choose whether to apply filters to saved reads or rebuild reports using the saved settings.')
+        mode_label.setStyleSheet(self.tvr_mode_label.styleSheet())
+        mode_label.setFixedSize(self.tvr_mode_label.size())
+        mode_label.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        mode_label.setBuddy(self.refilter_saved_reads)
+        mode_row.addWidget(mode_label)
+        mode_row.addWidget(segments)
+        mode_row.addStretch()
+        mode_layout.addLayout(mode_row)
+        self.report_mode_help = QLabel('Adjust filters and regenerate the reports.')
+        self.report_mode_help.setWordWrap(True)
+        self.report_mode_help.setStyleSheet('color: #64748b; background: transparent; font-size: 12px; border: none;')
+        mode_layout.addWidget(self.report_mode_help)
+        self.report_mode_widget.setVisible(False)
+        body.addWidget(self.report_mode_widget)
         self.nanotel_fields = QWidget()
         self.nanotel_fields.setLayout(self._build_nanotel_fields())
+        self.nanotel_fields.layout().setContentsMargins(4, 4, 4, 4)
         body.addWidget(self.nanotel_fields)
         self.rebuild_reports_only.toggled.connect(self._report_only_changed)
         footer = QHBoxLayout()
@@ -530,10 +583,16 @@ class AdvancedSection:
     def _report_only_changed(self, enabled):
         """Report regeneration uses the source mode/cutoff and replaces files in place."""
         self.nanotel_fields.setEnabled(not enabled)
+        self.summary_only_control.setEnabled(not enabled)
         self.summary_only.setEnabled(not enabled)
         self.short_telomere_threshold.setEnabled(not enabled)
+        self.report_mode_help.setText(
+            'Existing filters are preserved. Parameters are locked.'
+            if enabled else 'Adjust filters and regenerate the reports.')
         if hasattr(self, 'output_input'):
-            self.output_input['edit'].setEnabled(not enabled)
+            for key in ('edit', 'button', 'label'):
+                if key in self.output_input:
+                    self.output_input[key].setEnabled(not enabled)
             self.output_input['edit'].setToolTip('Reports are replaced in the selected source project.' if enabled else '')
 
     def _build_nanotel_mapping_option(self):
@@ -614,6 +673,7 @@ class AdvancedSection:
             "QLabel { color: #6b7280; font-family: Arial; font-size: 13px; "
             "font-weight: 400; "
             "background: transparent; border: none; padding: 0; margin: 0; }"
+            "QLabel:disabled { color: #94a3b8; }"
             "QToolTip { background-color: white; color: #162238; "
             "border: 1px solid #cbd5e1; font-size: 13px; padding: 5px 7px; }"
         )
@@ -629,6 +689,7 @@ class AdvancedSection:
         self.short_telomere_threshold.setStyleSheet(
             "QLineEdit { font-family: Arial; font-size: 13px; font-weight: 400; "
             "color: #6b7280; background-color: white; padding: 1px 4px; }"
+            "QLineEdit:disabled { color: #94a3b8; background: #f1f5f9; border: 1px solid #d9e0e7; }"
             "QToolTip { background-color: white; color: #162238; "
             "border: 1px solid #cbd5e1; font-size: 13px; padding: 5px 7px; }"
         )
@@ -668,6 +729,7 @@ class AdvancedSection:
                 padding: 5px 7px;
             }
         """)
+        self.tvr_mode_label = tvr_label
         tvr_label.setFixedWidth(140)
         tvr_label.setFixedHeight(30)
         tvr_label.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
@@ -796,8 +858,9 @@ class AdvancedSection:
             widget.setFixedHeight(28)
             widget.setAlignment(Qt.AlignCenter)
             widget.setStyleSheet(
-                "font-family: Arial; font-size: 13px; font-weight: 400; "
-                "color: #6b7280; padding: 2px 6px;"
+                "QLineEdit { font-family: Arial; font-size: 13px; font-weight: 400; "
+                "color: #6b7280; padding: 2px 6px; }"
+                "QLineEdit:disabled { color: #94a3b8; background: #f1f5f9; border: 1px solid #d9e0e7; }"
             )
 
         label_style = """
@@ -810,6 +873,7 @@ class AdvancedSection:
                 font-weight: 400;
             }
         """
+        label_style += ' QLabel:disabled { color: #94a3b8; }'
         read_label = self._build_field_label("Minimum read length (bp)", 140, label_style)
         start_label = self._build_field_label("Latest telomere start (bp)", 140, label_style)
         density_label = self._build_field_label("Minimum density (%)", 128, label_style)

@@ -194,6 +194,9 @@ class PostAnalyzer(ProcessorBase):
 
             # Merge mapping / methylation thresholds into their respective sections
             pipeline_config["mapping_analysis"].update(mapping_params)
+            if pipeline_config["run_methylation_analysis"]:
+                # Use the selected alignment FASTA, never a separate Modkit preset.
+                pipeline_config["mapping_analysis"]["reference_path"] = config_mgr.get_reference_path(reference_key)
             if run_mapping:
                 # Recalculate retains detector orientation in the source workbook,
                 # while fresh runs still have native analysis JSON. Use the same
