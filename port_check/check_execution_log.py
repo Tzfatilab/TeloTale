@@ -45,6 +45,48 @@ class ExecutionLogChecks(unittest.TestCase):
         self.host.deleteLater()
         self.app.processEvents()
 
+    def test_post_analysis_has_one_preparation_message_and_active_stages(self):
+        h=self.host
+        h._append_log('Run started')
+        h._append_log('Step 3/3: Post-analysis')
+        h._append_log('Preparing post-analysis...')
+        h._append_log('OK Methylation data detected in BAM files')
+        h._append_log('Post-analysis engine: Python port')
+        text=h.log.toPlainText()
+        self.assertEqual(text.count('Preparing post-analysis...'),1)
+        self.assertNotIn('Python port',text)
+        self.assertNotIn('Methylation data detected',text)
+        self.assertEqual(h.progress_stage_label.text(),'Post-analysis')
+        self.assertEqual(h.progress_label.text(),'Checking inputs...')
+        self.assertEqual(h.progress_bar.maximum(),0)
+        for source,title in [('STEP 1: NANOTEL ANALYSIS','Telomere filtering'),
+                             ('STEP 2: MAPPING ANALYSIS','Mapping filtering'),
+                             ('STEP 3: METHYLATION ANALYSIS','Methylation analysis')]:
+            h._append_log(source)
+            self.assertEqual(h.progress_stage_label.text(),title)
+            self.assertIn(title,h.log.toPlainText())
+        self.assertEqual(h.progress_label.text(),'Processing methylation results...')
+
+    def test_post_analysis_warnings_and_errors_remain_visible(self):
+        h=self.host
+        h._append_log('Run started')
+        h._append_log('Step 3/3: Post-analysis')
+        h._append_log('WARNING: No methylation data found in BAM files')
+        h._append_log('ERROR: Post-analysis engine: Python port failed')
+        self.assertIn('WARNING: No methylation data found',h.log.toPlainText())
+        self.assertIn('ERROR: Post-analysis engine: Python port failed',h.log.toPlainText())
+
+    def test_reanalysis_retains_saved_filtering_progress_labels(self):
+        h=self.host
+        h.selected_workflows={'post_analysis'}
+        h._append_log('Run started')
+        h._append_log('Preparing post-analysis...')
+        h._append_log('STEP 1: NANOTEL ANALYSIS')
+        self.assertEqual(h.progress_label.text(),'Refiltering saved telomeric reads...')
+        h._append_log('STEP 2: MAPPING ANALYSIS')
+        self.assertEqual(h.progress_stage_label.text(),'Saved mapping filtering')
+        self.assertEqual(h.progress_label.text(),'Refiltering saved alignments...')
+
     def test_detail_import_updates_counter_without_flooding_execution_log(self):
         self.host._append_log('Dashboard: detail loading barcode05_reads_motifs.csv.gz: 250000 records')
         self.assertEqual(self.host.progress_stage_label.text(), 'Loading barcode data')

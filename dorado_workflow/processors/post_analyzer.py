@@ -122,6 +122,8 @@ class PostAnalyzer(ProcessorBase):
         nanotel_params = self.context.config_manager.get_nanotel_params()
         pipeline_config = {}
 
+        self.context.logger.info("Preparing post-analysis...")
+
         # Validate inputs first
         if not self.validate_inputs(run_filtration, run_mapping, run_methylation):
             if run_filtration and bool(nanotel_params.get("summary_only", False)):
@@ -230,7 +232,7 @@ class PostAnalyzer(ProcessorBase):
             )
             self.context.logger.info("Running post-analysis pipeline")
             trial_name = path_mgr.trial_name
-            self.context.logger.info("Post-analysis engine: Python port")
+            self.context.logger.info("Post-analysis engine: Python port", gui_visible=False)
             launcher = [sys.executable, "-u", "-m", "dorado_workflow.post_analysis"]
             # -m resolves the package from the project root, not the legacy R folder.
             working_directory = Path(__file__).resolve().parents[2]
@@ -493,7 +495,7 @@ class PostAnalyzer(ProcessorBase):
             # Return True anyway - let post-analysis handle this
             return True
 
-        self.context.logger.info("OK Methylation data detected in BAM files")
+        self.context.logger.info("OK Methylation data detected in BAM files", gui_visible=False)
         return True
 
     def _count_methylation_tags(self, bam: Path, limit: int = 100) -> int:

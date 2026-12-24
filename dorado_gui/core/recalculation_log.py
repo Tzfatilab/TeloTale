@@ -80,6 +80,9 @@ class RecalculationLog:
                 self.empty_barcodes.add(match[1].lower())
                 return None
             return line
+        if (line.startswith('Post-analysis engine:')
+                or re.fullmatch(r'(?:OK\s+)?Methylation data detected in BAM files', line)):
+            return None
         if self.json_depth or line == '{':
             # Ignore braces inside quoted JSON strings, including escaped quotes.
             structure = re.sub(r'"(?:\\.|[^"\\])*"', '', line)
@@ -125,6 +128,8 @@ class RecalculationLog:
             return 'Telomere filtering'
         if re.match(r'STEP 2: MAPPING ANALYSIS', line, re.I):
             return 'Saved mapping filtering' if self.reanalysis else 'Mapping filtering'
+        if re.match(r'STEP 3: METHYLATION ANALYSIS', line, re.I):
+            return 'Methylation analysis'
         match = re.match(r'Completed processing for (barcode\d+) - Total reads:\s*(\d+)', line, re.I)
         if match:
             self.mapping_reads += int(match[2])

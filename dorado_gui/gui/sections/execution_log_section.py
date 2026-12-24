@@ -188,6 +188,24 @@ class ExecutionLogSection:
         if not line:
             return
 
+        if line == 'Preparing post-analysis...':
+            self.progress_stage_label.setText('Post-analysis')
+            self._show_busy_progress('Checking inputs...')
+            return
+        post_stage = re.fullmatch(r'STEP [123]: (NANOTEL|MAPPING|METHYLATION) ANALYSIS', line, re.I)
+        if post_stage:
+            reanalysis = getattr(self, '_recalculate_log', False)
+            mapping_title = 'Saved mapping filtering' if reanalysis else 'Mapping filtering'
+            stages = {
+                'NANOTEL': ('Telomere filtering', 'Refiltering saved telomeric reads...' if reanalysis else 'Filtering telomeric reads...'),
+                'MAPPING': (mapping_title, 'Refiltering saved alignments...' if reanalysis else 'Filtering mapped reads...'),
+                'METHYLATION': ('Methylation analysis', 'Processing methylation results...'),
+            }
+            title, detail = stages[post_stage[1].upper()]
+            self.progress_stage_label.setText(title)
+            self._show_busy_progress(detail)
+            return
+
         stage_progress = re.fullmatch(r'Stage progress: ([\w-]+) (\d+)/(\d+) \(([^)]+)\)', line)
         if stage_progress:
             stage, completed, total, active = stage_progress.groups()
@@ -238,14 +256,6 @@ class ExecutionLogSection:
             return
 
         if getattr(self, '_recalculate_log', False):
-            if line.startswith('STEP 1: NANOTEL ANALYSIS'):
-                self.progress_stage_label.setText('Telomere filtering')
-                self._show_busy_progress('Refiltering saved telomeric reads...')
-                return
-            if line.startswith('STEP 2: MAPPING ANALYSIS'):
-                self.progress_stage_label.setText('Saved mapping filtering')
-                self._show_busy_progress('Refiltering saved alignments...')
-                return
             match = re.match(r'Processing NanoTel file:\s*(barcode\d+)_summary\.csv', line, re.I)
             if match:
                 if getattr(self, '_barcode_progress_stage', None) != 'telomere-filtering':
@@ -754,6 +764,7 @@ class ExecutionLogSection:
             "Alignment",
             "Post-analysis",
             "Telomere filtering",
+            "Methylation analysis",
             "Saved mapping filtering",
             "Generating dashboard and Excel workbook...",
         }
