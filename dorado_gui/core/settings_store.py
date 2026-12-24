@@ -25,6 +25,31 @@ def canonical_patterns(config=None):
     return {motif, motif.translate(str.maketrans("ACGT", "TGCA"))[::-1]}
 
 
+def bundled_here(value, package):
+    """Point a bundled resource saved from another checkout at this installation.
+
+    Profiles store absolute paths, so a profile saved by an older or moved copy
+    of the application keeps using that copy's dorado_workflow/data files even
+    after the update. When the same relative file exists in this package, use it.
+    Paths outside a dorado_workflow/data folder (user-chosen files) are kept.
+
+    Args:
+        value: Absolute resource path from a saved profile.
+        package: This installation's dorado_workflow folder.
+
+    Returns:
+        Path to this installation's copy, or value unchanged.
+    """
+    parts = value.parts
+    for index in range(len(parts) - 2, -1, -1):
+        if parts[index] == "dorado_workflow" and parts[index + 1] == "data":
+            local = package.joinpath(*parts[index + 1:])
+            if local.exists() and Path(*parts[:index + 1]).resolve() != package.resolve():
+                return local
+            break
+    return value
+
+
 def local_paths(paths, defaults):
     """Resolve bundled resources locally and recover unavailable folder defaults.
 
@@ -44,6 +69,7 @@ def local_paths(paths, defaults):
         value = Path(result[key]).expanduser()
         if not value.is_absolute():
             value = package / value
+        value = bundled_here(value, package)
         if not value.exists():
             value = package / defaults[key]
         result[key] = str(value.resolve())
@@ -52,6 +78,7 @@ def local_paths(paths, defaults):
         value = Path(item['path']).expanduser()
         if not value.is_absolute():
             value = package / value
+        value = bundled_here(value, package)
         if not value.exists() and key in defaults['references']:
             value = package / defaults['references'][key]
         item['path'] = str(value.resolve())
