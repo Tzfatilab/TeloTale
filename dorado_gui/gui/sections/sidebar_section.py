@@ -8,6 +8,8 @@ Provides:
 
 This is implemented as a mixin so the AppWindow can include these builders.
 """
+from dorado_workflow.managers.config_manager import APP_NAME
+
 from PySide6.QtWidgets import (
     QWidget,
     QLabel,
@@ -65,14 +67,16 @@ class SidebarSection:
         title_layout.setContentsMargins(0, 0, 0, 0)
         title_layout.setSpacing(2)
 
-        title = QLabel("Telomere Analyzer")
+        title = QLabel(APP_NAME)
+        title.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         title.setStyleSheet("""
             color: white;
             font-size: 16px;
             font-weight: 700;
         """)
 
-        subtitle = QLabel("Dorado Workflow")
+        subtitle = QLabel("Telomere Analysis")
+        subtitle.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         subtitle.setStyleSheet("""
             background: transparent;
             color: #94a3b8;
@@ -83,7 +87,7 @@ class SidebarSection:
         title_layout.addWidget(subtitle)
 
         header_layout.addWidget(icon)
-        header_layout.addWidget(title_container)
+        header_layout.addWidget(title_container, 1)
 
         layout.addWidget(header)
         layout.addSpacing(10)
@@ -97,7 +101,7 @@ class SidebarSection:
         # Define menu items as (label, icon_text)
         menu_items = [
             ("Settings & Configuration", "⚙"),
-            ("Pipeline Setup", "⚙️"),
+            ("Pipeline Setup", "🔬"),
             # Additional items can be added here if needed
             # ("Run Summary", "📄"),
             # ("Log Viewer", "🧾"),

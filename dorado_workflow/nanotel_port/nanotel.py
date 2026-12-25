@@ -26,12 +26,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from statistics import median
 
+from ..managers.config_manager import APP_NAME
 from . import search
 from .repeats import repeat_summary, repeat_coverage, tsq_tandems
 from ..utils.cpu_cores import usable_cores
 from .search import width
 
-VERSION = "Telomere Analyzer  version v1.1.9-beta 2026-02-19"
+VERSION = f"{APP_NAME}  version v1.1.9-beta 2026-02-19"
 GROUPS = 8  # NanoTel.R splits each chunk into 8 interleaved groups
 WINDOWS_MAX_WORKERS = 61  # ProcessPoolExecutor refuses more workers than this on Windows
 

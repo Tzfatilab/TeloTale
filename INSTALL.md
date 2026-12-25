@@ -154,7 +154,7 @@ tools (step 3). Then, from the project folder, in a Terminal where `dorado`,
 bash packaging/macos/make_app.sh
 ```
 
-This creates **Telomere Analyzer.app** in `~/Applications`, with a shortcut on
+This creates **TeloTale.app** in `~/Applications`, with a shortcut on
 the Desktop. It uses the chromosome icon in `packaging/macos/`. Spotlight finds
 it by name, and while it is running you can right-click its Dock icon and
 choose **Options → Keep in Dock**.
@@ -173,7 +173,7 @@ analysis tools work:
 bash packaging/linux/make_app.sh
 ```
 
-This adds **Telomere Analyzer** to the application menu and, when a desktop
+This adds **TeloTale** to the application menu and, when a desktop
 folder is available, creates a desktop shortcut with the chromosome icon.
 If prompted, right-click the shortcut and select **Allow Launching**.
 Messages are saved to `~/.local/state/telomere-analyzer/gui.log` (or under
@@ -188,7 +188,7 @@ After installation, from the project folder run in PowerShell:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\packaging\windows\make_app.ps1
 ```
 
-This creates **Telomere Analyzer** shortcuts on the Desktop and in the Start
+This creates **TeloTale** shortcuts on the Desktop and in the Start
 menu, using the chromosome icon. The GUI opens without a terminal window.
 Run the script in an environment where your analysis tools work; it saves that
 `PATH` for the shortcut. Rerun it after moving the project or changing tool

@@ -114,6 +114,7 @@ class InputSection:
             None.
         """
         self.selected_input = key
+        self._update_bam_methylation_state()
         if key != "project":
             self._post_loaded_path = None
             if hasattr(self, "output_input"):

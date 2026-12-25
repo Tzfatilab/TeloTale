@@ -53,8 +53,8 @@ def retained_text(results_root, filename):
     native = list(source_files(root, filename))
     if len(native) == 1:
         return native[0].read_text(encoding='utf-8-sig')
-    for path in (root / 'nanotel/nanotel_results.xlsx', root / 'nanotel_results.xlsx',
-                 root / 'nanotel_summary.xlsx'):
+    from ..shared.report_identity import report_workbook_candidates
+    for path in report_workbook_candidates(root):
         if not path.is_file():
             continue
         book = load_workbook(path, read_only=True, data_only=True)
@@ -102,8 +102,8 @@ def retain_source_tables(workbook, results_root, run, check_cancelled=None):
     from ..shared.organism import show_km, km_table
     from ..exports.source_policy import export_source_rows
     include_km = show_km(run)
-    candidates = [root / 'nanotel/nanotel_results.xlsx', root / 'nanotel_summary.xlsx',
-                  root / 'reports/post_analysis_sources/nanotel_summary.xlsx']
+    from ..shared.report_identity import report_workbook_candidates
+    candidates = report_workbook_candidates(root)
     # Prefer native current tables. Preserve workbook-only sources on subsequent builds.
     tables = {}
     text_title = '_source_NanoTel text outputs'

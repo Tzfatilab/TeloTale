@@ -3,7 +3,7 @@ from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer
 from PySide6.QtGui import QColor, QPalette, QCursor
 from html import escape
 
-"""Shared Qt style helpers for the Telomere Analyzer GUI."""
+"""Shared Qt style helpers for the TeloTale GUI."""
 
 
 def ask_unsaved_settings(parent, title, message):

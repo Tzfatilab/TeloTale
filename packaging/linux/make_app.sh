@@ -44,7 +44,7 @@ def desktop_value(value):
 exec_path = str(launcher).replace('%', '%%')
 for char in ('\\', '"', '`', '$'):
     exec_path = exec_path.replace(char, '\\' + char)
-entry = ('[Desktop Entry]\nType=Application\nName=Telomere Analyzer\n'
+entry = ('[Desktop Entry]\nType=Application\nName=TeloTale\n'
          'Comment=Analyze telomere sequencing results\n'
          + 'Exec=' + desktop_value('"' + exec_path + '"') + '\n'
          + 'Icon=' + desktop_value(icon) + '\n'

@@ -48,9 +48,33 @@ class MethylationRoutingChecks(unittest.TestCase):
         for aligned in (False, None, True):
             result = _derive_analysis_flags(bam_path='input', bam_is_aligned=aligned,
                 bam_has_modifications=True, methylation_type='none', chromosome_mapping=False,
-                nanotel_mapping=False)
+                nanotel_mapping=False, run_bam_methylation=True)
             self.assertTrue(result['has_methylation'])
             self.assertTrue(result['nanotel_mapping'])
+
+    def test_bam_methylation_is_opt_in_even_with_tags_or_pod5_selection(self):
+        for aligned in (False, None, True):
+            for mode in ('none', '5mCG', '5mCG_5hmCG'):
+                result = _derive_analysis_flags(bam_path='input', bam_is_aligned=aligned,
+                    bam_has_modifications=True, methylation_type=mode, chromosome_mapping=False,
+                    nanotel_mapping=False)
+                self.assertFalse(result['has_methylation'])
+                self.assertEqual(result['nanotel_mapping'], bool(aligned))
+
+    def test_requested_bam_methylation_requires_verified_modification_tags(self):
+        for modifications in (False, None):
+            with self.subTest(modifications=modifications), self.assertRaisesRegex(ValueError, 'MM/ML'):
+                _derive_analysis_flags(bam_path='input', bam_is_aligned=False,
+                    bam_has_modifications=modifications, methylation_type='none',
+                    chromosome_mapping=False, nanotel_mapping=False, run_bam_methylation=True)
+
+    def test_bam_choice_does_not_change_pod5_methylation_selection(self):
+        for enabled in (False, True):
+            for mode in ('none', '5mCG'):
+                result = _derive_analysis_flags(bam_path='', bam_is_aligned=None,
+                    bam_has_modifications=None, methylation_type=mode, chromosome_mapping=False,
+                    nanotel_mapping=False, run_bam_methylation=enabled)
+                self.assertEqual(result['has_methylation'], mode != 'none')
 
     def test_absent_modifications_do_not_enable_methylation(self):
         for modifications in (False,None):

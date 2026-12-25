@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 import tempfile
 
+from dorado_workflow.managers.config_manager import APP_NAME
+
 
 def validate_pdf_dependencies():
     """Check PDF support before importing large report sources."""
@@ -14,7 +16,7 @@ def validate_pdf_dependencies():
     except ImportError as exc:
         raise RuntimeError(
             'Barcode-summary PDF requires reportlab. In the Python environment '
-            'running Telomere Analyzer, run: python -m pip install "reportlab>=4,<5"'
+            f'running {APP_NAME}, run: python -m pip install "reportlab>=4,<5"'
         ) from exc
 
 
@@ -90,7 +92,7 @@ def write_barcode_summary_pdf(label, summary, destination, check_cancelled=None)
     try:
         document = SimpleDocTemplate(temporary, pagesize=page_size, rightMargin=margin,
                                      leftMargin=margin, topMargin=margin, bottomMargin=margin,
-                                     title='Barcode summary', author='Telomere Analyzer')
+                                     title='Barcode summary', author=APP_NAME)
         document.build([paragraph('Barcode summary', title), Spacer(1, 5),
                         paragraph(label, subtitle), Spacer(1, 12), table],
                        onFirstPage=footer, onLaterPages=footer)

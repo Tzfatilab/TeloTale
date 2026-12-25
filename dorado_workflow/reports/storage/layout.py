@@ -97,17 +97,19 @@ def organize_barcode_reports(root):
             source.rename(target)
 
 
-def report_index(root):
+def report_index(root, *, relative_to=None):
     """Link existing per-barcode reports without copying or moving source data.
 
     Args:
         root: Root directory or root data object for this operation.
+        relative_to: Directory containing the dashboard; defaults to root.
 
     Returns:
         HTML linking the saved human-facing barcode reports.
     """
     root = Path(root).resolve()
     scope = root.parent if root.name == 'nanotel' else root
+    link_base = Path(relative_to).resolve() if relative_to is not None else root
     sections = []
     from dorado_workflow.utils.source_discovery import barcode_directories
     for folder in barcode_directories(root):
@@ -123,7 +125,7 @@ def report_index(root):
                 continue
             if path.name.endswith(('_reads_ids.txt', '_results.txt')) or '_telomere_' in path.name:
                 continue
-            url = quote(Path(os.path.relpath(path, root)).as_posix(), safe='/')
+            url = quote(Path(os.path.relpath(path, link_base)).as_posix(), safe='/')
             links.append(f'<li><a href="{url}">{escape(path.relative_to(folder).as_posix())}</a></li>')
         if links:
             sections.append(f'<section><h2>{escape(folder.name)}</h2><ul>{"".join(links)}</ul></section>')
@@ -133,27 +135,29 @@ def report_index(root):
             + ''.join(sections) + '</details>')
 
 
-def prepare_run_report(root, run, page):
+def prepare_run_report(root, run, page, *, output_directory=None):
     """Prepare a self-contained dashboard document without writing or removing files.
 
     Args:
         root: Root directory or root data object for this operation.
         run: Imported run model containing barcodes, reads and source evidence.
         page: Rendered HTML document.
+        output_directory: Final report location; defaults to root for standalone callers.
 
     Returns:
         Destination path and complete HTML document ready for atomic publication.
     """
     root = Path(root).resolve()
     from ..shared.report_identity import dashboard_filename
-    destination = root / dashboard_filename(run.label)
+    output = Path(output_directory) if output_directory is not None else root
+    destination = output / dashboard_filename(run.label)
     # Raw per-window/per-hit tracks already live in scientific exports. Duplicating
     # them here can make the HTML gigabytes large, even though charts use aggregates.
     manifest = dict(schema_version=run.schema_version, run_id=run.id,
                     sources=[asdict(source) for source in run.sources],
                     barcodes=[dict(id=b.id, label=b.label) for b in run.barcodes])
     snapshot = json.dumps(manifest, ensure_ascii=True).replace('<', '\\u003c')
-    saved_reports = report_index(root)
+    saved_reports = report_index(root, relative_to=destination.parent)
     if SAVED_REPORTS_MARKER in page:
         page = page.replace(SAVED_REPORTS_MARKER, saved_reports, 1)
         saved_reports = ''

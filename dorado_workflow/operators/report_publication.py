@@ -11,7 +11,7 @@ from dorado_workflow.reports.overview.dashboard import render_screen
 
 
 def publish_run_report(results, nanotel_directory, progress=None, check_cancelled=None):
-    """Save a self-contained dashboard.html directly under NanoTel.
+    """Save the dashboard, Excel and PDF directly in the results folder.
 
     Source provenance and links to barcode reports are embedded in the HTML.
     Native barcode exports are grouped under supporting_data; recalculations
@@ -64,7 +64,9 @@ def publish_run_report(results, nanotel_directory, progress=None, check_cancelle
             from dorado_workflow.reports.shared.report_identity import summary_dashboard_path
             destination = summary_dashboard_path(results)
         else:
-            destination, page = prepare_run_report(nanotel_directory, run, page)
+            from dorado_workflow.reports.shared.report_identity import report_directory
+            destination, page = prepare_run_report(nanotel_directory, run, page,
+                                                   output_directory=report_directory(results))
         tracks.publish(destination, page)
         from .report_cleanup import cleanup_legacy_reports
         if not summary:
@@ -84,7 +86,8 @@ def publish_run_report(results, nanotel_directory, progress=None, check_cancelle
             run._track_store = None
         started = perf_counter()
         from dorado_workflow.reports.exports.dashboard_workbook import write_dashboard_workbook
-        workbook = Path(results) / "nanotel_summary.xlsx" if summary else Path(nanotel_directory) / "nanotel_results.xlsx"
+        from dorado_workflow.reports.shared.report_identity import report_directory
+        workbook = report_directory(results) / ("nanotel_summary.xlsx" if summary else "nanotel_results.xlsx")
         write_dashboard_workbook(run, workbook, results, comparisons=comparisons, progress=progress, check_cancelled=check_cancelled)
         progress(f"Dashboard: Excel saved in {perf_counter()-started:.1f}s; verifying retained sources")
     from dorado_workflow.reports.storage.source_archive import pack_sources

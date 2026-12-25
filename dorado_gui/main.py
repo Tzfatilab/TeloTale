@@ -4,8 +4,10 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 project_root = Path(__file__).parent
+sys.path.insert(0, str(project_root.parent))
 sys.path.insert(0, str(project_root))
 
+from dorado_workflow.managers.config_manager import APP_NAME
 from gui.app_window import AppWindow
 from PySide6.QtWidgets import QApplication
 
@@ -40,7 +42,7 @@ def _build_parser():
         ArgumentParser defining the supported command-line options.
     """
     parser = argparse.ArgumentParser(
-        description="Launch the telomere analysis application."
+        description=f"Launch {APP_NAME}, the telomere analysis application."
     )
     parser.add_argument(
         "--version",
@@ -77,6 +79,8 @@ def main(argv=None):
     _build_parser().parse_args(args)
 
     app = QApplication([sys.argv[0]])
+    app.setApplicationName(APP_NAME)
+    app.setApplicationDisplayName(APP_NAME)
     window = AppWindow()
     _show_initial_window(window, app.primaryScreen())
     return app.exec()

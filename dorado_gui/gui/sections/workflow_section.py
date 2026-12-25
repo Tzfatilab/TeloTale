@@ -42,8 +42,8 @@ class WorkflowSection:
         workflow_items = [
             (
                 "basecalling",
-                "Basecalling",
-                "Convert POD5 to BAM with base modifications."
+                "Basecalling (Dorado)",
+                "Convert POD5 to BAM using Dorado."
             ),
             (
                 "nanotel",

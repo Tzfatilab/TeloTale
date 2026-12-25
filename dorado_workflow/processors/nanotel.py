@@ -551,7 +551,7 @@ class NanoTelProcessor(ProcessorBase):
             raise ValueError('Short telomere threshold must be greater than zero')
 
         # Build command parts as individual arguments so paths with spaces
-        # (for example "Telomere Analyzer") are quoted correctly.
+        # (for example "TeloTale") are quoted correctly.
         launcher = [sys.executable, "-m", "dorado_workflow.nanotel_port"]
         command_arguments = [
             *launcher,

@@ -66,7 +66,8 @@ class NanoTelWorkbookWriter:
             if not run.barcodes:
                 raise FileNotFoundError(f'No NanoTel source barcodes found in {self.source_dir}')
             from .dashboard_workbook import write_dashboard_workbook
-            return write_dashboard_workbook(run, self.results_dir / 'nanotel_summary.xlsx',
+            from ..shared.report_identity import report_directory
+            return write_dashboard_workbook(run, report_directory(self.results_dir) / 'nanotel_summary.xlsx',
                 self.source_dir.parent, comparisons=comparisons,
                 check_cancelled=check_cancelled, progress=progress)
         finally:

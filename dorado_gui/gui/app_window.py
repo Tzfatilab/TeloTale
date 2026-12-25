@@ -29,7 +29,7 @@ from gui.sections.execution_log_section import ExecutionLogSection
 from core.validators import inspect_bam_directory, validate_mode_inputs
 from core.settings_store import SettingsStore
 from gui.settings_page import SettingsPage
-from dorado_workflow.managers.config_manager import organism_nanotel_settings
+from dorado_workflow.managers.config_manager import APP_NAME, organism_nanotel_settings
 
 
 class AppWindow(
@@ -58,7 +58,7 @@ class AppWindow(
         if settings_path is None:
             settings_path = Path(QStandardPaths.writableLocation(QStandardPaths.GenericConfigLocation)) / "TelomereAnalyzer" / "profiles.json"
         self.settings_store = SettingsStore(settings_path)
-        self.setWindowTitle("Telomere Analyzer")
+        self.setWindowTitle(APP_NAME)
         self.resize(1440, 900)
         self.log_dialog = None
         self.worker = None
@@ -539,6 +539,7 @@ class AppWindow(
             non_pod5_trim_status=self.non_pod5_trim_status,
             bam_is_aligned=self.bam_is_aligned,
             bam_has_modifications=self.bam_has_modifications,
+            run_bam_methylation=self._bam_methylation_requested(),
 
             methylation_type=self._get_methylation_type(),
             chromosome_mapping=self.chromosome_mapping.isChecked(),
@@ -687,6 +688,15 @@ class AppWindow(
             for error in inspection["errors"]:
                 self._append_log(f"BAM inspection warning: {error}")
 
+        if self._bam_methylation_requested() and self.bam_has_modifications is not True:
+            self._show_error_dialog("Methylation unavailable", [
+                "No modification tags (MM/ML) were detected in the sampled BAM reads. "
+                "Select BAM input containing modified-base calls, or turn off Run methylation."
+                if self.bam_has_modifications is False else
+                "BAM modification tags could not be verified. Check the input and samtools, "
+                "or turn off Run methylation."
+            ])
+            return False
         return True
 
     def _start_workflow(self, inputs, flags):

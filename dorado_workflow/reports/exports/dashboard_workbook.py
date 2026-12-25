@@ -324,6 +324,9 @@ def write_dashboard_workbook(run, destination, results_root=None, comparisons=No
         with temporary.open('w+b') as stream:
             save_cancellable(wb, stream, check_cancelled)
         check_cancelled()
+        if results_root is not None:
+            from ..storage.saved_sources import preserve_workbook_sources
+            preserve_workbook_sources(destination, results_root, check_cancelled)
         os.replace(temporary, destination)
         progress('PDF: saving barcode summary')
         from .barcode_summary_pdf import write_barcode_summary_pdf

@@ -181,7 +181,7 @@ class PathManager:
     ) -> None:
         """Prepare generated workflow outputs for a fresh run.
 
-        The GUI intentionally uses a stable "Telomere Analyzer" trial folder.
+        The GUI intentionally uses a stable "TeloTale" trial folder.
         Without clearing these folders, stale barcodes/BAMs/FASTQs from a
         previous run can be picked up by later workflow stages.
 

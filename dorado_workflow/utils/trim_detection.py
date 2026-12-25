@@ -11,6 +11,8 @@ trimming at all. The same read-level test therefore serves FASTQ and BAM input.
 Detection decides only when the evidence is clear; otherwise it returns no
 status and the caller asks the user (GUI) or requires --trim-status (CLI).
 """
+from __future__ import annotations
+
 from dataclasses import dataclass
 import gzip
 import re

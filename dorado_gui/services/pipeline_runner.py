@@ -15,13 +15,14 @@ dorado_workflow_path = project_root / "dorado_workflow"
 sys.path.insert(0, str(dorado_workflow_path))
 sys.path.insert(0, str(project_root))
 
+from dorado_workflow.managers.config_manager import APP_NAME
 from dorado_workflow.main import setup_context
 from dorado_workflow.utils.cancellation import WorkflowCancelled
 from dorado_workflow.operators.reanalysis import _resolve_telomere_start
 from dorado_workflow.utils.analysis_validation import parse_tvr_patterns, validate_tvr_patterns
 from dorado_workflow.operators.workflow_operator import WorkflowOperator
 
-APP_OUTPUT_FOLDER = "Telomere Analyzer"
+APP_OUTPUT_FOLDER = APP_NAME
 
 
 def run_pipeline(
@@ -39,6 +40,7 @@ def run_pipeline(
         non_pod5_trim_status: str = "auto",
         bam_is_aligned=None,
         bam_has_modifications=None,
+        run_bam_methylation: bool = False,
         methylation_type: str = "None",
         chromosome_mapping: bool = False,
         nanotel_mapping: bool = False,
@@ -72,6 +74,7 @@ def run_pipeline(
         non_pod5_trim_status: str; trimming state of the original BAM or FASTQ reads. Default: 'auto'.
         bam_is_aligned: Whether the selected BAM already contains alignments. Default: None.
         bam_has_modifications: Whether the BAM contains modified-base tags. Default: None.
+        run_bam_methylation: Whether to analyze existing BAM modification tags. Default: False.
         methylation_type: str; selected modified-base analysis mode. Default: 'None'.
         chromosome_mapping: bool; whether reference alignment is selected in the basecalling options. Default: False.
         nanotel_mapping: bool; whether chromosome mapping is selected for NanoTel analysis. Default: False.
@@ -121,6 +124,7 @@ def run_pipeline(
         bam_path=bam_path,
         bam_is_aligned=bam_is_aligned,
         bam_has_modifications=bam_has_modifications,
+        run_bam_methylation=run_bam_methylation,
         methylation_type=methylation_type,
         chromosome_mapping=chromosome_mapping,
         nanotel_mapping=nanotel_mapping,
@@ -359,8 +363,11 @@ def _derive_analysis_flags(
         methylation_type: str,
         chromosome_mapping: bool,
         nanotel_mapping: bool,
+        run_bam_methylation: bool = False,
 ) -> dict:
     """Translate GUI state and BAM inspection into workflow flags.
+
+    BAM modification tags are analyzed only when run_bam_methylation is True.
 
     Args:
         bam_path: str; bam path.
@@ -376,7 +383,9 @@ def _derive_analysis_flags(
     if bam_path:
         # Modified-base calls exist before alignment too. Mapping is required
         # to place them in reference coordinates; keep the original tagged BAM.
-        has_methylation = bool(bam_has_modifications)
+        if run_bam_methylation and bam_has_modifications is not True:
+            raise ValueError("Run methylation requires modification tags (MM/ML) detected in BAM input.")
+        has_methylation = bool(run_bam_methylation)
         nanotel_mapping = nanotel_mapping or bool(bam_is_aligned) or has_methylation
     else:
         has_methylation = str(methylation_type or "").strip().lower() != "none"

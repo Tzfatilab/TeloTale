@@ -15,6 +15,10 @@ from ..utils.reference_registry import ensure_reference_presets
 from ..utils.post_analysis_config import normalize_post_analysis_profile
 
 
+# Shared application name for the GUI, reports and new run folders.
+APP_NAME = "TeloTale"
+
+
 def organism_nanotel_settings(config, organism):
     """Resolve organism analysis defaults with legacy profile-wide fallback.
 

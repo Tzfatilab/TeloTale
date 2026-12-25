@@ -39,9 +39,8 @@ def analysis_rows(results_root, include_native=True):
     """
     root = Path(results_root)
     rows = {}
-    candidates = [root / 'nanotel/nanotel_results.xlsx', root / 'nanotel_results.xlsx',
-                  root / 'nanotel_summary.xlsx',
-                  root / 'reports/post_analysis_sources/nanotel_summary.xlsx']
+    from ..shared.report_identity import report_workbook_candidates
+    candidates = report_workbook_candidates(root)
     for path in candidates:
         if not path.is_file():
             continue

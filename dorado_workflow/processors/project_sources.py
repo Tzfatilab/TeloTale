@@ -47,9 +47,23 @@ class ProjectSources:
                 if label in summaries:
                     raise ValueError("Duplicate NanoTel source summaries: " + label)
                 summaries[label] = path
+        from dorado_workflow.reports.shared.report_identity import report_workbook_candidates
         candidates = [results / 'reports/post_analysis_sources/nanotel_summary.xlsx',
-                      results / 'nanotel_summary.xlsx', results / 'nanotel/nanotel_results.xlsx']
-        workbook = next((path for path in candidates if path.is_file()), None)
+                      *report_workbook_candidates(results)]
+        existing = list(dict.fromkeys(path for path in candidates if path.is_file()))
+        workbook = existing[0] if existing else None
+        # Presentation-only reports may coexist with a legacy source workbook.
+        # Select the workbook that actually contains original NanoTel rows.
+        for candidate in existing:
+            book = load_workbook(candidate, read_only=True, data_only=True)
+            try:
+                has_sources = any(re.fullmatch(r'(?:_source_)?barcode[0-9]+', sheet.title)
+                                  and 'sequence_ID' in next(sheet.values, ()) for sheet in book)
+            finally:
+                book.close()
+            if has_sources:
+                workbook = candidate
+                break
         settings, organism = {}, None
         config = saved_pipeline_config(results)
         snapshot = results / "reports" / "nanotel_source_settings.json"

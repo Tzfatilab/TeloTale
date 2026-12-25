@@ -33,6 +33,7 @@ class WorkerThread(QObject):
             non_pod5_trim_status: str = "auto",
             bam_is_aligned=None,
             bam_has_modifications=None,
+            run_bam_methylation: bool = False,
             methylation_type: str = "None",
             chromosome_mapping: bool = False,
             nanotel_mapping: bool = False,
@@ -63,6 +64,7 @@ class WorkerThread(QObject):
             non_pod5_trim_status: str; trimming state of the original BAM or FASTQ reads. Default: 'auto'.
             bam_is_aligned: Whether the selected BAM already contains alignments. Default: None.
             bam_has_modifications: Whether the BAM contains modified-base tags. Default: None.
+            run_bam_methylation: Whether to analyze existing BAM modification tags. Default: False.
             methylation_type: str; selected modified-base analysis mode. Default: 'None'.
             chromosome_mapping: bool; whether reference alignment is selected in the basecalling options. Default: False.
             nanotel_mapping: bool; whether chromosome mapping is selected for NanoTel analysis. Default: False.
@@ -97,6 +99,7 @@ class WorkerThread(QObject):
         self.non_pod5_trim_status = non_pod5_trim_status
         self.bam_is_aligned = bam_is_aligned
         self.bam_has_modifications = bam_has_modifications
+        self.run_bam_methylation = run_bam_methylation
 
         self.methylation_type = methylation_type
         self.chromosome_mapping = chromosome_mapping
@@ -153,6 +156,7 @@ class WorkerThread(QObject):
                 non_pod5_trim_status=self.non_pod5_trim_status,
                 bam_is_aligned=self.bam_is_aligned,
                 bam_has_modifications=self.bam_has_modifications,
+                run_bam_methylation=self.run_bam_methylation,
                 methylation_type=self.methylation_type,
                 chromosome_mapping=self.chromosome_mapping,
                 nanotel_mapping=self.nanotel_mapping,

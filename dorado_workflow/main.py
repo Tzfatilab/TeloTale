@@ -32,7 +32,7 @@ if __package__ in {None, ""}:
 
 from dorado_workflow.utils.input_files import input_files
 from dorado_workflow.managers.barcode_manager import BarcodeManager
-from dorado_workflow.managers.config_manager import ConfigManager
+from dorado_workflow.managers.config_manager import APP_NAME, ConfigManager
 from dorado_workflow.managers.path_manager import PathManager
 from dorado_workflow.operators.workflow_operator import WorkflowOperator
 from dorado_workflow.processors.base import WorkflowContext
@@ -334,7 +334,7 @@ def cmd_reanalyze(args) -> int:
 
     def create_context(**options):
         # Unique output paths preserve the source and previous reanalysis runs.
-        name = 'Telomere Analyzer_' + datetime.now().strftime('%Y%m%d_%H%M%S') + '_' + uuid4().hex[:8]
+        name = APP_NAME + '_' + datetime.now().strftime('%Y%m%d_%H%M%S') + '_' + uuid4().hex[:8]
         root = Path(options['output_dir']) / name
         root.mkdir(parents=True, exist_ok=False)
         context = setup_context(name, str(root.parent), organism=options['organism'],

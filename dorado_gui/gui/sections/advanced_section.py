@@ -95,6 +95,8 @@ class AdvancedSection:
         self._report_only_changed(post and self.rebuild_reports_only.isChecked())
         self.organism_card.setVisible(not post)
         self.organism.setEnabled(not post)
+        if hasattr(self, "_update_bam_methylation_state"):
+            self._update_bam_methylation_state()
 
     @staticmethod
     def _set_option_card_enabled(card, enabled):
@@ -190,7 +192,7 @@ class AdvancedSection:
             )
         )
 
-        title = QLabel("Basecalling Options")
+        title = QLabel("Basecalling Options (Dorado)")
         title.setStyleSheet("""
             font-size: 16px;
             font-weight: 700;
@@ -574,6 +576,7 @@ class AdvancedSection:
         footer = QHBoxLayout()
         footer.setSpacing(8)
         footer.addWidget(self._build_nanotel_mapping_option())
+        footer.addWidget(self._build_bam_methylation_option())
         footer.addWidget(self._build_tvr_mismatch_option())
         footer.addStretch()
         body.addLayout(footer)
@@ -595,6 +598,38 @@ class AdvancedSection:
                     self.output_input[key].setEnabled(not enabled)
             self.output_input['edit'].setToolTip('Reports are replaced in the selected source project.' if enabled else '')
 
+    def _build_bam_methylation_option(self):
+        """Use the same checkbox styling as the adjacent NanoTel options."""
+        self.bam_methylation = QCheckBox("Run methylation")
+        self.bam_methylation_control = self.bam_methylation
+        self.bam_methylation.setStyleSheet(self.nanotel_mapping.styleSheet())
+        self.bam_methylation.setAccessibleName("Run methylation")
+        self.bam_methylation.toggled.connect(self._update_bam_methylation_state)
+        self.bam_methylation.setToolTip(
+            "Analyze existing BAM modification tags (MM/ML). Requires Modkit and reference mapping. "
+            "Available with BAM input and NanoTel Analysis; tags are retained when this option is off.")
+        return self.bam_methylation_control
+
+    def _bam_methylation_requested(self):
+        """Return the active BAM choice without leaking it into other input modes."""
+        return (getattr(self, "selected_input", None) == "bam"
+                and "nanotel" in getattr(self, "selected_workflows", set())
+                and self.bam_methylation.isChecked())
+
+    def _update_bam_methylation_state(self, *_):
+        """Show the BAM-only checkbox and keep its required mapping selected."""
+        if not hasattr(self, "bam_methylation_control"):
+            return
+        selected = getattr(self, "selected_workflows", set())
+        self.bam_methylation_control.setVisible(
+            getattr(self, "selected_input", None) == "bam" and "post_analysis" not in selected)
+        self.bam_methylation_control.setEnabled("nanotel" in getattr(self, "selected_workflows", set()))
+        if hasattr(self, "nanotel_mapping"):
+            required = self._bam_methylation_requested()
+            if required:
+                self.nanotel_mapping.setChecked(True)
+            self.nanotel_mapping.setToolTip("Required for BAM methylation." if required else "")
+
     def _build_nanotel_mapping_option(self):
         """Build the mapping toggle for NanoTel workflows.
 
@@ -604,8 +639,10 @@ class AdvancedSection:
         Returns:
             Checkbox controlling NanoTel chromosome mapping.
         """
-        self.nanotel_mapping = QCheckBox(
-            "Run mapping"
+        self.nanotel_mapping = MappingCheckBox(
+            "Run mapping",
+            can_uncheck=lambda: not (hasattr(self, "_bam_methylation_requested")
+                                    and self._bam_methylation_requested()),
         )
 
         self.nanotel_mapping.setStyleSheet("""

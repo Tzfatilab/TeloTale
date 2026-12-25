@@ -162,6 +162,9 @@ class ResultImporter:
             from dorado_workflow.utils.source_discovery import source_files
             self._file_index = sorted((p for p in source_files(self.root)
                 if "report" not in p.relative_to(self.root).parts and p.is_file()), key=str)
+            from ..shared.report_identity import report_workbook_candidates
+            workbooks = [path for path in report_workbook_candidates(self.root) if path.is_file()]
+            self._file_index = workbooks + [path for path in self._file_index if path not in workbooks]
             # Native ZIP members are read lazily. In particular Summary must
             # not extract gigabytes of density/motif files merely to find tables.
             from ..storage.saved_sources import ArchivedDetail

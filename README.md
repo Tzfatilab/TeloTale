@@ -1,4 +1,4 @@
-# Telomere Analyzer
+# TeloTale
 
 Analyze Oxford Nanopore telomere sequencing data through a graphical workflow
 for Human, Mouse and Zebrafish. Start from raw POD5 signals, basecalled BAM or
@@ -17,7 +17,7 @@ available for source-based workflows.
 ## Installation and tools
 
 See the [installation guide](INSTALL.md) for Windows, Linux and macOS setup.
-After installing, you can create a shortcut to open Telomere Analyzer by
+After installing, you can create a shortcut to open TeloTale by
 double-clicking its icon. Follow the instructions for your operating system:
 
 - [macOS](INSTALL.md#macos-app-icon-for-double-click-launching)
@@ -75,11 +75,20 @@ BAM remapping uses a tag-preserving pipe into Minimap2 without a FASTQ file.
 Mapping and base-modification options are available in their corresponding
 analysis panels and require the appropriate reference files and tools.
 
+For **BAM** input, enable **Run methylation** beside **Run mapping** in Analysis Options to analyze
+existing modification tags (MM/ML). It is off by default; tags alone do not start
+methylation analysis. This option requires Modkit and automatically selects
+reference mapping. NanoTel Analysis must be selected. With the option off, the
+original BAM and its tags are still retained.
+
 For **BAM** and **FASTQ** input the app checks the reads for adapter and barcode
 sequences to tell whether they were trimmed, which sets the telomere-start limit. It
 asks only when the result is unclear; the execution log shows what was detected.
 
-Each run creates a new timestamped output directory. Follow progress in the
+Each run creates a new timestamped output directory. Its dashboard HTML,
+Excel workbook and barcode-summary PDF are saved directly inside `results/`.
+Scientific source files remain in `results/` and intermediate files in `processing/`.
+Follow progress in the
 execution log and open the generated HTML report when the run completes.
 **Cancel** stops active commands and prevents subsequent stages from starting.
 
@@ -141,8 +150,8 @@ links, or ZIP extraction; keep that project available for future rebuilds.
 A full report can reuse saved read sequences and detail tracks. Recalculation
 does not recreate details that were never exported by the original run.
 
-A completed full reanalysis contains its dashboard, `nanotel_results.xlsx`,
-and one internal `supporting_data/source_data.zip` archive. The archive retains
+A completed full reanalysis saves its dashboard, `nanotel_results.xlsx` and
+`barcode_summary.pdf` directly in `results/`, with one internal `supporting_data/source_data.zip` archive. The archive retains
 exact native numeric tables, analysis fields and original detail references.
 Loose sources are removed only after the archive has been saved and verified.
 Logs and configuration remain in the technical directories. Legacy workbook-only
@@ -437,11 +446,15 @@ Default layout (directory names can be configured):
     fastq/
     aligned/
   results/
+    Dashboard_<run>.html       # Dashboard_Summary_<run>.html in Summary mode
+    nanotel_results.xlsx       # nanotel_summary.xlsx in Summary mode
+    barcode_summary.pdf
     nanotel/
     mapping/
     methylation/
-    nanotel_summary.xlsx       # Summary mode
-  logs/
+    supporting_data/
+    reports/
+    logs/
 ```
 
 Full and Summary use one streaming Excel writer. Native raw and filtered CSVs,

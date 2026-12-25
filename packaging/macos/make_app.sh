@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build a double-clickable "Telomere Analyzer.app" for macOS.
+# Build a double-clickable "TeloTale.app" for macOS.
 #
 # Run from Terminal after installing the GUI (INSTALL.md, step 2), in a shell
 # where the analysis tools needed for your workflow are available in PATH:
@@ -14,7 +14,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 GUI="$REPO_DIR/.venv/bin/telomere-analyzer"
-APP="$HOME/Applications/Telomere Analyzer.app"
+APP="$HOME/Applications/TeloTale.app"
 
 if [ ! -x "$GUI" ]; then
   echo "Not found: $GUI"
@@ -39,7 +39,7 @@ cp "$SCRIPT_DIR/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 cd "$HOME"
 mkdir -p "$HOME/Library/Logs"
 if [ ! -x "$GUI" ]; then
-  osascript -e "display alert \"Telomere Analyzer not found\" message \"Expected: $GUI. Reinstall it, then rerun packaging/macos/make_app.sh.\""
+  osascript -e "display alert \"TeloTale not found\" message \"Expected: $GUI. Reinstall it, then rerun packaging/macos/make_app.sh.\""
   exit 1
 fi
 exec "$GUI" >>"$HOME/Library/Logs/telomere-analyzer.log" 2>&1
@@ -52,8 +52,8 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Telomere Analyzer</string>
-  <key>CFBundleDisplayName</key><string>Telomere Analyzer</string>
+  <key>CFBundleName</key><string>TeloTale</string>
+  <key>CFBundleDisplayName</key><string>TeloTale</string>
   <key>CFBundleIdentifier</key><string>il.ac.huji.tzfatilab.telomere-analyzer-launcher</string>
   <key>CFBundleExecutable</key><string>launcher</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
@@ -66,9 +66,9 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 </plist>
 EOF
 
-ln -sfn "$APP" "$HOME/Desktop/Telomere Analyzer"
+ln -sfn "$APP" "$HOME/Desktop/TeloTale"
 touch "$APP"
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP" || true
 
 echo "Created: $APP"
-echo "Desktop shortcut: $HOME/Desktop/Telomere Analyzer"
+echo "Desktop shortcut: $HOME/Desktop/TeloTale"

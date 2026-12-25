@@ -26,7 +26,7 @@ $content = @(
     ('$guiPython = ' + (Quote-Literal $guiPython))
     'if (-not (Test-Path -LiteralPath $guiPython)) {'
     '    Add-Type -AssemblyName System.Windows.Forms'
-    '    [System.Windows.Forms.MessageBox]::Show("Reinstall the GUI and rerun packaging/windows/make_app.ps1.", "Telomere Analyzer not found") | Out-Null'
+    '    [System.Windows.Forms.MessageBox]::Show("Reinstall the GUI and rerun packaging/windows/make_app.ps1.", "TeloTale not found") | Out-Null'
     '    exit 1'
     '}'
     ('Start-Process -FilePath $guiPython -ArgumentList ''-m'', ''dorado_gui.main'' -WorkingDirectory ' + (Quote-Literal $repoDirectory))
@@ -36,13 +36,13 @@ $shortcutShell = New-Object -ComObject WScript.Shell
 foreach ($directory in @($DesktopDirectory, $StartMenuDirectory)) {
     if ([string]::IsNullOrWhiteSpace($directory)) { continue }
     New-Item -ItemType Directory -Path $directory -Force | Out-Null
-    $shortcutPath = Join-Path $directory 'Telomere Analyzer.lnk'
+    $shortcutPath = Join-Path $directory 'TeloTale.lnk'
     $shortcut = $shortcutShell.CreateShortcut($shortcutPath)
     $shortcut.TargetPath = Join-Path $PSHOME 'powershell.exe'
     $shortcut.Arguments = '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $launcher + '"'
     $shortcut.WorkingDirectory = $repoDirectory
     $shortcut.IconLocation = $icon + ',0'
-    $shortcut.Description = 'Telomere Analyzer'
+    $shortcut.Description = 'TeloTale'
     $shortcut.WindowStyle = 7
     $shortcut.Save()
     Write-Output "Created: $shortcutPath"
