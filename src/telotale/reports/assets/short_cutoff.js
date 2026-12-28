@@ -149,7 +149,10 @@
       },patch,colored):Plotly.relayout(graph,patch)).finally(()=>pending.delete(graph));
       pending.set(graph,task);return task;
     };
-    const scan=()=>Promise.all([...document.querySelectorAll('.js-plotly-plot')].map(graph=>{
+    // Live graphs only: exports render off-screen copies outside <main> (and Plotly
+    // adds its own); recomputed there they find no page cutoff, so every Short %
+    // would become "Unavailable".
+    const scan=()=>Promise.all([...(document.querySelector('main')||document).querySelectorAll('.js-plotly-plot')].map(graph=>{
       if(!attached.has(graph)&&graph.on){attached.add(graph);graph.on('plotly_afterplot',()=>{updateGraph(graph).catch(()=>{});});}
       return updateGraph(graph);
     }));
