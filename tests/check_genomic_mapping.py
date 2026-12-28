@@ -177,6 +177,26 @@ class GenomicMappingChecks(unittest.TestCase):
                 self.assertGreater(segment['end'],segment['start'])
                 self.assertLessEqual(segment['end'],metadata['sequences'][segment['accession']]['length'])
 
+    def test_bundled_references_bind_with_lf_and_crlf_line_endings(self):
+        # Git checks the bundled FASTAs out with LF on macOS/Linux and CRLF on
+        # Windows; both copies must select the same validated NCBI segments.
+        references=Path(__file__).parents[1]/'src/telotale/resources/data/references'
+        fastas=sorted(references.glob('*/*.fasta'))
+        self.assertEqual(len(fastas),2)
+        for fasta in fastas:
+            with self.subTest(fasta=fasta.name), tempfile.TemporaryDirectory() as tmp:
+                content=fasta.read_bytes().replace(b'\r\n',b'\n')
+                bound={}
+                for ending in (b'\n',b'\r\n'):
+                    copy=Path(tmp)/ending.hex()/fasta.name;copy.parent.mkdir()
+                    copy.write_bytes(content.replace(b'\n',ending))
+                    with patch('telotale.storage.reference_metadata.retrieve_assembly',side_effect=AssertionError('Offline')):
+                        data=reference_metadata({'mapping_analysis':{'reference_path':str(copy)}},None,allow_network=False)
+                    self.assertEqual(data['warnings'],[])
+                    bound[ending]={name:(s['accession'],s['offset']) for name,s in data['sequences'].items() if s['accession']}
+                    self.assertTrue(bound[ending])
+                self.assertEqual(bound[b'\n'],bound[b'\r\n'])
+
     def test_invalid_cached_metadata_preserves_local_lengths(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);ref=root/'custom.fa';ref.write_text('>local-seq\nAAAA\n')

@@ -149,23 +149,28 @@ def reference_metadata(settings, results_root=None, *, allow_network=True, check
         manifest = json.loads(manifest_path.read_text(encoding='utf-8-sig')) if manifest_path.is_file() else {}
         # A complete FASTA checksum selects validated bundled transforms; names,
         # species presets and matching sequence lengths cannot establish identity.
-        digest = None
+        # Git checks text files out with CRLF on Windows and LF elsewhere, so the
+        # same FASTA has two byte-level checksums. Identity is the content with
+        # CR bytes removed; the exact-bytes checksum is still accepted for manifests.
+        digest = raw_digest = None
         catalog_path = BUNDLED_METADATA / 'references.json'
         if manifest.get('reference_sha256') or (not manifest and catalog_path.is_file()):
-            checksum = hashlib.sha256()
+            checksum, raw = hashlib.sha256(), hashlib.sha256()
             with reference.open('rb') as stream:
                 while chunk := stream.read(1024*1024):
                     check()
-                    checksum.update(chunk)
-            digest = checksum.hexdigest()
+                    raw.update(chunk)
+                    checksum.update(chunk.replace(b'\r', b''))
+            digest, raw_digest = checksum.hexdigest(), raw.hexdigest()
         if not manifest and catalog_path.is_file():
-            manifest = json.loads(catalog_path.read_text(encoding='utf-8')).get(digest, {})
+            catalog = json.loads(catalog_path.read_text(encoding='utf-8'))
+            manifest = catalog.get(digest) or catalog.get(raw_digest, {})
         accession = manifest.get('assembly_accession') or params.get('assembly_accession')
         assembly = {}
         reference_bound = False
         expected_digest = manifest.get('reference_sha256')
         if expected_digest:
-            reference_bound = digest == expected_digest
+            reference_bound = expected_digest in {digest, raw_digest}
             if not reference_bound:
                 result['warnings'].append('Reference manifest checksum mismatch; NCBI annotations disabled.')
                 accession = None

@@ -1,7 +1,7 @@
 {
-  "2756fba0833f69256f38edaa992ed99bc8c8e0a6306c05e2df095aea0ccf56fd": {
+  "291f041630a339cb9c185956adb70e630ff5ad947aacdb351c8702abf9d8e042": {
     "assembly_accession": "GCF_009914755.1",
-    "reference_sha256": "2756fba0833f69256f38edaa992ed99bc8c8e0a6306c05e2df095aea0ccf56fd",
+    "reference_sha256": "291f041630a339cb9c185956adb70e630ff5ad947aacdb351c8702abf9d8e042",
     "segments": {
       "chr1_Head": {
         "accession": "NC_060925.1",
@@ -344,9 +344,9 @@
     "validated_on": "2026-12-28",
     "validation": "Each bound segment matches its complete versioned NCBI sequence interval exactly. Unlisted segments retain local coordinates."
   },
-  "81e502256d568f250117dbb07b2d8374d642738e6f80af68a4743d69e769452d": {
+  "d5089316a54c632c39381cd2c570225fab72472fe5db99142aa15daca2fb40a2": {
     "assembly_accession": "GCA_050437135.1",
-    "reference_sha256": "81e502256d568f250117dbb07b2d8374d642738e6f80af68a4743d69e769452d",
+    "reference_sha256": "d5089316a54c632c39381cd2c570225fab72472fe5db99142aa15daca2fb40a2",
     "segments": {
       "Chr11_Head": {
         "accession": "CM115060.1",
