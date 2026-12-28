@@ -199,5 +199,11 @@
     "short": "#7C3AED",
     "threshold": "#9A6A48",
     "summary": "#111111"
+  },
+  "chromosomeComparison": {
+    "read": "#7DA4E8",
+    "readOpacity": 0.72,
+    "mean": "#244A78",
+    "iqr": "#BDD4F4"
   }
 }

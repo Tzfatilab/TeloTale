@@ -1,0 +1,6308 @@
+{
+  "accession": "GCF_009914755.1",
+  "name": "T2T-CHM13v2.0",
+  "organism": "Homo sapiens",
+  "taxonomy_id": 9606,
+  "sequences": {
+    "NC_060925.1": {
+      "accession": "NC_060925.1",
+      "length": 248387328,
+      "name": "chr1",
+      "aliases": [
+        "1",
+        "CP068277.2",
+        "NC_060925.1",
+        "chr1"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 1735966,
+          "name": "p36.33",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 1735966,
+          "end": 4816989,
+          "name": "p36.32",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 4816989,
+          "end": 6629068,
+          "name": "p36.31",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 6629068,
+          "end": 8634052,
+          "name": "p36.23",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 8634052,
+          "end": 12044143,
+          "name": "p36.22",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 12044143,
+          "end": 15341266,
+          "name": "p36.21",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 15341266,
+          "end": 20054048,
+          "name": "p36.13",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 20054048,
+          "end": 23434575,
+          "name": "p36.12",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 23434575,
+          "end": 27441306,
+          "name": "p36.11",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 27441306,
+          "end": 29743244,
+          "name": "p35.3",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 29743244,
+          "end": 32157919,
+          "name": "p35.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 32157919,
+          "end": 34161711,
+          "name": "p35.1",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 34161711,
+          "end": 39468378,
+          "name": "p34.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 39468378,
+          "end": 43570492,
+          "name": "p34.2",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 43570492,
+          "end": 46177222,
+          "name": "p34.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 46177222,
+          "end": 50078974,
+          "name": "p33",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 50078974,
+          "end": 55482505,
+          "name": "p32.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 55482505,
+          "end": 58377946,
+          "name": "p32.2",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 58377946,
+          "end": 60678767,
+          "name": "p32.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 60678767,
+          "end": 68377386,
+          "name": "p31.3",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 68377386,
+          "end": 69177517,
+          "name": "p31.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 69177517,
+          "end": 84240464,
+          "name": "p31.1",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 84240464,
+          "end": 87743231,
+          "name": "p22.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 87743231,
+          "end": 91344645,
+          "name": "p22.2",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 91344645,
+          "end": 94148241,
+          "name": "p22.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 94148241,
+          "end": 99148340,
+          "name": "p21.3",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 99148340,
+          "end": 101649187,
+          "name": "p21.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 101649187,
+          "end": 106737488,
+          "name": "p21.1",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 106737488,
+          "end": 111214805,
+          "name": "p13.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 111214805,
+          "end": 115511187,
+          "name": "p13.2",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 115511187,
+          "end": 117210493,
+          "name": "p13.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 117210493,
+          "end": 120413269,
+          "name": "p12",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 120413269,
+          "end": 121421910,
+          "name": "p11.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 121421910,
+          "end": 123117898,
+          "name": "p11.1",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 123117898,
+          "end": 124814136,
+          "name": "q11",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 124814136,
+          "end": 142872639,
+          "name": "q12",
+          "arm": "q",
+          "stain": "gvar"
+        },
+        {
+          "start": 142872639,
+          "end": 147162785,
+          "name": "q21.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 147162785,
+          "end": 149724010,
+          "name": "q21.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 149724010,
+          "end": 154239365,
+          "name": "q21.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 154239365,
+          "end": 155736378,
+          "name": "q22",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 155736378,
+          "end": 158237044,
+          "name": "q23.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 158237044,
+          "end": 159637083,
+          "name": "q23.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 159637083,
+          "end": 164846435,
+          "name": "q23.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 164846435,
+          "end": 166547042,
+          "name": "q24.1",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 166547042,
+          "end": 170256335,
+          "name": "q24.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 170256335,
+          "end": 172358116,
+          "name": "q24.3",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 172358116,
+          "end": 175455343,
+          "name": "q25.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 175455343,
+          "end": 179655381,
+          "name": "q25.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 179655381,
+          "end": 185154686,
+          "name": "q25.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 185154686,
+          "end": 190146214,
+          "name": "q31.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 190146214,
+          "end": 193148937,
+          "name": "q31.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 193148937,
+          "end": 197959914,
+          "name": "q31.3",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 197959914,
+          "end": 206365243,
+          "name": "q32.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 206365243,
+          "end": 210545587,
+          "name": "q32.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 210545587,
+          "end": 213639518,
+          "name": "q32.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 213639518,
+          "end": 223089723,
+          "name": "q41",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 223089723,
+          "end": 223588804,
+          "name": "q42.11",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 223588804,
+          "end": 225987880,
+          "name": "q42.12",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 225987880,
+          "end": 229880335,
+          "name": "q42.13",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 229880335,
+          "end": 233990393,
+          "name": "q42.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 233990393,
+          "end": 235800112,
+          "name": "q42.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 235800112,
+          "end": 242911804,
+          "name": "q43",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 242911804,
+          "end": 248387328,
+          "name": "q44",
+          "arm": "q",
+          "stain": "gneg"
+        }
+      ]
+    },
+    "NC_060926.1": {
+      "accession": "NC_060926.1",
+      "length": 242696752,
+      "name": "chr2",
+      "aliases": [
+        "2",
+        "CP068276.2",
+        "NC_060926.1",
+        "chr2"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 4423387,
+          "name": "p25.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 4423387,
+          "end": 6921497,
+          "name": "p25.2",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 6921497,
+          "end": 12028815,
+          "name": "p25.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 12028815,
+          "end": 16531703,
+          "name": "p24.3",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 16531703,
+          "end": 19032774,
+          "name": "p24.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 19032774,
+          "end": 23835087,
+          "name": "p24.1",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 23835087,
+          "end": 27743068,
+          "name": "p23.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 27743068,
+          "end": 29843598,
+          "name": "p23.2",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 29843598,
+          "end": 31845058,
+          "name": "p23.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 31845058,
+          "end": 36306629,
+          "name": "p22.3",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 36306629,
+          "end": 38306895,
+          "name": "p22.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 38306895,
+          "end": 41509232,
+          "name": "p22.1",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 41509232,
+          "end": 47505052,
+          "name": "p21",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 47505052,
+          "end": 52596301,
+          "name": "p16.3",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 52596301,
+          "end": 54694000,
+          "name": "p16.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 54694000,
+          "end": 61005834,
+          "name": "p16.1",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 61005834,
+          "end": 63907559,
+          "name": "p15",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 63907559,
+          "end": 68410570,
+          "name": "p14",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 68410570,
+          "end": 71311026,
+          "name": "p13.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 71311026,
+          "end": 73312998,
+          "name": "p13.2",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 73312998,
+          "end": 74808844,
+          "name": "p13.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 74808844,
+          "end": 83100333,
+          "name": "p12",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 83100333,
+          "end": 91990806,
+          "name": "p11.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 91990806,
+          "end": 94094987,
+          "name": "p11.1",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 94094987,
+          "end": 96306802,
+          "name": "q11.1",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 96306802,
+          "end": 102558292,
+          "name": "q11.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 102558292,
+          "end": 105761211,
+          "name": "q12.1",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 105761211,
+          "end": 107161426,
+          "name": "q12.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 107161426,
+          "end": 109160598,
+          "name": "q12.3",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 109160598,
+          "end": 112626870,
+          "name": "q13",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 112626870,
+          "end": 118533173,
+          "name": "q14.1",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 118533173,
+          "end": 122035284,
+          "name": "q14.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 122035284,
+          "end": 129528325,
+          "name": "q14.3",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 129528325,
+          "end": 132134645,
+          "name": "q21.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 132134645,
+          "end": 134739486,
+          "name": "q21.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 134739486,
+          "end": 136544463,
+          "name": "q21.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 136544463,
+          "end": 141946261,
+          "name": "q22.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 141946261,
+          "end": 143848187,
+          "name": "q22.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 143848187,
+          "end": 148350462,
+          "name": "q22.3",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 148350462,
+          "end": 149450376,
+          "name": "q23.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 149450376,
+          "end": 150050446,
+          "name": "q23.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 150050446,
+          "end": 154452841,
+          "name": "q23.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 154452841,
+          "end": 159362096,
+          "name": "q24.1",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 159362096,
+          "end": 163356865,
+          "name": "q24.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 163356865,
+          "end": 169374490,
+          "name": "q24.3",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 169374490,
+          "end": 177582181,
+          "name": "q31.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 177582181,
+          "end": 180183173,
+          "name": "q31.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 180183173,
+          "end": 182589080,
+          "name": "q31.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 182589080,
+          "end": 188988809,
+          "name": "q32.1",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 188988809,
+          "end": 191589136,
+          "name": "q32.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 191589136,
+          "end": 197084040,
+          "name": "q32.3",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 197084040,
+          "end": 202981065,
+          "name": "q33.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 202981065,
+          "end": 204581908,
+          "name": "q33.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 204581908,
+          "end": 208679779,
+          "name": "q33.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 208679779,
+          "end": 214984516,
+          "name": "q34",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 214984516,
+          "end": 221185014,
+          "name": "q35",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 221185014,
+          "end": 224783144,
+          "name": "q36.1",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 224783144,
+          "end": 225681833,
+          "name": "q36.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 225681833,
+          "end": 230582566,
+          "name": "q36.3",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 230582566,
+          "end": 235189048,
+          "name": "q37.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 235189048,
+          "end": 236890330,
+          "name": "q37.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 236890330,
+          "end": 242696752,
+          "name": "q37.3",
+          "arm": "q",
+          "stain": "gneg"
+        }
+      ]
+    },
+    "NC_060927.1": {
+      "accession": "NC_060927.1",
+      "length": 201105948,
+      "name": "chr3",
+      "aliases": [
+        "3",
+        "CP068275.2",
+        "NC_060927.1",
+        "chr3"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 2794030,
+          "name": "p26.3",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 2794030,
+          "end": 3995951,
+          "name": "p26.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 3995951,
+          "end": 8091216,
+          "name": "p26.1",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 8091216,
+          "end": 11595822,
+          "name": "p25.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 11595822,
+          "end": 13200348,
+          "name": "p25.2",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 13200348,
+          "end": 16301213,
+          "name": "p25.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 16301213,
+          "end": 23804776,
+          "name": "p24.3",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 23804776,
+          "end": 26302605,
+          "name": "p24.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 26302605,
+          "end": 30802486,
+          "name": "p24.1",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 30802486,
+          "end": 32002957,
+          "name": "p23",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 32002957,
+          "end": 36401366,
+          "name": "p22.3",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 36401366,
+          "end": 39312902,
+          "name": "p22.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 39312902,
+          "end": 43615563,
+          "name": "p22.1",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 43615563,
+          "end": 44115566,
+          "name": "p21.33",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 44115566,
+          "end": 44215563,
+          "name": "p21.32",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 44215563,
+          "end": 50629881,
+          "name": "p21.31",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 50629881,
+          "end": 52332899,
+          "name": "p21.2",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 52332899,
+          "end": 54433863,
+          "name": "p21.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 54433863,
+          "end": 58640379,
+          "name": "p14.3",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 58640379,
+          "end": 63843624,
+          "name": "p14.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 63843624,
+          "end": 69736880,
+          "name": "p14.1",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 69736880,
+          "end": 74141615,
+          "name": "p13",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 74141615,
+          "end": 79855975,
+          "name": "p12.3",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 79855975,
+          "end": 83556432,
+          "name": "p12.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 83556432,
+          "end": 87174355,
+          "name": "p12.1",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 87174355,
+          "end": 87875910,
+          "name": "p11.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 87875910,
+          "end": 92188374,
+          "name": "p11.1",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 92188374,
+          "end": 96698130,
+          "name": "q11.1",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 96698130,
+          "end": 101303688,
+          "name": "q11.2",
+          "arm": "q",
+          "stain": "gvar"
+        },
+        {
+          "start": 101303688,
+          "end": 103005343,
+          "name": "q12.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 103005343,
+          "end": 103905942,
+          "name": "q12.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 103905942,
+          "end": 105816831,
+          "name": "q12.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 105816831,
+          "end": 109218980,
+          "name": "q13.11",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 109218980,
+          "end": 110919781,
+          "name": "q13.12",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 110919781,
+          "end": 114320814,
+          "name": "q13.13",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 114320814,
+          "end": 116421198,
+          "name": "q13.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 116421198,
+          "end": 120319753,
+          "name": "q13.31",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 120319753,
+          "end": 122019706,
+          "name": "q13.32",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 122019706,
+          "end": 124919592,
+          "name": "q13.33",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 124919592,
+          "end": 126826138,
+          "name": "q21.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 126826138,
+          "end": 128832394,
+          "name": "q21.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 128832394,
+          "end": 132244475,
+          "name": "q21.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 132244475,
+          "end": 136745163,
+          "name": "q22.1",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 136745163,
+          "end": 138745773,
+          "name": "q22.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 138745773,
+          "end": 141741001,
+          "name": "q22.3",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 141741001,
+          "end": 145847398,
+          "name": "q23",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 145847398,
+          "end": 151950769,
+          "name": "q24",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 151950769,
+          "end": 155067896,
+          "name": "q25.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 155067896,
+          "end": 158073984,
+          "name": "q25.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 158073984,
+          "end": 160074579,
+          "name": "q25.31",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 160074579,
+          "end": 162074354,
+          "name": "q25.32",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 162074354,
+          "end": 163774734,
+          "name": "q25.33",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 163774734,
+          "end": 170683909,
+          "name": "q26.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 170683909,
+          "end": 173984304,
+          "name": "q26.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 173984304,
+          "end": 178794975,
+          "name": "q26.31",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 178794975,
+          "end": 182103836,
+          "name": "q26.32",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 182103836,
+          "end": 185805095,
+          "name": "q26.33",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 185805095,
+          "end": 187615802,
+          "name": "q27.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 187615802,
+          "end": 189115680,
+          "name": "q27.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 189115680,
+          "end": 191017553,
+          "name": "q27.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 191017553,
+          "end": 195295941,
+          "name": "q28",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 195295941,
+          "end": 201105948,
+          "name": "q29",
+          "arm": "q",
+          "stain": "gneg"
+        }
+      ]
+    },
+    "NC_060928.1": {
+      "accession": "NC_060928.1",
+      "length": 193574945,
+      "name": "chr4",
+      "aliases": [
+        "4",
+        "CP068274.2",
+        "NC_060928.1",
+        "chr4"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 4469441,
+          "name": "p16.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 4469441,
+          "end": 5971735,
+          "name": "p16.2",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 5971735,
+          "end": 11276065,
+          "name": "p16.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 11276065,
+          "end": 14981780,
+          "name": "p15.33",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 14981780,
+          "end": 17682307,
+          "name": "p15.32",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 17682307,
+          "end": 21281575,
+          "name": "p15.31",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 21281575,
+          "end": 27685358,
+          "name": "p15.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 27685358,
+          "end": 35768949,
+          "name": "p15.1",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 35768949,
+          "end": 41173799,
+          "name": "p14",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 41173799,
+          "end": 44566953,
+          "name": "p13",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 44566953,
+          "end": 48166918,
+          "name": "p12",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 48166918,
+          "end": 50883304,
+          "name": "p11",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 50883304,
+          "end": 55205179,
+          "name": "q11",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 55205179,
+          "end": 61991213,
+          "name": "q12",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 61991213,
+          "end": 68936809,
+          "name": "q13.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 68936809,
+          "end": 72734812,
+          "name": "q13.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 72734812,
+          "end": 78640131,
+          "name": "q13.3",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 78640131,
+          "end": 81340837,
+          "name": "q21.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 81340837,
+          "end": 84829707,
+          "name": "q21.21",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 84829707,
+          "end": 86530115,
+          "name": "q21.22",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 86530115,
+          "end": 89329480,
+          "name": "q21.23",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 89329480,
+          "end": 90429379,
+          "name": "q21.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 90429379,
+          "end": 96127729,
+          "name": "q22.1",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 96127729,
+          "end": 97515472,
+          "name": "q22.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 97515472,
+          "end": 101214669,
+          "name": "q22.3",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 101214669,
+          "end": 103415497,
+          "name": "q23",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 103415497,
+          "end": 110005082,
+          "name": "q24",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 110005082,
+          "end": 116508718,
+          "name": "q25",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 116508718,
+          "end": 123205172,
+          "name": "q26",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 123205172,
+          "end": 126104099,
+          "name": "q27",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 126104099,
+          "end": 131203026,
+          "name": "q28.1",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 131203026,
+          "end": 133404460,
+          "name": "q28.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 133404460,
+          "end": 141823705,
+          "name": "q28.3",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 141823705,
+          "end": 143919702,
+          "name": "q31.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 143919702,
+          "end": 149216051,
+          "name": "q31.21",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 149216051,
+          "end": 150824125,
+          "name": "q31.22",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 150824125,
+          "end": 153521681,
+          "name": "q31.23",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 153521681,
+          "end": 157931811,
+          "name": "q31.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 157931811,
+          "end": 164150415,
+          "name": "q32.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 164150415,
+          "end": 166947399,
+          "name": "q32.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 166947399,
+          "end": 172559730,
+          "name": "q32.3",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 172559730,
+          "end": 174357423,
+          "name": "q33",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 174357423,
+          "end": 178738596,
+          "name": "q34.1",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 178738596,
+          "end": 179939101,
+          "name": "q34.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 179939101,
+          "end": 185641813,
+          "name": "q34.3",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 185641813,
+          "end": 189540361,
+          "name": "q35.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 189540361,
+          "end": 193574945,
+          "name": "q35.2",
+          "arm": "q",
+          "stain": "gpos25"
+        }
+      ]
+    },
+    "NC_060929.1": {
+      "accession": "NC_060929.1",
+      "length": 182045439,
+      "name": "chr5",
+      "aliases": [
+        "5",
+        "CP068273.2",
+        "NC_060929.1",
+        "chr5"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 4327608,
+          "name": "p15.33",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 4327608,
+          "end": 6228676,
+          "name": "p15.32",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 6228676,
+          "end": 9839807,
+          "name": "p15.31",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 9839807,
+          "end": 14939449,
+          "name": "p15.2",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 14939449,
+          "end": 18401838,
+          "name": "p15.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 18401838,
+          "end": 23407694,
+          "name": "p14.3",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 23407694,
+          "end": 24705214,
+          "name": "p14.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 24705214,
+          "end": 29005224,
+          "name": "p14.1",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 29005224,
+          "end": 33919872,
+          "name": "p13.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 33919872,
+          "end": 38649069,
+          "name": "p13.2",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 38649069,
+          "end": 42755507,
+          "name": "p13.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 42755507,
+          "end": 46353204,
+          "name": "p12",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 46353204,
+          "end": 49596581,
+          "name": "p11",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 49596581,
+          "end": 52219190,
+          "name": "q11.1",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 52219190,
+          "end": 60418219,
+          "name": "q11.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 60418219,
+          "end": 64420173,
+          "name": "q12.1",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 64420173,
+          "end": 64720135,
+          "name": "q12.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 64720135,
+          "end": 68222153,
+          "name": "q12.3",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 68222153,
+          "end": 69922486,
+          "name": "q13.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 69922486,
+          "end": 74481329,
+          "name": "q13.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 74481329,
+          "end": 78082577,
+          "name": "q13.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 78082577,
+          "end": 82584664,
+          "name": "q14.1",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 82584664,
+          "end": 83988771,
+          "name": "q14.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 83988771,
+          "end": 93484055,
+          "name": "q14.3",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 93484055,
+          "end": 99403284,
+          "name": "q15",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 99403284,
+          "end": 103908183,
+          "name": "q21.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 103908183,
+          "end": 105604211,
+          "name": "q21.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 105604211,
+          "end": 110710493,
+          "name": "q21.3",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 110710493,
+          "end": 112710455,
+          "name": "q22.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 112710455,
+          "end": 114312885,
+          "name": "q22.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 114312885,
+          "end": 116412397,
+          "name": "q22.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 116412397,
+          "end": 122616882,
+          "name": "q23.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 122616882,
+          "end": 128419736,
+          "name": "q23.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 128419736,
+          "end": 131718996,
+          "name": "q23.3",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 131718996,
+          "end": 137422646,
+          "name": "q31.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 137422646,
+          "end": 140625098,
+          "name": "q31.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 140625098,
+          "end": 145634538,
+          "name": "q31.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 145634538,
+          "end": 150936541,
+          "name": "q32",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 150936541,
+          "end": 153833147,
+          "name": "q33.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 153833147,
+          "end": 156818817,
+          "name": "q33.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 156818817,
+          "end": 161028563,
+          "name": "q33.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 161028563,
+          "end": 169535680,
+          "name": "q34",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 169535680,
+          "end": 173840079,
+          "name": "q35.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 173840079,
+          "end": 177594792,
+          "name": "q35.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 177594792,
+          "end": 182045439,
+          "name": "q35.3",
+          "arm": "q",
+          "stain": "gneg"
+        }
+      ]
+    },
+    "NC_060930.1": {
+      "accession": "NC_060930.1",
+      "length": 172126628,
+      "name": "chr6",
+      "aliases": [
+        "6",
+        "CP068272.2",
+        "NC_060930.1",
+        "chr6"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 2163638,
+          "name": "p25.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 2163638,
+          "end": 4069276,
+          "name": "p25.2",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 4069276,
+          "end": 6969513,
+          "name": "p25.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 6969513,
+          "end": 10467733,
+          "name": "p24.3",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 10467733,
+          "end": 11468370,
+          "name": "p24.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 11468370,
+          "end": 13273264,
+          "name": "p24.1",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 13273264,
+          "end": 15073193,
+          "name": "p23",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 15073193,
+          "end": 25065737,
+          "name": "p22.3",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 25065737,
+          "end": 26968681,
+          "name": "p22.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 26968681,
+          "end": 30364188,
+          "name": "p22.1",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 30364188,
+          "end": 31953196,
+          "name": "p21.33",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 31953196,
+          "end": 33321362,
+          "name": "p21.32",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 33321362,
+          "end": 36420643,
+          "name": "p21.31",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 36420643,
+          "end": 40327879,
+          "name": "p21.2",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 40327879,
+          "end": 46035128,
+          "name": "p21.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 46035128,
+          "end": 51643048,
+          "name": "p12.3",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 51643048,
+          "end": 52839576,
+          "name": "p12.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 52839576,
+          "end": 57039025,
+          "name": "p12.1",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 57039025,
+          "end": 58293239,
+          "name": "p11.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 58293239,
+          "end": 60262393,
+          "name": "p11.1",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 60262393,
+          "end": 63745060,
+          "name": "q11.1",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 63745060,
+          "end": 63845066,
+          "name": "q11.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 63845066,
+          "end": 70378649,
+          "name": "q12",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 70378649,
+          "end": 76377151,
+          "name": "q13",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 76377151,
+          "end": 84423242,
+          "name": "q14.1",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 84423242,
+          "end": 85423294,
+          "name": "q14.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 85423294,
+          "end": 88508804,
+          "name": "q14.3",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 88508804,
+          "end": 93711666,
+          "name": "q15",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 93711666,
+          "end": 100074369,
+          "name": "q16.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 100074369,
+          "end": 101173694,
+          "name": "q16.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 101173694,
+          "end": 106176013,
+          "name": "q16.3",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 106176013,
+          "end": 115383115,
+          "name": "q21",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 115383115,
+          "end": 119084265,
+          "name": "q22.1",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 119084265,
+          "end": 119285071,
+          "name": "q22.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 119285071,
+          "end": 126988674,
+          "name": "q22.31",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 126988674,
+          "end": 127988742,
+          "name": "q22.32",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 127988742,
+          "end": 131194763,
+          "name": "q22.33",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 131194763,
+          "end": 132095087,
+          "name": "q23.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 132095087,
+          "end": 135888233,
+          "name": "q23.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 135888233,
+          "end": 139488489,
+          "name": "q23.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 139488489,
+          "end": 143392072,
+          "name": "q24.1",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 143392072,
+          "end": 146292619,
+          "name": "q24.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 146292619,
+          "end": 149696304,
+          "name": "q24.3",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 149696304,
+          "end": 153301308,
+          "name": "q25.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 153301308,
+          "end": 156401943,
+          "name": "q25.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 156401943,
+          "end": 161852984,
+          "name": "q25.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 161852984,
+          "end": 165464819,
+          "name": "q26",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 165464819,
+          "end": 172126628,
+          "name": "q27",
+          "arm": "q",
+          "stain": "gneg"
+        }
+      ]
+    },
+    "NC_060931.1": {
+      "accession": "NC_060931.1",
+      "length": 160567428,
+      "name": "chr7",
+      "aliases": [
+        "7",
+        "CP068271.2",
+        "NC_060931.1",
+        "chr7"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 2913570,
+          "name": "p22.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 2913570,
+          "end": 4616674,
+          "name": "p22.2",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 4616674,
+          "end": 7319206,
+          "name": "p22.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 7319206,
+          "end": 13832042,
+          "name": "p21.3",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 13832042,
+          "end": 16629717,
+          "name": "p21.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 16629717,
+          "end": 21036083,
+          "name": "p21.1",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 21036083,
+          "end": 25635438,
+          "name": "p15.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 25635438,
+          "end": 28037762,
+          "name": "p15.2",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 28037762,
+          "end": 28937489,
+          "name": "p15.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 28937489,
+          "end": 35040677,
+          "name": "p14.3",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 35040677,
+          "end": 37240409,
+          "name": "p14.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 37240409,
+          "end": 43458167,
+          "name": "p14.1",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 43458167,
+          "end": 45560768,
+          "name": "p13",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 45560768,
+          "end": 49160858,
+          "name": "p12.3",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 49160858,
+          "end": 50661224,
+          "name": "p12.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 50661224,
+          "end": 54061627,
+          "name": "p12.1",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 54061627,
+          "end": 58545293,
+          "name": "p11.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 58545293,
+          "end": 60560735,
+          "name": "p11.1",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 60560735,
+          "end": 62576017,
+          "name": "q11.1",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 62576017,
+          "end": 68720115,
+          "name": "q11.21",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 68720115,
+          "end": 73918537,
+          "name": "q11.22",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 73918537,
+          "end": 79151921,
+          "name": "q11.23",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 79151921,
+          "end": 87949894,
+          "name": "q21.11",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 87949894,
+          "end": 89750628,
+          "name": "q21.12",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 89750628,
+          "end": 92747879,
+          "name": "q21.13",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 92747879,
+          "end": 94542054,
+          "name": "q21.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 94542054,
+          "end": 99630796,
+          "name": "q21.3",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 99630796,
+          "end": 105514255,
+          "name": "q22.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 105514255,
+          "end": 106214835,
+          "name": "q22.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 106214835,
+          "end": 109118351,
+          "name": "q22.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 109118351,
+          "end": 116314793,
+          "name": "q31.1",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 116314793,
+          "end": 119015389,
+          "name": "q31.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 119015389,
+          "end": 122715324,
+          "name": "q31.31",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 122715324,
+          "end": 125416714,
+          "name": "q31.32",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 125416714,
+          "end": 128811644,
+          "name": "q31.33",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 128811644,
+          "end": 130913119,
+          "name": "q32.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 130913119,
+          "end": 132117533,
+          "name": "q32.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 132117533,
+          "end": 134221510,
+          "name": "q32.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 134221510,
+          "end": 139809728,
+          "name": "q33",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 139809728,
+          "end": 144755427,
+          "name": "q34",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 144755427,
+          "end": 149379963,
+          "name": "q35",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 149379963,
+          "end": 153973252,
+          "name": "q36.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 153973252,
+          "end": 156375514,
+          "name": "q36.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 156375514,
+          "end": 160567428,
+          "name": "q36.3",
+          "arm": "q",
+          "stain": "gneg"
+        }
+      ]
+    },
+    "NC_060932.1": {
+      "accession": "NC_060932.1",
+      "length": 146259331,
+      "name": "chr8",
+      "aliases": [
+        "8",
+        "CP068270.2",
+        "NC_060932.1",
+        "chr8"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 2038982,
+          "name": "p23.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 2038982,
+          "end": 6054502,
+          "name": "p23.2",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 6054502,
+          "end": 13066164,
+          "name": "p23.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 13066164,
+          "end": 19465021,
+          "name": "p22",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 19465021,
+          "end": 23774881,
+          "name": "p21.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 23774881,
+          "end": 27777347,
+          "name": "p21.2",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 27777347,
+          "end": 29278158,
+          "name": "p21.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 29278158,
+          "end": 36976053,
+          "name": "p12",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 36976053,
+          "end": 38776976,
+          "name": "p11.23",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 38776976,
+          "end": 40177151,
+          "name": "p11.22",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 40177151,
+          "end": 43469107,
+          "name": "p11.21",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 43469107,
+          "end": 45548958,
+          "name": "p11.1",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 45548958,
+          "end": 47575761,
+          "name": "q11.1",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 47575761,
+          "end": 51673061,
+          "name": "q11.21",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 51673061,
+          "end": 52073547,
+          "name": "q11.22",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 52073547,
+          "end": 54977464,
+          "name": "q11.23",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 54977464,
+          "end": 61023743,
+          "name": "q12.1",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 61023743,
+          "end": 61723740,
+          "name": "q12.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 61723740,
+          "end": 65525777,
+          "name": "q12.3",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 65525777,
+          "end": 67526469,
+          "name": "q13.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 67526469,
+          "end": 70029827,
+          "name": "q13.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 70029827,
+          "end": 72435109,
+          "name": "q13.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 72435109,
+          "end": 75029437,
+          "name": "q21.11",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 75029437,
+          "end": 75129430,
+          "name": "q21.12",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 75129430,
+          "end": 83931590,
+          "name": "q21.13",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 83931590,
+          "end": 87017434,
+          "name": "q21.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 87017434,
+          "end": 93425090,
+          "name": "q21.3",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 93425090,
+          "end": 99025482,
+          "name": "q22.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 99025482,
+          "end": 101626041,
+          "name": "q22.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 101626041,
+          "end": 106227505,
+          "name": "q22.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 106227505,
+          "end": 110628554,
+          "name": "q23.1",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 110628554,
+          "end": 112228628,
+          "name": "q23.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 112228628,
+          "end": 117826624,
+          "name": "q23.3",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 117826624,
+          "end": 119428452,
+          "name": "q24.11",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 119428452,
+          "end": 122630227,
+          "name": "q24.12",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 122630227,
+          "end": 127427152,
+          "name": "q24.13",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 127427152,
+          "end": 131526643,
+          "name": "q24.21",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 131526643,
+          "end": 136517853,
+          "name": "q24.22",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 136517853,
+          "end": 140019529,
+          "name": "q24.23",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 140019529,
+          "end": 146259331,
+          "name": "q24.3",
+          "arm": "q",
+          "stain": "gneg"
+        }
+      ]
+    },
+    "NC_060933.1": {
+      "accession": "NC_060933.1",
+      "length": 150617247,
+      "name": "chr9",
+      "aliases": [
+        "9",
+        "CP068269.2",
+        "NC_060933.1",
+        "chr9"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 2202473,
+          "name": "p24.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 2202473,
+          "end": 4603652,
+          "name": "p24.2",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 4603652,
+          "end": 9019481,
+          "name": "p24.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 9019481,
+          "end": 14209493,
+          "name": "p23",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 14209493,
+          "end": 16611825,
+          "name": "p22.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 16611825,
+          "end": 18513245,
+          "name": "p22.2",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 18513245,
+          "end": 19913875,
+          "name": "p22.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 19913875,
+          "end": 25610359,
+          "name": "p21.3",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 25610359,
+          "end": 28010599,
+          "name": "p21.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 28010599,
+          "end": 33218700,
+          "name": "p21.1",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 33218700,
+          "end": 36322011,
+          "name": "p13.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 36322011,
+          "end": 37923910,
+          "name": "p13.2",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 37923910,
+          "end": 42444392,
+          "name": "p13.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 42444392,
+          "end": 43532602,
+          "name": "p12",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 43532602,
+          "end": 45926964,
+          "name": "p11.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 45926964,
+          "end": 46797682,
+          "name": "p11.1",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 46797682,
+          "end": 49518432,
+          "name": "q11",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 49518432,
+          "end": 66931443,
+          "name": "q12",
+          "arm": "q",
+          "stain": "gvar"
+        },
+        {
+          "start": 66931443,
+          "end": 70740553,
+          "name": "q13",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 70740553,
+          "end": 81466640,
+          "name": "q21.11",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 81466640,
+          "end": 83449676,
+          "name": "q21.12",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 83449676,
+          "end": 88756405,
+          "name": "q21.13",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 88756405,
+          "end": 90657183,
+          "name": "q21.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 90657183,
+          "end": 93652149,
+          "name": "q21.31",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 93652149,
+          "end": 96450330,
+          "name": "q21.32",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 96450330,
+          "end": 99953385,
+          "name": "q21.33",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 99953385,
+          "end": 101362780,
+          "name": "q22.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 101362780,
+          "end": 103366144,
+          "name": "q22.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 103366144,
+          "end": 106067989,
+          "name": "q22.31",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 106067989,
+          "end": 108671778,
+          "name": "q22.32",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 108671778,
+          "end": 111971620,
+          "name": "q22.33",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 111971620,
+          "end": 117574632,
+          "name": "q31.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 117574632,
+          "end": 120669232,
+          "name": "q31.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 120669232,
+          "end": 124271384,
+          "name": "q31.3",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 124271384,
+          "end": 127092454,
+          "name": "q32",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 127092454,
+          "end": 131993831,
+          "name": "q33.1",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 131993831,
+          "end": 135297230,
+          "name": "q33.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 135297230,
+          "end": 139706950,
+          "name": "q33.3",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 139706950,
+          "end": 142804928,
+          "name": "q34.11",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 142804928,
+          "end": 143308266,
+          "name": "q34.12",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 143308266,
+          "end": 145314130,
+          "name": "q34.13",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 145314130,
+          "end": 146716800,
+          "name": "q34.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 146716800,
+          "end": 150617247,
+          "name": "q34.3",
+          "arm": "q",
+          "stain": "gneg"
+        }
+      ]
+    },
+    "NC_060934.1": {
+      "accession": "NC_060934.1",
+      "length": 134758134,
+      "name": "chr10",
+      "aliases": [
+        "10",
+        "CP068268.2",
+        "NC_060934.1",
+        "chr10"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 2999811,
+          "name": "p15.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 2999811,
+          "end": 3803899,
+          "name": "p15.2",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 3803899,
+          "end": 6600140,
+          "name": "p15.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 6600140,
+          "end": 12211271,
+          "name": "p14",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 12211271,
+          "end": 17318428,
+          "name": "p13",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 17318428,
+          "end": 18319354,
+          "name": "p12.33",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 18319354,
+          "end": 18419356,
+          "name": "p12.32",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 18419356,
+          "end": 22319034,
+          "name": "p12.31",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 22319034,
+          "end": 24318538,
+          "name": "p12.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 24318538,
+          "end": 29331681,
+          "name": "p12.1",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 29331681,
+          "end": 31131269,
+          "name": "p11.23",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 31131269,
+          "end": 34228529,
+          "name": "p11.22",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 34228529,
+          "end": 38043841,
+          "name": "p11.21",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 38043841,
+          "end": 40085828,
+          "name": "p11.1",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 40085828,
+          "end": 41898730,
+          "name": "q11.1",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 41898730,
+          "end": 46381005,
+          "name": "q11.21",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 46381005,
+          "end": 49449041,
+          "name": "q11.22",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 49449041,
+          "end": 51948621,
+          "name": "q11.23",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 51948621,
+          "end": 60254318,
+          "name": "q21.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 60254318,
+          "end": 63658144,
+          "name": "q21.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 63658144,
+          "end": 69669152,
+          "name": "q21.3",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 69669152,
+          "end": 73971392,
+          "name": "q22.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 73971392,
+          "end": 76774110,
+          "name": "q22.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 76774110,
+          "end": 81169099,
+          "name": "q22.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 81169099,
+          "end": 86980090,
+          "name": "q23.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 86980090,
+          "end": 88583858,
+          "name": "q23.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 88583858,
+          "end": 91983671,
+          "name": "q23.31",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 91983671,
+          "end": 93182363,
+          "name": "q23.32",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 93182363,
+          "end": 96179180,
+          "name": "q23.33",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 96179180,
+          "end": 98380193,
+          "name": "q24.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 98380193,
+          "end": 100984294,
+          "name": "q24.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 100984294,
+          "end": 102083356,
+          "name": "q24.31",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 102083356,
+          "end": 103986242,
+          "name": "q24.32",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 103986242,
+          "end": 104887391,
+          "name": "q24.33",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 104887391,
+          "end": 110983867,
+          "name": "q25.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 110983867,
+          "end": 113991312,
+          "name": "q25.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 113991312,
+          "end": 118194477,
+          "name": "q25.3",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 118194477,
+          "end": 120797529,
+          "name": "q26.11",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 120797529,
+          "end": 122296091,
+          "name": "q26.12",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 122296091,
+          "end": 126582419,
+          "name": "q26.13",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 126582419,
+          "end": 129725246,
+          "name": "q26.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 129725246,
+          "end": 134758134,
+          "name": "q26.3",
+          "arm": "q",
+          "stain": "gneg"
+        }
+      ]
+    },
+    "NC_060935.1": {
+      "accession": "NC_060935.1",
+      "length": 135127769,
+      "name": "chr11",
+      "aliases": [
+        "11",
+        "CP068267.2",
+        "NC_060935.1",
+        "chr11"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 2889345,
+          "name": "p15.5",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 2889345,
+          "end": 11789203,
+          "name": "p15.4",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 11789203,
+          "end": 13892569,
+          "name": "p15.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 13892569,
+          "end": 16997372,
+          "name": "p15.2",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 16997372,
+          "end": 22120532,
+          "name": "p15.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 22120532,
+          "end": 26340879,
+          "name": "p14.3",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 26340879,
+          "end": 27340466,
+          "name": "p14.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 27340466,
+          "end": 31136090,
+          "name": "p14.1",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 31136090,
+          "end": 36542448,
+          "name": "p13",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 36542448,
+          "end": 43555411,
+          "name": "p12",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 43555411,
+          "end": 48968061,
+          "name": "p11.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 48968061,
+          "end": 51015597,
+          "name": "p11.12",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 51015597,
+          "end": 53416277,
+          "name": "p11.11",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 53416277,
+          "end": 55738337,
+          "name": "q11",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 55738337,
+          "end": 60051280,
+          "name": "q12.1",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 60051280,
+          "end": 61888804,
+          "name": "q12.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 61888804,
+          "end": 63589288,
+          "name": "q12.3",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 63589288,
+          "end": 66094130,
+          "name": "q13.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 66094130,
+          "end": 68706120,
+          "name": "q13.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 68706120,
+          "end": 70520423,
+          "name": "q13.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 70520423,
+          "end": 75429506,
+          "name": "q13.4",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 75429506,
+          "end": 77332929,
+          "name": "q13.5",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 77332929,
+          "end": 85836684,
+          "name": "q14.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 85836684,
+          "end": 88519134,
+          "name": "q14.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 88519134,
+          "end": 92928863,
+          "name": "q14.3",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 92928863,
+          "end": 97406624,
+          "name": "q21",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 97406624,
+          "end": 102302118,
+          "name": "q22.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 102302118,
+          "end": 103003764,
+          "name": "q22.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 103003764,
+          "end": 110610246,
+          "name": "q22.3",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 110610246,
+          "end": 112710438,
+          "name": "q23.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 112710438,
+          "end": 114610447,
+          "name": "q23.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 114610447,
+          "end": 121325059,
+          "name": "q23.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 121325059,
+          "end": 124028615,
+          "name": "q24.1",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 124028615,
+          "end": 127933253,
+          "name": "q24.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 127933253,
+          "end": 130935758,
+          "name": "q24.3",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 130935758,
+          "end": 135127769,
+          "name": "q25",
+          "arm": "q",
+          "stain": "gneg"
+        }
+      ]
+    },
+    "NC_060936.1": {
+      "accession": "NC_060936.1",
+      "length": 133324548,
+      "name": "chr12",
+      "aliases": [
+        "12",
+        "CP068266.2",
+        "NC_060936.1",
+        "chr12"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 3206496,
+          "name": "p13.33",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 3206496,
+          "end": 5306179,
+          "name": "p13.32",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 5306179,
+          "end": 9886156,
+          "name": "p13.31",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 9886156,
+          "end": 12469144,
+          "name": "p13.2",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 12469144,
+          "end": 14477435,
+          "name": "p13.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 14477435,
+          "end": 19678338,
+          "name": "p12.3",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 19678338,
+          "end": 20978622,
+          "name": "p12.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 20978622,
+          "end": 26172544,
+          "name": "p12.1",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 26172544,
+          "end": 27471672,
+          "name": "p11.23",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 27471672,
+          "end": 30374680,
+          "name": "p11.22",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 30374680,
+          "end": 33071188,
+          "name": "p11.21",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 33071188,
+          "end": 35513127,
+          "name": "p11.1",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 35513127,
+          "end": 37741869,
+          "name": "q11",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 37741869,
+          "end": 45959545,
+          "name": "q12",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 45959545,
+          "end": 48662027,
+          "name": "q13.11",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 48662027,
+          "end": 51062917,
+          "name": "q13.12",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 51062917,
+          "end": 54466577,
+          "name": "q13.13",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 54466577,
+          "end": 56167601,
+          "name": "q13.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 56167601,
+          "end": 57668365,
+          "name": "q13.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 57668365,
+          "end": 62678775,
+          "name": "q14.1",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 62678775,
+          "end": 64679035,
+          "name": "q14.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 64679035,
+          "end": 67279394,
+          "name": "q14.3",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 67279394,
+          "end": 71079501,
+          "name": "q15",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 71079501,
+          "end": 75274601,
+          "name": "q21.1",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 75274601,
+          "end": 79878671,
+          "name": "q21.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 79878671,
+          "end": 86280942,
+          "name": "q21.31",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 86280942,
+          "end": 88581935,
+          "name": "q21.32",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 88581935,
+          "end": 92177463,
+          "name": "q21.33",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 92177463,
+          "end": 95779143,
+          "name": "q22",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 95779143,
+          "end": 101161710,
+          "name": "q23.1",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 101161710,
+          "end": 103460805,
+          "name": "q23.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 103460805,
+          "end": 108574599,
+          "name": "q23.3",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 108574599,
+          "end": 111279651,
+          "name": "q24.11",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 111279651,
+          "end": 111876909,
+          "name": "q24.12",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 111876909,
+          "end": 113875849,
+          "name": "q24.13",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 113875849,
+          "end": 116381153,
+          "name": "q24.21",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 116381153,
+          "end": 117687226,
+          "name": "q24.22",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 117687226,
+          "end": 120287197,
+          "name": "q24.23",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 120287197,
+          "end": 125408188,
+          "name": "q24.31",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 125408188,
+          "end": 128730796,
+          "name": "q24.32",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 128730796,
+          "end": 133324548,
+          "name": "q24.33",
+          "arm": "q",
+          "stain": "gneg"
+        }
+      ]
+    },
+    "NC_060937.1": {
+      "accession": "NC_060937.1",
+      "length": 113566686,
+      "name": "chr13",
+      "aliases": [
+        "13",
+        "CP068265.2",
+        "NC_060937.1",
+        "chr13"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 4567913,
+          "name": "p13",
+          "arm": "p",
+          "stain": "gvar"
+        },
+        {
+          "start": 4567913,
+          "end": 10029562,
+          "name": "p12",
+          "arm": "p",
+          "stain": "stalk"
+        },
+        {
+          "start": 10029562,
+          "end": 16384947,
+          "name": "p11.2",
+          "arm": "p",
+          "stain": "gvar"
+        },
+        {
+          "start": 16384947,
+          "end": 17576602,
+          "name": "p11.1",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 17576602,
+          "end": 18094743,
+          "name": "q11",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 18094743,
+          "end": 21797623,
+          "name": "q12.11",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 21797623,
+          "end": 24108235,
+          "name": "q12.12",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 24108235,
+          "end": 26420720,
+          "name": "q12.13",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 26420720,
+          "end": 27522230,
+          "name": "q12.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 27522230,
+          "end": 30823418,
+          "name": "q12.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 30823418,
+          "end": 32617334,
+          "name": "q13.1",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 32617334,
+          "end": 34118269,
+          "name": "q13.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 34118269,
+          "end": 38718394,
+          "name": "q13.3",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 38718394,
+          "end": 43819777,
+          "name": "q14.11",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 43819777,
+          "end": 44420051,
+          "name": "q14.12",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 44420051,
+          "end": 45921252,
+          "name": "q14.13",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 45921252,
+          "end": 49520618,
+          "name": "q14.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 49520618,
+          "end": 53916044,
+          "name": "q14.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 53916044,
+          "end": 58219746,
+          "name": "q21.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 58219746,
+          "end": 61020124,
+          "name": "q21.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 61020124,
+          "end": 64418827,
+          "name": "q21.31",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 64418827,
+          "end": 67322320,
+          "name": "q21.32",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 67322320,
+          "end": 72021474,
+          "name": "q21.33",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 72021474,
+          "end": 74123996,
+          "name": "q22.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 74123996,
+          "end": 75923712,
+          "name": "q22.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 75923712,
+          "end": 77725243,
+          "name": "q22.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 77725243,
+          "end": 86303655,
+          "name": "q31.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 86303655,
+          "end": 88604095,
+          "name": "q31.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 88604095,
+          "end": 93603590,
+          "name": "q31.3",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 93603590,
+          "end": 96706317,
+          "name": "q32.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 96706317,
+          "end": 97909939,
+          "name": "q32.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 97909939,
+          "end": 100315089,
+          "name": "q32.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 100315089,
+          "end": 103418692,
+          "name": "q33.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 103418692,
+          "end": 105620405,
+          "name": "q33.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 105620405,
+          "end": 108828306,
+          "name": "q33.3",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 108828306,
+          "end": 113566686,
+          "name": "q34",
+          "arm": "q",
+          "stain": "gneg"
+        }
+      ]
+    },
+    "NC_060938.1": {
+      "accession": "NC_060938.1",
+      "length": 101161492,
+      "name": "chr14",
+      "aliases": [
+        "14",
+        "CP068264.2",
+        "NC_060938.1",
+        "chr14"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 3402172,
+          "name": "p13",
+          "arm": "p",
+          "stain": "gvar"
+        },
+        {
+          "start": 3402172,
+          "end": 7560385,
+          "name": "p12",
+          "arm": "p",
+          "stain": "stalk"
+        },
+        {
+          "start": 7560385,
+          "end": 15215295,
+          "name": "p11.2",
+          "arm": "p",
+          "stain": "gvar"
+        },
+        {
+          "start": 15215295,
+          "end": 16254831,
+          "name": "p11.1",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 16254831,
+          "end": 17199882,
+          "name": "q11.1",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 17199882,
+          "end": 18298313,
+          "name": "q11.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 18298313,
+          "end": 27096896,
+          "name": "q12",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 27096896,
+          "end": 28999171,
+          "name": "q13.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 28999171,
+          "end": 30288797,
+          "name": "q13.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 30288797,
+          "end": 31589055,
+          "name": "q13.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 31589055,
+          "end": 37191028,
+          "name": "q21.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 37191028,
+          "end": 40898832,
+          "name": "q21.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 40898832,
+          "end": 44606207,
+          "name": "q21.3",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 44606207,
+          "end": 47808271,
+          "name": "q22.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 47808271,
+          "end": 49205176,
+          "name": "q22.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 49205176,
+          "end": 51806957,
+          "name": "q22.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 51806957,
+          "end": 55806586,
+          "name": "q23.1",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 55806586,
+          "end": 58507715,
+          "name": "q23.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 58507715,
+          "end": 61607123,
+          "name": "q23.3",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 61607123,
+          "end": 64007668,
+          "name": "q24.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 64007668,
+          "end": 67506518,
+          "name": "q24.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 67506518,
+          "end": 73008616,
+          "name": "q24.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 73008616,
+          "end": 77312020,
+          "name": "q31.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 77312020,
+          "end": 78613483,
+          "name": "q31.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 78613483,
+          "end": 83523641,
+          "name": "q31.3",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 83523641,
+          "end": 85625240,
+          "name": "q32.11",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 85625240,
+          "end": 88427273,
+          "name": "q32.12",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 88427273,
+          "end": 90031477,
+          "name": "q32.13",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 90031477,
+          "end": 95135433,
+          "name": "q32.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 95135433,
+          "end": 96936346,
+          "name": "q32.31",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 96936346,
+          "end": 97736032,
+          "name": "q32.32",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 97736032,
+          "end": 101161492,
+          "name": "q32.33",
+          "arm": "q",
+          "stain": "gneg"
+        }
+      ]
+    },
+    "NC_060939.1": {
+      "accession": "NC_060939.1",
+      "length": 99753195,
+      "name": "chr15",
+      "aliases": [
+        "15",
+        "CP068263.2",
+        "NC_060939.1",
+        "chr15"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 4107837,
+          "name": "p13",
+          "arm": "p",
+          "stain": "gvar"
+        },
+        {
+          "start": 4107837,
+          "end": 9487157,
+          "name": "p12",
+          "arm": "p",
+          "stain": "stalk"
+        },
+        {
+          "start": 9487157,
+          "end": 17115952,
+          "name": "p11.2",
+          "arm": "p",
+          "stain": "gvar"
+        },
+        {
+          "start": 17115952,
+          "end": 18583122,
+          "name": "p11.1",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 18583122,
+          "end": 20050193,
+          "name": "q11.1",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 20050193,
+          "end": 23236964,
+          "name": "q11.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 23236964,
+          "end": 25542506,
+          "name": "q12",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 25542506,
+          "end": 27791711,
+          "name": "q13.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 27791711,
+          "end": 28693986,
+          "name": "q13.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 28693986,
+          "end": 31196487,
+          "name": "q13.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 31196487,
+          "end": 37605195,
+          "name": "q14",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 37605195,
+          "end": 40306040,
+          "name": "q15.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 40306040,
+          "end": 41107300,
+          "name": "q15.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 41107300,
+          "end": 42307677,
+          "name": "q15.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 42307677,
+          "end": 47008200,
+          "name": "q21.1",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 47008200,
+          "end": 50408265,
+          "name": "q21.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 50408265,
+          "end": 56602018,
+          "name": "q21.3",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 56602018,
+          "end": 56802078,
+          "name": "q22.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 56802078,
+          "end": 61204679,
+          "name": "q22.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 61204679,
+          "end": 64721821,
+          "name": "q22.31",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 64721821,
+          "end": 64821874,
+          "name": "q22.32",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 64821874,
+          "end": 65021911,
+          "name": "q22.33",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 65021911,
+          "end": 70217331,
+          "name": "q23",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 70217331,
+          "end": 72769881,
+          "name": "q24.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 72769881,
+          "end": 74171079,
+          "name": "q24.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 74171079,
+          "end": 75862542,
+          "name": "q24.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 75862542,
+          "end": 79264071,
+          "name": "q25.1",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 79264071,
+          "end": 82452409,
+          "name": "q25.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 82452409,
+          "end": 86254599,
+          "name": "q25.3",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 86254599,
+          "end": 91561911,
+          "name": "q26.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 91561911,
+          "end": 95765652,
+          "name": "q26.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 95765652,
+          "end": 99753195,
+          "name": "q26.3",
+          "arm": "q",
+          "stain": "gneg"
+        }
+      ]
+    },
+    "NC_060940.1": {
+      "accession": "NC_060940.1",
+      "length": 96330374,
+      "name": "chr16",
+      "aliases": [
+        "16",
+        "CP068262.2",
+        "NC_060940.1",
+        "chr16"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 7831636,
+          "name": "p13.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 7831636,
+          "end": 10435669,
+          "name": "p13.2",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 10435669,
+          "end": 12537038,
+          "name": "p13.13",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 12537038,
+          "end": 14737521,
+          "name": "p13.12",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 14737521,
+          "end": 16712187,
+          "name": "p13.11",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 16712187,
+          "end": 21130950,
+          "name": "p12.3",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 21130950,
+          "end": 25805173,
+          "name": "p12.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 25805173,
+          "end": 30390403,
+          "name": "p12.1",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 30390403,
+          "end": 37641383,
+          "name": "p11.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 37641383,
+          "end": 39240852,
+          "name": "p11.1",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 39240852,
+          "end": 40947056,
+          "name": "q11.1",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 40947056,
+          "end": 52796807,
+          "name": "q11.2",
+          "arm": "q",
+          "stain": "gvar"
+        },
+        {
+          "start": 52796807,
+          "end": 58397876,
+          "name": "q12.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 58397876,
+          "end": 61794998,
+          "name": "q12.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 61794998,
+          "end": 63095972,
+          "name": "q13",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 63095972,
+          "end": 72394295,
+          "name": "q21",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 72394295,
+          "end": 76611173,
+          "name": "q22.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 76611173,
+          "end": 78617811,
+          "name": "q22.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 78617811,
+          "end": 79917729,
+          "name": "q22.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 79917729,
+          "end": 85256228,
+          "name": "q23.1",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 85256228,
+          "end": 87661662,
+          "name": "q23.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 87661662,
+          "end": 90166083,
+          "name": "q23.3",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 90166083,
+          "end": 93070234,
+          "name": "q24.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 93070234,
+          "end": 94583326,
+          "name": "q24.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 94583326,
+          "end": 96330374,
+          "name": "q24.3",
+          "arm": "q",
+          "stain": "gneg"
+        }
+      ]
+    },
+    "NC_060941.1": {
+      "accession": "NC_060941.1",
+      "length": 84276897,
+      "name": "chr17",
+      "aliases": [
+        "17",
+        "CP068261.2",
+        "NC_060941.1",
+        "chr17"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 3288941,
+          "name": "p13.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 3288941,
+          "end": 6400012,
+          "name": "p13.2",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 6400012,
+          "end": 10707908,
+          "name": "p13.1",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 10707908,
+          "end": 16002309,
+          "name": "p12",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 16002309,
+          "end": 22977927,
+          "name": "p11.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 22977927,
+          "end": 25407378,
+          "name": "p11.1",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 25407378,
+          "end": 28341452,
+          "name": "q11.1",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 28341452,
+          "end": 34446012,
+          "name": "q11.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 34446012,
+          "end": 40663561,
+          "name": "q12",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 40663561,
+          "end": 41063885,
+          "name": "q21.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 41063885,
+          "end": 43657141,
+          "name": "q21.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 43657141,
+          "end": 47661458,
+          "name": "q21.31",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 47661458,
+          "end": 50163080,
+          "name": "q21.32",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 50163080,
+          "end": 52967757,
+          "name": "q21.33",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 52967757,
+          "end": 60368167,
+          "name": "q22",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 60368167,
+          "end": 61068949,
+          "name": "q23.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 61068949,
+          "end": 63970246,
+          "name": "q23.2",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 63970246,
+          "end": 65469760,
+          "name": "q23.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 65469760,
+          "end": 67070785,
+          "name": "q24.1",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 67070785,
+          "end": 69976574,
+          "name": "q24.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 69976574,
+          "end": 73787768,
+          "name": "q24.3",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 73787768,
+          "end": 77692007,
+          "name": "q25.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 77692007,
+          "end": 78093613,
+          "name": "q25.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 78093613,
+          "end": 84276897,
+          "name": "q25.3",
+          "arm": "q",
+          "stain": "gneg"
+        }
+      ]
+    },
+    "NC_060942.1": {
+      "accession": "NC_060942.1",
+      "length": 80542538,
+      "name": "chr18",
+      "aliases": [
+        "18",
+        "CP068260.2",
+        "NC_060942.1",
+        "chr18"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 3055503,
+          "name": "p11.32",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 3055503,
+          "end": 7363114,
+          "name": "p11.31",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 7363114,
+          "end": 8663156,
+          "name": "p11.23",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 8663156,
+          "end": 11062106,
+          "name": "p11.22",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 11062106,
+          "end": 15561210,
+          "name": "p11.21",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 15561210,
+          "end": 18538959,
+          "name": "p11.1",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 18538959,
+          "end": 21685060,
+          "name": "q11.1",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 21685060,
+          "end": 27694024,
+          "name": "q11.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 27694024,
+          "end": 35291319,
+          "name": "q12.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 35291319,
+          "end": 39695477,
+          "name": "q12.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 39695477,
+          "end": 46090953,
+          "name": "q12.3",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 46090953,
+          "end": 50901745,
+          "name": "q21.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 50901745,
+          "end": 56402692,
+          "name": "q21.2",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 56402692,
+          "end": 58801152,
+          "name": "q21.31",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 58801152,
+          "end": 61503246,
+          "name": "q21.32",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 61503246,
+          "end": 64105093,
+          "name": "q21.33",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 64105093,
+          "end": 69316653,
+          "name": "q22.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 69316653,
+          "end": 71221701,
+          "name": "q22.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 71221701,
+          "end": 75629292,
+          "name": "q22.3",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 75629292,
+          "end": 80542538,
+          "name": "q23",
+          "arm": "q",
+          "stain": "gneg"
+        }
+      ]
+    },
+    "NC_060943.1": {
+      "accession": "NC_060943.1",
+      "length": 61707364,
+      "name": "chr19",
+      "aliases": [
+        "19",
+        "CP068259.2",
+        "NC_060943.1",
+        "chr19"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 6889319,
+          "name": "p13.3",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 6889319,
+          "end": 12724341,
+          "name": "p13.2",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 12724341,
+          "end": 13926177,
+          "name": "p13.13",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 13926177,
+          "end": 16234072,
+          "name": "p13.12",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 16234072,
+          "end": 20037734,
+          "name": "p13.11",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 20037734,
+          "end": 24350192,
+          "name": "p12",
+          "arm": "p",
+          "stain": "gvar"
+        },
+        {
+          "start": 24350192,
+          "end": 27581032,
+          "name": "p11",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 27581032,
+          "end": 29581153,
+          "name": "q11",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 29581153,
+          "end": 34418520,
+          "name": "q12",
+          "arm": "q",
+          "stain": "gvar"
+        },
+        {
+          "start": 34418520,
+          "end": 37644588,
+          "name": "q13.11",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 37644588,
+          "end": 40601537,
+          "name": "q13.12",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 40601537,
+          "end": 41002157,
+          "name": "q13.13",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 41002157,
+          "end": 45718957,
+          "name": "q13.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 45718957,
+          "end": 47524747,
+          "name": "q13.31",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 47524747,
+          "end": 50330819,
+          "name": "q13.32",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 50330819,
+          "end": 53989631,
+          "name": "q13.33",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 53989631,
+          "end": 56182556,
+          "name": "q13.41",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 56182556,
+          "end": 58899358,
+          "name": "q13.42",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 58899358,
+          "end": 61707364,
+          "name": "q13.43",
+          "arm": "q",
+          "stain": "gpos25"
+        }
+      ]
+    },
+    "NC_060944.1": {
+      "accession": "NC_060944.1",
+      "length": 66210255,
+      "name": "chr20",
+      "aliases": [
+        "20",
+        "CP068258.2",
+        "NC_060944.1",
+        "chr20"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 5139423,
+          "name": "p13",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 5139423,
+          "end": 9242915,
+          "name": "p12.3",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 9242915,
+          "end": 12043277,
+          "name": "p12.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 12043277,
+          "end": 17951106,
+          "name": "p12.1",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 17951106,
+          "end": 21359369,
+          "name": "p11.23",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 21359369,
+          "end": 22357561,
+          "name": "p11.22",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 22357561,
+          "end": 26404319,
+          "name": "p11.21",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 26404319,
+          "end": 28870055,
+          "name": "p11.1",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 28870055,
+          "end": 31233099,
+          "name": "q11.1",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 31233099,
+          "end": 35226554,
+          "name": "q11.21",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 35226554,
+          "end": 37520975,
+          "name": "q11.22",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 37520975,
+          "end": 40730034,
+          "name": "q11.23",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 40730034,
+          "end": 44834038,
+          "name": "q12",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 44834038,
+          "end": 45233263,
+          "name": "q13.11",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 45233263,
+          "end": 49539094,
+          "name": "q13.12",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 49539094,
+          "end": 52970605,
+          "name": "q13.13",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 52970605,
+          "end": 58177493,
+          "name": "q13.2",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 58177493,
+          "end": 59578060,
+          "name": "q13.31",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 59578060,
+          "end": 61484264,
+          "name": "q13.32",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 61484264,
+          "end": 66210255,
+          "name": "q13.33",
+          "arm": "q",
+          "stain": "gneg"
+        }
+      ]
+    },
+    "NC_060945.1": {
+      "accession": "NC_060945.1",
+      "length": 45090682,
+      "name": "chr21",
+      "aliases": [
+        "21",
+        "CP068257.2",
+        "NC_060945.1",
+        "chr21"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    },
+    "NC_060946.1": {
+      "accession": "NC_060946.1",
+      "length": 51324926,
+      "name": "chr22",
+      "aliases": [
+        "22",
+        "CP068256.2",
+        "NC_060946.1",
+        "chr22"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 4342853,
+          "name": "p13",
+          "arm": "p",
+          "stain": "gvar"
+        },
+        {
+          "start": 4342853,
+          "end": 9493674,
+          "name": "p12",
+          "arm": "p",
+          "stain": "stalk"
+        },
+        {
+          "start": 9493674,
+          "end": 13836533,
+          "name": "p11.2",
+          "arm": "p",
+          "stain": "gvar"
+        },
+        {
+          "start": 13836533,
+          "end": 15149476,
+          "name": "p11.1",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 15149476,
+          "end": 17573398,
+          "name": "q11.1",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 17573398,
+          "end": 22113481,
+          "name": "q11.21",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 22113481,
+          "end": 23522872,
+          "name": "q11.22",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 23522872,
+          "end": 25961147,
+          "name": "q11.23",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 25961147,
+          "end": 29663505,
+          "name": "q12.1",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 29663505,
+          "end": 32264007,
+          "name": "q12.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 32264007,
+          "end": 37659920,
+          "name": "q12.3",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 37659920,
+          "end": 41071957,
+          "name": "q13.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 41071957,
+          "end": 44282889,
+          "name": "q13.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 44282889,
+          "end": 48592476,
+          "name": "q13.31",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 48592476,
+          "end": 49604335,
+          "name": "q13.32",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 49604335,
+          "end": 51324926,
+          "name": "q13.33",
+          "arm": "q",
+          "stain": "gneg"
+        }
+      ]
+    },
+    "NC_060947.1": {
+      "accession": "NC_060947.1",
+      "length": 154259566,
+      "name": "chrX",
+      "aliases": [
+        "CP068255.2",
+        "NC_060947.1",
+        "X",
+        "chrX"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 3944796,
+          "name": "p22.33",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 3944796,
+          "end": 5652276,
+          "name": "p22.32",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 5652276,
+          "end": 9182594,
+          "name": "p22.31",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 9182594,
+          "end": 16982597,
+          "name": "p22.2",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 16982597,
+          "end": 18782737,
+          "name": "p22.13",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 18782737,
+          "end": 21483312,
+          "name": "p22.12",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 21483312,
+          "end": 24484237,
+          "name": "p22.11",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 24484237,
+          "end": 28892068,
+          "name": "p21.3",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 28892068,
+          "end": 31098156,
+          "name": "p21.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 31098156,
+          "end": 37203573,
+          "name": "p21.1",
+          "arm": "p",
+          "stain": "gpos100"
+        },
+        {
+          "start": 37203573,
+          "end": 41906024,
+          "name": "p11.4",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 41906024,
+          "end": 47009888,
+          "name": "p11.3",
+          "arm": "p",
+          "stain": "gpos75"
+        },
+        {
+          "start": 47009888,
+          "end": 49417662,
+          "name": "p11.23",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 49417662,
+          "end": 54090881,
+          "name": "p11.22",
+          "arm": "p",
+          "stain": "gpos25"
+        },
+        {
+          "start": 54090881,
+          "end": 57400811,
+          "name": "p11.21",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 57400811,
+          "end": 60303612,
+          "name": "p11.1",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 60303612,
+          "end": 62225275,
+          "name": "q11.1",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 62225275,
+          "end": 63825591,
+          "name": "q11.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 63825591,
+          "end": 66933457,
+          "name": "q12",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 66933457,
+          "end": 71433508,
+          "name": "q13.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 71433508,
+          "end": 73133628,
+          "name": "q13.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 73133628,
+          "end": 75233853,
+          "name": "q13.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 75233853,
+          "end": 83828518,
+          "name": "q21.1",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 83828518,
+          "end": 85427981,
+          "name": "q21.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 85427981,
+          "end": 91150234,
+          "name": "q21.31",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 91150234,
+          "end": 92745170,
+          "name": "q21.32",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 92745170,
+          "end": 97541699,
+          "name": "q21.33",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 97541699,
+          "end": 101746979,
+          "name": "q22.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 101746979,
+          "end": 102931146,
+          "name": "q22.2",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 102931146,
+          "end": 107847498,
+          "name": "q22.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 107847498,
+          "end": 115776569,
+          "name": "q23",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 115776569,
+          "end": 120099927,
+          "name": "q24",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 120099927,
+          "end": 127818782,
+          "name": "q25",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 127818782,
+          "end": 129624103,
+          "name": "q26.1",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 129624103,
+          "end": 132825159,
+          "name": "q26.2",
+          "arm": "q",
+          "stain": "gpos25"
+        },
+        {
+          "start": 132825159,
+          "end": 137210433,
+          "name": "q26.3",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 137210433,
+          "end": 139517370,
+          "name": "q27.1",
+          "arm": "q",
+          "stain": "gpos75"
+        },
+        {
+          "start": 139517370,
+          "end": 141308643,
+          "name": "q27.2",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 141308643,
+          "end": 146265526,
+          "name": "q27.3",
+          "arm": "q",
+          "stain": "gpos100"
+        },
+        {
+          "start": 146265526,
+          "end": 154259566,
+          "name": "q28",
+          "arm": "q",
+          "stain": "gneg"
+        }
+      ]
+    },
+    "NC_060948.1": {
+      "accession": "NC_060948.1",
+      "length": 62460029,
+      "name": "chrY",
+      "aliases": [
+        "CP086569.2",
+        "NC_060948.1",
+        "Y",
+        "chrY"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": [
+        {
+          "start": 0,
+          "end": 327430,
+          "name": "p11.32",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 327430,
+          "end": 654862,
+          "name": "p11.31",
+          "arm": "p",
+          "stain": "gpos50"
+        },
+        {
+          "start": 654862,
+          "end": 11241806,
+          "name": "p11.2",
+          "arm": "p",
+          "stain": "gneg"
+        },
+        {
+          "start": 11241806,
+          "end": 11350924,
+          "name": "p11.1",
+          "arm": "p",
+          "stain": "acen"
+        },
+        {
+          "start": 11350924,
+          "end": 11569221,
+          "name": "q11.1",
+          "arm": "q",
+          "stain": "acen"
+        },
+        {
+          "start": 11569221,
+          "end": 13307634,
+          "name": "q11.21",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 13307634,
+          "end": 18006518,
+          "name": "q11.221",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 18006518,
+          "end": 20506564,
+          "name": "q11.222",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 20506564,
+          "end": 25976189,
+          "name": "q11.223",
+          "arm": "q",
+          "stain": "gpos50"
+        },
+        {
+          "start": 25976189,
+          "end": 29032171,
+          "name": "q11.23",
+          "arm": "q",
+          "stain": "gneg"
+        },
+        {
+          "start": 29032171,
+          "end": 62460029,
+          "name": "q12",
+          "arm": "q",
+          "stain": "gvar"
+        }
+      ]
+    }
+  },
+  "source": "https://api.ncbi.nlm.nih.gov/datasets/v2/genome/accession/GCF_009914755.1/dataset_report",
+  "cytoband_source": "https://ftp.ncbi.nlm.nih.gov/pub/gdp/ideogram_9606_GCF_009914755.1_850_V1",
+  "warnings": [
+    "NCBI cytobands rejected for 21: invalid or overlapping genomic boundaries."
+  ]
+}

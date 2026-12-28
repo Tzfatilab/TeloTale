@@ -1,0 +1,271 @@
+{
+  "accession": "GCA_050437135.1",
+  "name": "T2T_mhaESC_v1.0",
+  "organism": "Mus musculus",
+  "taxonomy_id": 10090,
+  "sequences": {
+    "CM115050.1": {
+      "accession": "CM115050.1",
+      "length": 206961486,
+      "name": "Chr01",
+      "aliases": [
+        "1",
+        "CM115050.1",
+        "Chr01"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    },
+    "CM115051.1": {
+      "accession": "CM115051.1",
+      "length": 188881415,
+      "name": "Chr02",
+      "aliases": [
+        "2",
+        "CM115051.1",
+        "Chr02"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    },
+    "CM115052.1": {
+      "accession": "CM115052.1",
+      "length": 162564770,
+      "name": "Chr03",
+      "aliases": [
+        "3",
+        "CM115052.1",
+        "Chr03"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    },
+    "CM115053.1": {
+      "accession": "CM115053.1",
+      "length": 158377951,
+      "name": "Chr04",
+      "aliases": [
+        "4",
+        "CM115053.1",
+        "Chr04"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    },
+    "CM115054.1": {
+      "accession": "CM115054.1",
+      "length": 162454759,
+      "name": "Chr05",
+      "aliases": [
+        "5",
+        "CM115054.1",
+        "Chr05"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    },
+    "CM115055.1": {
+      "accession": "CM115055.1",
+      "length": 151688775,
+      "name": "Chr06",
+      "aliases": [
+        "6",
+        "CM115055.1",
+        "Chr06"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    },
+    "CM115056.1": {
+      "accession": "CM115056.1",
+      "length": 159083935,
+      "name": "Chr07",
+      "aliases": [
+        "7",
+        "CM115056.1",
+        "Chr07"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    },
+    "CM115057.1": {
+      "accession": "CM115057.1",
+      "length": 141298708,
+      "name": "Chr08",
+      "aliases": [
+        "8",
+        "CM115057.1",
+        "Chr08"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    },
+    "CM115058.1": {
+      "accession": "CM115058.1",
+      "length": 132600537,
+      "name": "Chr09",
+      "aliases": [
+        "9",
+        "CM115058.1",
+        "Chr09"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    },
+    "CM115059.1": {
+      "accession": "CM115059.1",
+      "length": 136071582,
+      "name": "Chr10",
+      "aliases": [
+        "10",
+        "CM115059.1",
+        "Chr10"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    },
+    "CM115060.1": {
+      "accession": "CM115060.1",
+      "length": 129838740,
+      "name": "Chr11",
+      "aliases": [
+        "11",
+        "CM115060.1",
+        "Chr11"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    },
+    "CM115061.1": {
+      "accession": "CM115061.1",
+      "length": 121771411,
+      "name": "Chr12",
+      "aliases": [
+        "12",
+        "CM115061.1",
+        "Chr12"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    },
+    "CM115062.1": {
+      "accession": "CM115062.1",
+      "length": 128891460,
+      "name": "Chr13",
+      "aliases": [
+        "13",
+        "CM115062.1",
+        "Chr13"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    },
+    "CM115063.1": {
+      "accession": "CM115063.1",
+      "length": 132554820,
+      "name": "Chr14",
+      "aliases": [
+        "14",
+        "CM115063.1",
+        "Chr14"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    },
+    "CM115064.1": {
+      "accession": "CM115064.1",
+      "length": 109925427,
+      "name": "Chr15",
+      "aliases": [
+        "15",
+        "CM115064.1",
+        "Chr15"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    },
+    "CM115065.1": {
+      "accession": "CM115065.1",
+      "length": 109580749,
+      "name": "Chr16",
+      "aliases": [
+        "16",
+        "CM115065.1",
+        "Chr16"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    },
+    "CM115066.1": {
+      "accession": "CM115066.1",
+      "length": 104712397,
+      "name": "Chr17",
+      "aliases": [
+        "17",
+        "CM115066.1",
+        "Chr17"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    },
+    "CM115067.1": {
+      "accession": "CM115067.1",
+      "length": 98089046,
+      "name": "Chr18",
+      "aliases": [
+        "18",
+        "CM115067.1",
+        "Chr18"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    },
+    "CM115068.1": {
+      "accession": "CM115068.1",
+      "length": 66578199,
+      "name": "Chr19",
+      "aliases": [
+        "19",
+        "CM115068.1",
+        "Chr19"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    },
+    "CM115069.1": {
+      "accession": "CM115069.1",
+      "length": 170983574,
+      "name": "ChrX",
+      "aliases": [
+        "CM115069.1",
+        "ChrX",
+        "X"
+      ],
+      "role": "assembled-molecule",
+      "topology": null,
+      "bands": []
+    }
+  },
+  "source": "https://api.ncbi.nlm.nih.gov/datasets/v2/genome/accession/GCA_050437135.1/dataset_report",
+  "cytoband_source": null,
+  "warnings": []
+}

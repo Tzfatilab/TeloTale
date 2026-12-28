@@ -151,8 +151,8 @@ class PostAnalyzer(ProcessorBase):
             post_analysis_params.get('run_methylation_analysis', True) and run_methylation)
         pipeline_config['stop_on_error'] = post_analysis_params.get('stop_on_error', True)
         pipeline_config['mapping_analysis'].update(mapping_params)
-        if pipeline_config['run_methylation_analysis']:
-            # Modkit must use the same reference as alignment.
+        if run_mapping or pipeline_config['run_methylation_analysis']:
+            # Retain the alignment reference for genomic report coordinates and Modkit.
             pipeline_config['mapping_analysis']['reference_path'] = config_mgr.get_reference_path(
                 pipeline_config['organism'])
         if run_mapping:

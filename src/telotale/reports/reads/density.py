@@ -160,7 +160,7 @@ def read_track_data(read, folder=None):
         for record in read.alignments.value:
             alignment = {key: value.value for key, value in record.items()
                 if key in ('reference', 'display_reference', 'chromosome', 'arm', 'strand', 'raw', 'normalized',
-                           'query_interval', 'query_strand', 'mapq')
+                           'query_interval', 'query_strand', 'mapq', 'cigar')
                 and value.status == 'available'}
             query = record.get('query_interval')
             if query and query.status != 'available':
@@ -171,4 +171,4 @@ def read_track_data(read, folder=None):
 
 # Keep browser presentation separate from Python data preparation. The asset is
 # embedded in the generated HTML, so the report remains usable offline.
-READ_TRACK_SCRIPT = '<script>\n' + (Path(__file__).parents[1] / 'assets' / 'read_density.js').read_text(encoding='utf-8') + '\n</script>'
+READ_TRACK_SCRIPT = '<script>\n' + (Path(__file__).parents[1] / 'assets' / 'genomic_mapping.js').read_text(encoding='utf-8') + '\n' + (Path(__file__).parents[1] / 'assets' / 'read_density.js').read_text(encoding='utf-8') + '\n</script>'

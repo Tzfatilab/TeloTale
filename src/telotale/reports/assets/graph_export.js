@@ -106,7 +106,7 @@
     if(layout.meta?.barcodeLengthScale){width=Math.max(1100,figure.data.length*60);height=720;}
     layout.font={family:'Arial, Helvetica, sans-serif',size:12,color:'#222222'};
     layout.paper_bgcolor='white';layout.plot_bgcolor='white';layout.title={text:''};
-    layout.margin={l:tracks?130:heatmap?180:80,r:tracks?240:heatmap?120:30,t:tracks?45:20,b:tracks?80:85,autoexpand:true};
+    layout.margin={l:tracks?130:heatmap?180:80,r:tracks?(graph.reportGenomicModel?25:240):heatmap?120:30,t:tracks?45:20,b:tracks?80:85,autoexpand:true};
     if((layout.annotations||[]).some(a=>a.name==='barcode-selection-scope'))layout.margin.t=Math.max(42,layout.margin.t);
     if(layout.meta?.twoPopulationSummary&&(layout.annotations||[]).some(a=>a.name==='short-telomere-cutoff-label'))layout.margin.t=Math.max(36,layout.margin.t);
     if((layout.annotations||[]).some(a=>a.name==='group-statistics')){
@@ -125,9 +125,9 @@
         axis.zeroline=false;axis.automargin=true;
       }
     });
-    layout.legend=tracks?{...layout.legend,orientation:'v',x:1.02,y:1,xanchor:'left',yanchor:'top',font:{size:11},bgcolor:'rgba(255,255,255,0)'}:
+    layout.legend=tracks?{...layout.legend,orientation:'v',x:graph.reportGenomicModel ? .81 : 1.02,y:1,xanchor:'left',yanchor:'top',font:{size:11},bgcolor:'rgba(255,255,255,0)'}:
       {...layout.legend,orientation:'h',x:.5,xanchor:'center',y:-.14,yanchor:'top',font:{size:11},bgcolor:'rgba(255,255,255,0)'};
-    if(tracks && layout.legend2)layout.legend2={...layout.legend2,orientation:'v',x:1.02,xanchor:'left',y:.62,yanchor:'top',maxheight:.65,font:{size:11}};
+    if(tracks && layout.legend2)layout.legend2={...layout.legend2,orientation:'v',x:graph.reportGenomicModel ? .81 : 1.02,xanchor:'left',y:graph.reportGenomicModel ? layout.yaxis2.domain[1] : .62,yanchor:'top',maxheight:.65,font:{size:11}};
     (layout.annotations||[]).forEach(annotation=>{annotation.font={...annotation.font,family:window.reportVisualizationTheme?.font.family||'Arial, Helvetica, sans-serif',size:annotation.font?.size||12};});
     figure.data.forEach(trace=>{
       if(trace.line?.width>0&&!trace.meta?.twoPopulationRole&&!trace.meta?.preserveVisualForm&&!window.reportVisualization?.readLengthRole(trace))trace.line.width=Math.max(1.5,Math.min(2,trace.line.width));
@@ -161,6 +161,10 @@
     let svg,overlay;
     try {
       await Plotly.newPlot(target,figure.data,layout,{staticPlot:true,displayModeBar:false});
+      if(graph.reportGenomicModel && window.genomicConnector) {
+        const connector=window.genomicConnector(target._fullLayout,graph.reportGenomicModel);
+        await Plotly.relayout(target,{shapes:[...(target.layout.shapes||[]).filter(s=>s.name!=='genomic-connector'),...connector]});
+      }
       svg=svgFromURL(await Plotly.toImage(target,{format:'svg',width,height}));
       overlay=graph.reportExportOverlay?.(Math.max(3,2400/width),target._fullLayout);
     } finally {Plotly.purge(target);target.remove();}
@@ -196,9 +200,13 @@
       if(graph.reportInteractiveRead&&window.renderReadTracks) {
         const payload=JSON.stringify(graph.reportInteractiveRead).replace(/</g,'\\u003c');
         const current=JSON.stringify({data:graph.data,layout:graph.layout}).replace(/</g,'\\u003c');
-        const readRuntime=['reportObservedMotifs','motifDisplayPriority','compareMotifDisplayPriority','selectWholeTvrMatches','readMappingSummary','readRepeatSummary','renderReadTracks']
+        const readRuntime=['reportExpandTrackPayload','reportObservedMotifs','motifDisplayPriority','compareMotifDisplayPriority','selectWholeTvrMatches','readMappingSummary','readRepeatSummary','renderReadTracks']
           .filter(name=>typeof window[name]==='function').map(name=>'window.'+name+'='+window[name].toString()+';').join('');
-        const runtime=sharedRuntime+readRuntime+'Promise.resolve(renderReadTracks(document.querySelector("main"),'+payload+')).then(()=>{const graph=document.querySelector(".read-density-chart"),current='+current+';if(graph)return Plotly.react(graph,current.data,current.layout,{responsive:true,displaylogo:false}).then(()=>graph.reportResizeLayout?.());});';
+        const genomicRuntime=window.reportInstallGenomicMapping
+          ? '('+window.reportInstallGenomicMapping.toString()+')();window.reportReferenceMetadata='+JSON.stringify(window.reportReferenceMetadata||{}).replace(/</g,'\\u003c')+';'
+          : '';
+        const readLoader='window.reportReadTracks=read=>window.reportExpandTrackPayload(read?.track_data)||null;';
+        const runtime=sharedRuntime+genomicRuntime+readRuntime+readLoader+'Promise.resolve(renderReadTracks(document.querySelector("main"),'+payload+')).then(()=>{const graph=document.querySelector(".read-density-chart"),current='+current+';if(graph)return Plotly.react(graph,current.data,current.layout,{responsive:true,displaylogo:false}).then(()=>graph.reportResizeLayout?.());});';
         const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'</title><style id="report-visualization-style">'+sharedStyle+'body{margin:20px;font-family:Arial;color:#14263c}h1{text-align:center;font-size:22px;margin:24px 0;font-weight:700}.read-density-panel>h3{display:none}.read-sequence-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}button,input,select{padding:6px}.note{font-size:13px;color:#65788c}</style></head><body><h1>'+escape(title)+'</h1><main></main><script>'+bundle.replace(/<\/script/gi,'<\\/script')+'<\/script><script>'+runtime.replace(/<\/script/gi,'<\\/script')+'<\/script></body></html>';
         const filename=title.replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-|-$/g,'').slice(0,160)||'plot';
         save(new Blob([html],{type:'text/html;charset=utf-8'}),filename+'.html');return;

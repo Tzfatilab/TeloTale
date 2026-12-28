@@ -98,7 +98,11 @@ class PostAnalysisExecutionChecks(unittest.TestCase):
                 self.assertEqual(config['run_mapping_analysis'], mapping)
                 self.assertFalse(config['run_methylation_analysis'])
                 self.assertFalse(config['stop_on_error'])
-        self.context.config_manager.get_reference_path.assert_not_called()
+                if mapping:
+                    self.assertEqual(config['mapping_analysis']['reference_path'], '/references/human.fasta')
+                else:
+                    self.assertNotIn('reference_path', config['mapping_analysis'])
+        self.assertEqual(self.context.config_manager.get_reference_path.call_count, 4)
 
     def test_refiltering_marker_enables_flat_output(self):
         marker = self.results / 'reports/post_analysis_source.json'

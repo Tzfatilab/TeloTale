@@ -608,6 +608,8 @@
     // Keep separate assignments separate rather than invent chromosome-arm pairs.
     if (Array.isArray(read.chromosomes) && read.chromosomes.length) {
       summaryCard('Mapping',read.chromosomes.join(', '),'Chromosome end assigned by alignment','read-summary-green');
+    } else if (source.page.dataset.mappingEnabled === 'true') {
+      summaryCard('Mapping','No mapping','No mapping recorded for this read','read-summary-blue');
     }
     const statusText=read.plot_only?'Data unavailable':source.page.dataset.kmEnabled==='true'?read.read_status:
       read.excluded?'Excluded by filtering':null;
@@ -658,20 +660,6 @@
         entry('NanoTel filter result',read.nanotel_filter_reason);
     }
     if(tracks?.mean_read_quality!=null)entry('Mean read quality',String(tracks.mean_read_quality));
-    const alignments=tracks?.alignments||[];
-    alignments.forEach((alignment,index)=>{
-      const prefix=alignments.length>1?'Alignment '+(index+1)+(alignment.reference?' ('+alignment.reference+')':'')+' - ':'';
-      if(alignment.reference)entry(prefix+'Reference',alignment.reference);
-      if(alignment.strand)entry(prefix+'Mapping strand',alignment.strand);
-      const reference=alignment.normalized||alignment.raw;
-      if(reference && reference.start!=null && reference.end!=null) {
-        const start=alignment.normalized?reference.start+1:reference.start;
-        entry(prefix+'Reference interval',formatCount(Number(start))+'–'+formatCount(Number(reference.end))+' bp'+
-          (alignment.normalized?' (1-based inclusive)':' (source coordinates)'));
-      }
-      if(alignment.query_interval)entry(prefix+'Aligned span within read',
-        formatCount(alignment.query_interval.start+1)+'–'+formatCount(alignment.query_interval.end)+' bp (1-based inclusive)');
-    });
 
     const measurementNote = noTvr && !withTsq
       ? 'Lengths and repeat densities use the exported canonical repeat calls. Canonical and mismatch densities use their respective telomere intervals. No TVR patterns were selected for this run.'

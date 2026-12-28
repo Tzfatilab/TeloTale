@@ -50,6 +50,9 @@ def barcode_views(run, icons, histograms=None, results_root=None, summary_only=F
     comparisons = comparison_data(run, progress=progress, check_cancelled=check_cancelled) if comparisons is None else comparisons
     from telotale.reports.shared.barcode_statistics import mapping_statistics_available
     show_mapping = mapping_statistics_available(run)
+    mapping_stage = run.stages.get('mapping')
+    mapping_enabled = (mapping_stage.value if mapping_stage and mapping_stage.status == 'available'
+                       else show_mapping)
     km_enabled = show_km(run)
     mismatch = mismatch_enabled(run.settings)
     mismatch_attribute = 'unknown' if mismatch is None else str(mismatch).lower()
@@ -126,7 +129,7 @@ def barcode_views(run, icons, histograms=None, results_root=None, summary_only=F
         cutoff = short_cutoff_bp(run.settings, barcode)
         cutoff_attribute = f'{cutoff:g}' if cutoff is not None else ''
         key_heading = '<span class="number">1</span>Key Statistics (' + escape(label) + ')'
-        pages.append(_number_sections(f'<div class="barcode-page" id="{barcode.id}" data-barcode-id="{escape(barcode.label, quote=True)}" data-short-cutoff-bp="{cutoff_attribute}" data-km-enabled="{str(km_enabled).lower()}" data-mismatch-enabled="{mismatch_attribute}" data-tvr-enabled="{tvr_attribute}" data-tsq-enabled="{str(tsq is True).lower()}" data-label="{escape(label, quote=True)}" data-chart-label="{escape(barcode.label.replace("barcode", "BC"), quote=True)}" hidden>'
+        pages.append(_number_sections(f'<div class="barcode-page" id="{barcode.id}" data-barcode-id="{escape(barcode.label, quote=True)}" data-short-cutoff-bp="{cutoff_attribute}" data-km-enabled="{str(km_enabled).lower()}" data-mapping-enabled="{str(mapping_enabled is True).lower()}" data-mismatch-enabled="{mismatch_attribute}" data-tvr-enabled="{tvr_attribute}" data-tsq-enabled="{str(tsq is True).lower()}" data-label="{escape(label, quote=True)}" data-chart-label="{escape(barcode.label.replace("barcode", "BC"), quote=True)}" hidden>'
             f'<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="#/">All Barcodes</a> <span>› {escape(label)}</span></nav>'
             f'<section class="barcode-key-statistics"><h2>{key_heading}</h2><div class="stats barcode-stat-cards">{"".join(cards)}</div></section>'
             + ('<p class="note">One-mismatch analysis: repeat composition shows exported canonical and mismatch hits.</p>' if mismatch_panels else

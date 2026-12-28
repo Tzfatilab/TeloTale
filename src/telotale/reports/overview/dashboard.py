@@ -197,7 +197,15 @@ def render_screen(run, results_root=None, summary_only=False, comparisons=None, 
     # The per-barcode statistics table leads the overview comparison panels.
     from telotale.reports.shared.visualization import browser_visualization_runtime
     visual_runtime = browser_visualization_runtime()
-    html = f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(report_title)}</title><style>{css}</style><script>{get_plotlyjs()}</script>{visual_runtime}</head><body{body_attributes}><header><h1>{TITLE}</h1><span class="run-identity">{run_identity}</span></header><main><div id="run-overview">{navigation}{source_notice}{barcode_summary}<div class="charts">{"".join(panels)}</div>{selection_data}</div>{barcode_pages}<section id="unknown-barcode" hidden><h2>Barcode or read not found</h2><a href="#/">Back to All Barcodes</a></section>{SAVED_REPORTS_MARKER}</main>{ROUTER.removeprefix(visual_runtime)}</body></html>'
+    reference_script = ''
+    if not summary_only:
+        from telotale.storage.reference_metadata import reference_metadata
+        mapped = any(read.alignments.status == 'available' and read.alignments.value
+            for barcode in cancellable_items(run.barcodes, check_cancelled, every=1)
+            for read in cancellable_items(barcode.reads, check_cancelled))
+        reference = reference_metadata(run.settings, results_root, check_cancelled=check_cancelled) if mapped else {}
+        reference_script = '<script>window.reportReferenceMetadata=' + json.dumps(reference, ensure_ascii=True).replace('<', '\\u003c') + ';</script>'
+    html = f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(report_title)}</title><style>{css}</style><script>{get_plotlyjs()}</script>{visual_runtime}{reference_script}</head><body{body_attributes}><header><h1>{TITLE}</h1><span class="run-identity">{run_identity}</span></header><main><div id="run-overview">{navigation}{source_notice}{barcode_summary}<div class="charts">{"".join(panels)}</div>{selection_data}</div>{barcode_pages}<section id="unknown-barcode" hidden><h2>Barcode or read not found</h2><a href="#/">Back to All Barcodes</a></section>{SAVED_REPORTS_MARKER}</main>{ROUTER.removeprefix(visual_runtime)}</body></html>'
     export_script = (Path(__file__).parents[1] / 'assets' / 'graph_export.js').read_text(encoding='utf-8')
     table_export_script = (Path(__file__).parents[1] / 'assets' / 'table_export.js').read_text(encoding='utf-8')
     spacing_script = (Path(__file__).parents[1] / 'assets' / 'chromosome_spacing.js').read_text(encoding='utf-8')

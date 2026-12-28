@@ -1,5 +1,5 @@
 """Chromosome distribution summaries from the shared post-filtered aggregates."""
-from telotale.reports.shared.visualization import semantic_color
+from telotale.reports.shared.visualization import visualization_theme
 from html import escape
 import hashlib
 from statistics import mean
@@ -20,6 +20,7 @@ def chromosome_section(cells, *, cutoff_bp=None):
         return ''
     heading = '<section><h2><span class="number">7</span>Chromosome Comparison</h2>'
     import plotly.graph_objects as go
+    colors = visualization_theme()['chromosomeComparison']
     # Natural chromosome ordering keeps chr10 after chr9, with X/Y at the end.
     cells = sorted(cells, key=lambda c: chromosome_sort_key(c['chromosome']))
     means = [mean(read['length_kb'] for read in c['observations']) for c in cells]
@@ -30,28 +31,28 @@ def chromosome_section(cells, *, cutoff_bp=None):
          for index,_,read in dots]
     figure = go.Figure(go.Scatter(
         x=list(range(len(cells))), y=[c['median_kb'] for c in cells],
-        mode='markers', name='IQR', marker=dict(color=semantic_color('summary'), size=0, opacity=0),
+        mode='markers', name='IQR', marker=dict(color=colors['mean'], size=0, opacity=0),
         error_y=dict(type='data', symmetric=False,
             array=[c['q3_kb']-c['median_kb'] for c in cells],
             arrayminus=[c['median_kb']-c['q1_kb'] for c in cells],
-            color=semantic_color('measured'), thickness=3, width=4),
+            color=colors['iqr'], thickness=3, width=4),
         customdata=[[c['q1_kb'], c['q3_kb'], c['reads'], c['chromosome'], average]
                     for c, average in zip(cells, means)],
         hovertemplate='%{customdata[3]}<br>Mean: %{customdata[4]:.3f} kb<br>25th percentile: %{customdata[0]:.3f} kb'
                       '<br>75th percentile: %{customdata[1]:.3f} kb<br>%{customdata[2]} reads<extra></extra>'))
     figure.add_trace(go.Scatter(x=x, y=[read['length_kb'] for _,_,read in dots],
         mode='markers', name='Individual reads', meta='read-links',
-        marker=dict(color=semantic_color('measured'),size=6,opacity=1),
+        marker=dict(color=colors['read'],size=6,opacity=colors['readOpacity']),
         customdata=[[read['barcode_id'],read['read_id'],escape(read['label']),c['chromosome']] for _,c,read in dots],
         hovertemplate='%{customdata[2]}<br>%{customdata[3]}<br>%{y:.3f} kb<br>Click to open read<extra></extra>'))
     # Draw the summary above the dots so its darker diamond remains legible.
     figure.data = (figure.data[1], figure.data[0])
     figure.add_trace(go.Scatter(x=list(range(len(cells))),
         y=means,
-        mode='markers', name='Mean', marker=dict(color=semantic_color('summary'), size=10, symbol='diamond'),
+        mode='markers', name='Mean', marker=dict(color=colors['mean'], size=10, symbol='diamond'),
         customdata=[[c['chromosome'], c['reads']] for c in cells],
         hovertemplate='%{customdata[0]}<br>Mean: %{y:.3f} kb<br>%{customdata[1]} reads<extra></extra>'))
-    figure.update_layout(template='plotly_white', height=350,
+    figure.update_layout(template='plotly_white', height=350, meta=dict(plotFamily='chromosomeComparison'),
         margin=dict(l=65,r=20,t=20,b=65), showlegend=False,
         font=dict(family='Segoe UI, Arial', color='#12203c'),
         xaxis=dict(title='Chromosome', tickmode='array', tickvals=list(range(len(cells))),

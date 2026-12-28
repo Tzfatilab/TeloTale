@@ -53,11 +53,20 @@
   const prepare=(data,layout={})=>{
     const distribution=/telomere length/i.test(titleText(layout.xaxis?.title))&&!/barcode/i.test(titleText(layout.xaxis?.title));
     const methylation=/fraction modified|methylation/i.test(titleText(layout.yaxis?.title)+' '+titleText(layout.title));
+    const chromosomeComparison=layout.meta?.plotFamily==='chromosomeComparison'||
+      (titleText(layout.xaxis?.title)==='Chromosome'&&data.some(t=>t.name==='Individual reads')&&data.some(t=>t.name==='IQR'));
     const styled=data.map(trace=>{
       const t={...trace};
       const role=roleOf(t),color=role?(t.meta?.singleReadVisual?singleReadSemantic(role):semantic(role)):null;
       const population=t.meta?.twoPopulationRole;
-      if(distribution&&['bar','histogram'].includes(t.type)){
+      if(chromosomeComparison){
+        // This plot family keeps its blue read/mean/IQR hierarchy instead of
+        // inheriting generic measured-data and summary colors.
+        const colors=theme.chromosomeComparison;
+        if(t.name==='Individual reads')t.marker={...t.marker,color:colors.read,opacity:colors.readOpacity,line:{...t.marker?.line,width:0}};
+        if(t.name==='Mean')t.marker={...t.marker,color:colors.mean};
+        if(t.name==='IQR')t.error_y={...t.error_y,color:colors.iqr};
+      }else if(distribution&&['bar','histogram'].includes(t.type)){
         t.marker={...t.marker,color:theme.population.observed,line:{width:0}};
       }else if(t.type==='heatmap'){
         let low=Infinity,high=-Infinity;

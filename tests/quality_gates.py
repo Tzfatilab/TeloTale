@@ -26,7 +26,7 @@ HEADLESS = (
     'check_detail_import', 'check_flat_summary_methylation', 'check_direct_bam',
     'check_bam_mapping_stream', 'check_methylation_routing', 'check_alignment_policy',
     'check_command_executor', 'check_preparation', 'check_summary_cancellation',
-    'check_stress_reports', 'check_motif_policy',
+    'check_stress_reports', 'check_motif_policy', 'check_genomic_mapping',
 )
 QT = (
     'check_bam_methylation_ui', 'check_report_mode_ui', 'check_execution_log',

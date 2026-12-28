@@ -1131,6 +1131,7 @@ class ResultImporter:
                 alignment = {"reference": text_fact(row, "alignment_genome", ev),
                     "strand": text_fact(row, "alignment_direction", ev),
                     "mapq": number(row, "alignment_mapq", ev, maximum=255),
+                    "cigar": text_fact(row, "alignment_cigar", ev),
                     "chromosome": chromosome_fact(row.get("alignment_genome"), ev),
                     "arm": unavailable("Reference has no explicit chromosome-end label"),
                     **interval}

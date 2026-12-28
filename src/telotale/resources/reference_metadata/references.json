@@ -1,0 +1,573 @@
+{
+  "2756fba0833f69256f38edaa992ed99bc8c8e0a6306c05e2df095aea0ccf56fd": {
+    "assembly_accession": "GCF_009914755.1",
+    "reference_sha256": "2756fba0833f69256f38edaa992ed99bc8c8e0a6306c05e2df095aea0ccf56fd",
+    "segments": {
+      "chr1_Head": {
+        "accession": "NC_060925.1",
+        "start": 2705,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr2_Head": {
+        "accession": "NC_060926.1",
+        "start": 3617,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "chr3_Head": {
+        "accession": "NC_060927.1",
+        "start": 2640,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr4_Head": {
+        "accession": "NC_060928.1",
+        "start": 3271,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr5_Head": {
+        "accession": "NC_060929.1",
+        "start": 2296,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr6_Head": {
+        "accession": "NC_060930.1",
+        "start": 2899,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr7_Head": {
+        "accession": "NC_060931.1",
+        "start": 3413,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr8_Head": {
+        "accession": "NC_060932.1",
+        "start": 2513,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr9_Head": {
+        "accession": "NC_060933.1",
+        "start": 3691,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr10_Head": {
+        "accession": "NC_060934.1",
+        "start": 2637,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr11_Head": {
+        "accession": "NC_060935.1",
+        "start": 2001,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr12_Head": {
+        "accession": "NC_060936.1",
+        "start": 3102,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr13_Head": {
+        "accession": "NC_060937.1",
+        "start": 2542,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr14_Head": {
+        "accession": "NC_060938.1",
+        "start": 2074,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr15_Head": {
+        "accession": "NC_060939.1",
+        "start": 3266,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr16_Head": {
+        "accession": "NC_060940.1",
+        "start": 2329,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr17_Head": {
+        "accession": "NC_060941.1",
+        "start": 2206,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr18_Head": {
+        "accession": "NC_060942.1",
+        "start": 2021,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr19_Head": {
+        "accession": "NC_060943.1",
+        "start": 2282,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr20_Head": {
+        "accession": "NC_060944.1",
+        "start": 2730,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr21_Head": {
+        "accession": "NC_060945.1",
+        "start": 3013,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr22_Head": {
+        "accession": "NC_060946.1",
+        "start": 4579,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chrX_Head": {
+        "accession": "NC_060947.1",
+        "start": 1827,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chrY_Head": {
+        "accession": "NC_060948.1",
+        "start": 5659,
+        "end": 150000,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr1_Tail": {
+        "accession": "NC_060925.1",
+        "start": 248237328,
+        "end": 248384120,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr2_Tail": {
+        "accession": "NC_060926.1",
+        "start": 242546752,
+        "end": 242694110,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr3_Tail": {
+        "accession": "NC_060927.1",
+        "start": 200955948,
+        "end": 201101318,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr4_Tail": {
+        "accession": "NC_060928.1",
+        "start": 193424945,
+        "end": 193572624,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr5_Tail": {
+        "accession": "NC_060929.1",
+        "start": 181895439,
+        "end": 182043879,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "chr6_Tail": {
+        "accession": "NC_060930.1",
+        "start": 171976628,
+        "end": 172123830,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr7_Tail": {
+        "accession": "NC_060931.1",
+        "start": 160417428,
+        "end": 160565208,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr8_Tail": {
+        "accession": "NC_060932.1",
+        "start": 146109331,
+        "end": 146256709,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr9_Tail": {
+        "accession": "NC_060933.1",
+        "start": 150467247,
+        "end": 150614276,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "chr10_Tail": {
+        "accession": "NC_060934.1",
+        "start": 134608134,
+        "end": 134754933,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "chr11_Tail": {
+        "accession": "NC_060935.1",
+        "start": 134977769,
+        "end": 135125179,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "chr12_Tail": {
+        "accession": "NC_060936.1",
+        "start": 133174548,
+        "end": 133322210,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr13_Tail": {
+        "accession": "NC_060937.1",
+        "start": 113416686,
+        "end": 113563182,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "chr14_Tail": {
+        "accession": "NC_060938.1",
+        "start": 101011492,
+        "end": 101159819,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr15_Tail": {
+        "accession": "NC_060939.1",
+        "start": 99603195,
+        "end": 99750265,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr16_Tail": {
+        "accession": "NC_060940.1",
+        "start": 96180374,
+        "end": 96327691,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "chr17_Tail": {
+        "accession": "NC_060941.1",
+        "start": 84126897,
+        "end": 84273878,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "chr18_Tail": {
+        "accession": "NC_060942.1",
+        "start": 80392538,
+        "end": 80539048,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr19_Tail": {
+        "accession": "NC_060943.1",
+        "start": 61557364,
+        "end": 61704409,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr20_Tail": {
+        "accession": "NC_060944.1",
+        "start": 66060255,
+        "end": 66207101,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chr21_Tail": {
+        "accession": "NC_060945.1",
+        "start": 44940682,
+        "end": 45086109,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "chr22_Tail": {
+        "accession": "NC_060946.1",
+        "start": 51174926,
+        "end": 51321952,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "chrX_Tail": {
+        "accession": "NC_060947.1",
+        "start": 154109566,
+        "end": 154256622,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      },
+      "chrY_Tail": {
+        "accession": "NC_060948.1",
+        "start": 62310029,
+        "end": 62453640,
+        "reverse": false,
+        "validation": "Complete exact sequence match to retained assembly-bound window"
+      }
+    },
+    "reference_name": "T2T-CHM13-150KchrHeadTail-Yincluded-telo-trimmed.fasta",
+    "validated_on": "2026-12-28",
+    "validation": "Each bound segment matches its complete versioned NCBI sequence interval exactly. Unlisted segments retain local coordinates."
+  },
+  "81e502256d568f250117dbb07b2d8374d642738e6f80af68a4743d69e769452d": {
+    "assembly_accession": "GCA_050437135.1",
+    "reference_sha256": "81e502256d568f250117dbb07b2d8374d642738e6f80af68a4743d69e769452d",
+    "segments": {
+      "Chr11_Head": {
+        "accession": "CM115060.1",
+        "start": 3463,
+        "end": 43463,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr13_Head": {
+        "accession": "CM115062.1",
+        "start": 4683,
+        "end": 44683,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr04_Head": {
+        "accession": "CM115053.1",
+        "start": 5716,
+        "end": 45716,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr01_Head": {
+        "accession": "CM115050.1",
+        "start": 6137,
+        "end": 46137,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr07_Head": {
+        "accession": "CM115056.1",
+        "start": 6520,
+        "end": 46520,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr08_Head": {
+        "accession": "CM115057.1",
+        "start": 7888,
+        "end": 47888,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr10_Head": {
+        "accession": "CM115059.1",
+        "start": 8052,
+        "end": 48052,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr09_Head": {
+        "accession": "CM115058.1",
+        "start": 8053,
+        "end": 48053,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr03_Head": {
+        "accession": "CM115052.1",
+        "start": 8054,
+        "end": 48054,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr16_Head": {
+        "accession": "CM115065.1",
+        "start": 8056,
+        "end": 48056,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr12_Head": {
+        "accession": "CM115061.1",
+        "start": 8341,
+        "end": 48341,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr01_Tail": {
+        "accession": "CM115050.1",
+        "start": 206920434,
+        "end": 206960434,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr02_Tail": {
+        "accession": "CM115051.1",
+        "start": 188834997,
+        "end": 188874997,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr03_Tail": {
+        "accession": "CM115052.1",
+        "start": 162517520,
+        "end": 162557520,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr04_Tail": {
+        "accession": "CM115053.1",
+        "start": 158336736,
+        "end": 158376736,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr05_Tail": {
+        "accession": "CM115054.1",
+        "start": 162413124,
+        "end": 162453124,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr06_Tail": {
+        "accession": "CM115055.1",
+        "start": 151644368,
+        "end": 151684368,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr07_Tail": {
+        "accession": "CM115056.1",
+        "start": 159039620,
+        "end": 159079620,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr08_Tail": {
+        "accession": "CM115057.1",
+        "start": 141250657,
+        "end": 141290657,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr09_Tail": {
+        "accession": "CM115058.1",
+        "start": 132556459,
+        "end": 132596459,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr10_Tail": {
+        "accession": "CM115059.1",
+        "start": 136027543,
+        "end": 136067543,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr11_Tail": {
+        "accession": "CM115060.1",
+        "start": 129790248,
+        "end": 129830248,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr12_Tail": {
+        "accession": "CM115061.1",
+        "start": 121721448,
+        "end": 121761448,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr13_Tail": {
+        "accession": "CM115062.1",
+        "start": 128838392,
+        "end": 128878392,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr14_Tail": {
+        "accession": "CM115063.1",
+        "start": 132500328,
+        "end": 132540328,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr15_Tail": {
+        "accession": "CM115064.1",
+        "start": 109873161,
+        "end": 109913161,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr16_Tail": {
+        "accession": "CM115065.1",
+        "start": 109533043,
+        "end": 109573043,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr17_Tail": {
+        "accession": "CM115066.1",
+        "start": 104670161,
+        "end": 104710161,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr18_Tail": {
+        "accession": "CM115067.1",
+        "start": 98042614,
+        "end": 98082614,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "Chr19_Tail": {
+        "accession": "CM115068.1",
+        "start": 66530347,
+        "end": 66570347,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      },
+      "ChrX_Tail": {
+        "accession": "CM115069.1",
+        "start": 170938164,
+        "end": 170978164,
+        "reverse": false,
+        "validation": "Complete exact sequence match to NCBI accession window"
+      }
+    },
+    "reference_name": "mouse.241018.v1.1.0.-40k_edges-telo-trimmed-Y-included.fasta",
+    "validated_on": "2026-12-28",
+    "validation": "Each bound segment matches its complete versioned NCBI sequence interval exactly. Unlisted segments retain local coordinates."
+  }
+}

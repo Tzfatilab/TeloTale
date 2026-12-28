@@ -73,8 +73,12 @@ namespaces = true
 telotale = [
     "resources/configs/default_config.json",
     "resources/design.json",
+    "resources/reference_metadata/references.json",
+    "resources/reference_metadata/GCF_009914755.1.json",
+    "resources/reference_metadata/GCA_050437135.1.json",
     "reports/assets/dashboard.css",
     "reports/assets/read_density.js",
+    "reports/assets/genomic_mapping.js",
     "reports/assets/read_browser.js",
     "reports/assets/barcode_router.js",
     "reports/assets/read_repeats.js",
