@@ -63,17 +63,19 @@ def build_dashboard_workbook(run, results_root=None, workbook=None, comparisons=
     wb = workbook if workbook is not None else Workbook(write_only=True)
     if not wb.write_only:
         raise ValueError('Source workbooks must be retained separately from the report.')
-    next_rows, widths = {}, {}
+    next_rows, widths, column_names = {}, {}, {}
+    long_text_sheet = None
     centered = Alignment(horizontal='center', vertical='center')
     heading_alignment = Alignment(wrap_text=True, horizontal='center', vertical='center')
     heading_font = Font(bold=True, color='FFFFFFFF')
     heading_fill = PatternFill('solid', fgColor='FF18324D')
 
-    def cells(ws, row, formats=None, header=False):
+    def cells(ws, row, formats=None, header=False, row_number=None):
         result = []
         for column, v in enumerate(row, 1):
-            if isinstance(v, str) and len(v) > 32767:
-                raise ValueError(f'Excel cell limit exceeded in {ws.title}; retain this value in source data.')
+            if isinstance(v, str) and (len(v) > 32767 or
+                    len(v) > 16383 and len(v.encode('utf-16-le')) > 65534 or v.count('\n') > 253):
+                v = preserve_long_text(ws, row_number, column, v)
             c = WriteOnlyCell(ws, value=v)
             c.alignment = heading_alignment if header or (ws.title == 'Definitions' and column == 2) else centered
             if header:
@@ -92,6 +94,7 @@ def build_dashboard_workbook(run, results_root=None, workbook=None, comparisons=
             from telotale.storage.workbooks import configure_sheet_scratch
             configure_sheet_scratch(ws, report_scratch_directory(results_root))
         widths[ws] = len(headers)
+        column_names[ws] = headers
         ws.freeze_panes = 'B3' if second_headers is not None else 'B2'
         ws.sheet_view.showGridLines = False
         ws.row_dimensions[1].height = 60 if second_headers is not None else 48
@@ -106,9 +109,9 @@ def build_dashboard_workbook(run, results_root=None, workbook=None, comparisons=
             ws.print_title_rows = '1:2'
             for column in range(8, 8 + 2 * len(methods)):
                 ws.column_dimensions[get_column_letter(column)].width = 26
-        ws.append(cells(ws, headers, header=True))
+        ws.append(cells(ws, headers, header=True, row_number=1))
         if second_headers is not None:
-            ws.append(cells(ws, second_headers, header=True))
+            ws.append(cells(ws, second_headers, header=True, row_number=2))
         next_rows[ws] = 3 if second_headers is not None else 2
         return ws
 
@@ -120,9 +123,41 @@ def build_dashboard_workbook(run, results_root=None, workbook=None, comparisons=
             check_cancelled()
         if ws.title == 'Definitions':
             ws.row_dimensions[row_number].height = 60
-        ws.append(cells(ws, row, formats))
+        ws.append(cells(ws, row, formats, row_number=row_number))
         next_rows[ws] += 1
         return row_number
+
+    def preserve_long_text(source_sheet, row_number, column, text):
+        """Stream complete oversized cell values into numbered, reversible parts.
+
+        Parts use at most 16,000 Unicode characters (32,000 UTF-16 units), so
+        supplementary characters also fit Excel's cell limit. Line breaks are
+        limited to 250 per part, below Excel's 253-line-feed limit. Original tables
+        and source files are unchanged; only their workbook presentation differs.
+        """
+        nonlocal long_text_sheet
+        if long_text_sheet is None:
+            progress('Excel: preserving oversized values in the Long text worksheet')
+            long_text_sheet = sheet('Long text', ['Source sheet', 'Source row',
+                'Source column', 'Field', 'Part', 'Total parts', 'Text'])
+            long_text_sheet.column_dimensions['G'].width = 105
+        boundaries = [0]
+        line_feeds = 0
+        for offset, character in enumerate(text):
+            if offset - boundaries[-1] >= 16000 or character == '\n' and line_feeds == 250:
+                check_cancelled()
+                boundaries.append(offset)
+                line_feeds = 0
+            line_feeds += character == '\n'
+        boundaries.append(len(text))
+        parts = len(boundaries) - 1
+        first_row = next_rows[long_text_sheet]
+        for part, (start, end) in enumerate(zip(boundaries, boundaries[1:]), 1):
+            check_cancelled()
+            append(long_text_sheet, [source_sheet.title, row_number, column,
+                column_names[source_sheet][column-1], part, parts, text[start:end]])
+        last_row = next_rows[long_text_sheet] - 1
+        return f"Full text: 'Long text'!G{first_row}:G{last_row} ({len(text):,} characters)"
 
     from telotale.reports.overview.comparisons import comparison_data
     from telotale.reports.reads.density import tvr_enabled, mismatch_enabled
@@ -286,6 +321,11 @@ def build_dashboard_workbook(run, results_root=None, workbook=None, comparisons=
     ]:
         if include_km or not km_description(row):
             append(definitions, row)
+    if long_text_sheet is not None:
+        append(definitions, ['Long text', 'Values exceeding the Excel cell text limit are stored in full '
+            'in the Long text sheet. The original cell points to its text parts. Filter by source sheet, '
+            'row and column, order by Part, and concatenate Text without separators to recover the exact '
+            'value. Native source data remain unchanged.'])
     for ws in wb:
         last = next_rows[ws]-1
         ws.auto_filter.ref = f'A{2 if ws is summary else 1}:{get_column_letter(widths[ws])}{last}'

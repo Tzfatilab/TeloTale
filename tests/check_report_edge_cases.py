@@ -26,6 +26,136 @@ class ReportEdgeCases(unittest.TestCase):
         path.write_text(json.dumps(value) if text is None else text, encoding='utf-8')
         return path
 
+    def workbook_fixture(self, summary=False):
+        from tests.check_report_locations import ReportLocationChecks
+        case = ReportLocationChecks()
+        case.setUp()
+        self.addCleanup(case.doCleanups)
+        case.sources(summary=summary)
+        return case
+
+    def test_long_excel_text_is_lossless_in_full_and_summary_without_changing_sources(self):
+        from openpyxl import load_workbook
+        from telotale.reports.exports.dashboard_workbook import write_dashboard_workbook
+        for summary in (False, True):
+            with self.subTest(summary=summary):
+                case = self.workbook_fixture(summary)
+                destination = case.results/'report.xlsx'
+                write_dashboard_workbook(case.imported(), destination, case.results)
+                with destination.open('rb') as stream:
+                    baseline = load_workbook(stream, read_only=True, data_only=False)
+                    original_summary = list(baseline['Barcode summary'].values)
+                    original_reads = list(baseline['barcode01'].values)
+                    baseline.close()
+                text = '=FORMULA() '+('CCCTAA, "variant" \n'*2200)+'END'
+                case.rows[0][0] = text
+                case.sources(summary=summary)
+                before = {path: path.read_bytes() for path in case.nanotel.glob('*.csv')}
+                write_dashboard_workbook(case.imported(), destination, case.results)
+                book = load_workbook(destination, read_only=True, data_only=False)
+                try:
+                    self.assertEqual(list(book['Barcode summary'].values), original_summary)
+                    actual_reads = [list(row) for row in book['barcode01'].values]
+                    actual_reads[1][1] = original_reads[1][1]
+                    self.assertEqual([tuple(row) for row in actual_reads], original_reads)
+                    parts = list(book['Long text'].values)[1:]
+                    self.assertEqual(''.join(part[6] for part in parts), text)
+                    self.assertEqual([part[4] for part in parts], list(range(1, len(parts)+1)))
+                    self.assertTrue(all(part[5] == len(parts) for part in parts))
+                    self.assertTrue(all(part[:4] == ('barcode01', 2, 2, 'Read ID') for part in parts))
+                    self.assertIn("'Long text'!G2:", book['barcode01']['B2'].value)
+                    self.assertEqual(book['barcode01']['B2'].data_type, 's')
+                    self.assertEqual(book['Long text']['G2'].data_type, 's')
+                    self.assertTrue(all(len(part[6].encode('utf-16-le')) <= 65534 for part in parts))
+                    self.assertTrue(all(part[6].count('\n') <= 253 for part in parts))
+                    self.assertIn('Long text', dict(book['Definitions'].values))
+                finally:
+                    book.close()
+                self.assertEqual({path: path.read_bytes() for path in before}, before)
+                self.assertTrue((case.results/'barcode_summary.pdf').is_file())
+                self.assertFalse(destination.with_suffix('.tmp.xlsx').exists())
+
+    def test_long_values_in_multiple_barcodes_keep_distinct_cell_references(self):
+        from openpyxl import load_workbook
+        from telotale.reports.exports.dashboard_workbook import write_dashboard_workbook
+        case = self.workbook_fixture()
+        expected = ['first '+('A'*35000), 'second '+('T'*50000)]
+        for row, text in zip(case.rows, expected):
+            row[0] = text
+        case.sources()
+        for source in list(case.nanotel.glob('*.csv')):
+            (source.parent/source.name.replace('barcode01', 'barcode02')).write_bytes(source.read_bytes())
+        destination = case.results/'report.xlsx'
+        write_dashboard_workbook(case.imported(), destination, case.results)
+        book = load_workbook(destination, read_only=True)
+        try:
+            grouped = {}
+            for sheet, row, column, field, part, total, text in list(book['Long text'].values)[1:]:
+                grouped.setdefault((sheet, row, column), []).append(text)
+            self.assertEqual(set(grouped), {(barcode, row, 2) for barcode in ('barcode01', 'barcode02') for row in (2, 3)})
+            for barcode in ('barcode01', 'barcode02'):
+                for row, text in enumerate(expected, 2):
+                    self.assertEqual(''.join(grouped[barcode, row, 2]), text)
+                    self.assertIn('Full text:', book[barcode].cell(row, 2).value)
+        finally:
+            book.close()
+
+    def test_reports_only_rebuild_completes_with_long_text_and_preserves_sources(self):
+        from openpyxl import load_workbook
+        from telotale.reports.publication import rebuild_reports
+        from telotale.storage.discovery import source_files
+        case = self.workbook_fixture()
+        case.rows[0][0] = 'read-one '+('A'*40000)
+        case.sources()
+        before = {path.name: path.read_bytes() for path in case.nanotel.glob('*.csv')}
+        dashboard = rebuild_reports(case.run)
+        self.assertTrue(dashboard.is_file())
+        self.assertTrue((case.results/'barcode_summary.pdf').is_file())
+        book = load_workbook(case.results/'nanotel_results.xlsx', read_only=True)
+        try:
+            self.assertEqual(''.join(row[6] for row in list(book['Long text'].values)[1:]), case.rows[0][0])
+        finally:
+            book.close()
+        for name, contents in before.items():
+            self.assertEqual(next(source_files(case.nanotel, name)).read_bytes(), contents)
+
+    def test_excel_text_limit_boundary_and_supplementary_characters(self):
+        from openpyxl import load_workbook
+        from telotale.reports.exports.dashboard_workbook import write_dashboard_workbook
+        for text, split in (('A'*32767, False), ('A'*32768, True), ('\U0001f9ec'*20000, True)):
+            with self.subTest(length=len(text), split=split):
+                case = self.workbook_fixture()
+                case.rows[0][0] = text
+                case.sources()
+                destination = case.results/'report.xlsx'
+                write_dashboard_workbook(case.imported(), destination, case.results)
+                book = load_workbook(destination, read_only=True)
+                try:
+                    self.assertEqual('Long text' in book.sheetnames, split)
+                    actual = ''.join(row[6] for row in list(book['Long text'].values)[1:]) if split else book['barcode01']['B2'].value
+                    self.assertEqual(actual, text)
+                finally:
+                    book.close()
+
+    def test_cancelled_long_text_export_preserves_existing_workbook_and_cleans_scratch(self):
+        from telotale.infrastructure.system.cancellation import WorkflowCancelled
+        from telotale.reports.exports.dashboard_workbook import write_dashboard_workbook
+        case = self.workbook_fixture()
+        case.rows[0][0] = 'A'*70000
+        case.sources()
+        run = case.imported()
+        destination = case.results/'report.xlsx'
+        destination.write_bytes(b'previous workbook')
+        def check():
+            import inspect
+            if any(frame.function == 'preserve_long_text' for frame in inspect.stack()):
+                raise WorkflowCancelled()
+        with self.assertRaises(WorkflowCancelled):
+            write_dashboard_workbook(run, destination, case.results, check_cancelled=check)
+        self.assertEqual(destination.read_bytes(), b'previous workbook')
+        self.assertFalse(destination.with_suffix('.tmp.xlsx').exists())
+        self.assertFalse(list(case.run.rglob('worksheet-*.xml')))
+
     def test_compact_tracks_round_trip_without_changing_any_read_values(self):
         import copy
         from telotale.storage.html_stream import compact_track_payload, expand_track_payload

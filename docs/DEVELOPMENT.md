@@ -124,7 +124,11 @@ local groups on pull requests, pushes to `python-port`/`main`, and manual dispat
 Run them through `python -m tests.quality_gates GROUP`; see the complete
 [group/tool matrix](../tests/README.md#automated-quality-gates). Fast checks include
 package dependency validation, compilation, configured Ruff, layer/cycle checks and
-independent module imports. Regression runs on Windows and Ubuntu with Python 3.10
+independent module imports. Linux fast and regression jobs install the Qt system
+libraries listed in [INSTALL.md](../INSTALL.md#linux), then verify an offscreen
+`QApplication` starts before running tests. Offscreen mode does not remove the
+native `libEGL`/OpenGL dependencies required by PySide6. Regression runs on Windows
+and Ubuntu with Python 3.10
 and 3.12; R oracles and real BAM tools have separate mandatory Linux jobs. Qt cases
 run individually in child interpreters. These representative versions do not qualify
 every Python release above 3.10 or authentic POD5/GPU workflows.

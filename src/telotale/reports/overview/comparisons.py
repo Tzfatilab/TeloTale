@@ -84,7 +84,8 @@ def comparison_data(run, progress=None, check_cancelled=None):
     overlap priority. Read prevalence counts each motif once per read; composition
     counts each base once. Full-export positions are collected independently of
     compact summaries. Exact canonical matches provide comparison context; variants
-    must cover at least 1% of bases. Dense positions are accumulated in 100 bp bins.
+    other than TSQ must cover at least 1% of bases. TSQ has no abundance cutoff.
+    Dense positions are accumulated in 100 bp bins.
     Chromosome ends retain explicit paired annotations. Human/Mouse reference
     Head/Tail labels display as p/q; ambiguous end assignments remain excluded.
     When only one-mismatch analysis was requested, a separate mismatch summary

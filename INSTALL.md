@@ -90,7 +90,16 @@ python3 -m venv .venv
 ### Linux
 
 Most distributions include Python 3.10 or newer (`python3 --version`). On
-Ubuntu or Debian, first run `sudo apt install -y python3-venv python3-pip git`.
+Ubuntu or Debian, first install Python tooling and the Qt system libraries:
+
+```bash
+sudo apt update
+sudo apt install -y python3-venv python3-pip git libegl1 libgl1 \
+    libxcb-cursor0 libxkbcommon-x11-0 libfontconfig1 libdbus-1-3
+```
+
+PySide6's Python wheels require these native libraries. `QT_QPA_PLATFORM=offscreen`
+still requires them for Qt imports and headless GUI checks.
 
 ```bash
 python3 -m venv .venv

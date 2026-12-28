@@ -104,12 +104,12 @@ def motif_base_counts(start, end, hits, *, priority_label=None, hit_priorities=N
 
 
 def composition_display_counts(counts, *, mismatch_mode=False):
-    """Group variants below 0.1% without changing the denominator or source counts."""
+    """Group rare ordinary TVRs while always retaining TSQ as a separate category."""
     total = sum(counts.values())
     displayed = dict(counts)
     if not mismatch_mode and total:
         rare = [label for label, count in counts.items()
-                if (label == 'TSQ' or re.fullmatch(r'[ACGTRYSWKMBDHVN]+', label))
+                if label != 'TSQ' and re.fullmatch(r'[ACGTRYSWKMBDHVN]+', label)
                 and 0 < 1000 * count < total]
         if rare:
             displayed['Other variants'] = displayed.get('Other variants', 0) + sum(
@@ -186,23 +186,24 @@ def composition_section(row, number=5, title="TVR patterns", requested=None, met
         f'<ul class="read-composition-legend">{legend}</ul></div>'
         '<p class="note">Slices and legend: percentage of pooled telomere bases, counted once. '
         + ('Unmatched bases are unassigned. ' if mismatch_mode else
-           'Only complete exact TVR matches are retained. Canonical and TSQ matches take priority; a longer TVR overrides them only within an array of at least two consecutive copies. A higher-priority overlap rejects the entire TVR hit. Equally long competing TVRs form an overlap slice. Unmatched bases are unassigned. Variants below 0.1% are grouped as Other variants; percentages still use all telomere bases. ')
+           'Only complete exact TVR matches are retained. Canonical and TSQ matches take priority; a longer TVR overrides them only within an array of at least two consecutive copies. A higher-priority overlap rejects the entire TVR hit. Equally long competing TVRs form an overlap slice. Unmatched bases are unassigned. Ordinary TVRs below 0.1% are grouped as Other variants. TSQ is always shown separately when present; percentages still use all telomere bases. ')
         + ('Center: percentage of reads with exported mismatch hits.' if mismatch_mode else
            'Center: pooled base composition.') + method_note + '</p></section>')
 
 
 
 def visible_position_motifs(row):
-    """Show exact canonical context plus variants covering at least 1% of bases."""
+    """Always show available TSQ and canonical matches; apply the cutoff only to ordinary TVRs."""
     if not row:
         return set()
     counts = row.get('base_counts', {})
     total = sum(counts.values())
-    variants = set(row.get('motifs', {})) | {'TSQ'}
+    variants = set(row.get('motifs', {})) - {'TSQ'}
     canonical = {label for label in set(counts) | set(row.get('match_counts', {}))
                  if label.endswith(' (canonical)')
                  and (counts.get(label, 0) > 0 or row.get('match_counts', {}).get(label, 0) > 0)}
-    return canonical | {label for label in variants if total and 100 * counts.get(label, 0) >= POSITION_MIN_BASE_PERCENT * total}
+    tsq = {'TSQ'} if counts.get('TSQ', 0) > 0 or row.get('match_counts', {}).get('TSQ', 0) > 0 else set()
+    return canonical | tsq | {label for label in variants if total and 100 * counts.get(label, 0) >= POSITION_MIN_BASE_PERCENT * total}
 
 
 def positions_section(row, requested=None, title='Canonical and TVR Positions Along Telomeres'):
@@ -224,16 +225,8 @@ def positions_section(row, requested=None, title='Canonical and TVR Positions Al
         return ''
     visible = visible_position_motifs(row)
     positions = [p for p in row.get('positions', []) if p['motif'] in visible]
-    counts = row.get('base_counts', {})
-    total, tsq_bases = sum(counts.values()), counts.get('TSQ', 0)
-    tsq_share = 100 * tsq_bases / total if total else 0
-    hidden_tsq_note = (
-        f'TSQ positions are hidden because TSQ covers {tsq_share:.4g}% of pooled telomere bases, '
-        f'below the {POSITION_MIN_BASE_PERCENT:g}% display threshold.'
-        if tsq_bases > 0 and tsq_share < POSITION_MIN_BASE_PERCENT else '')
-    visibility_note = '<p class="note">' + hidden_tsq_note + '</p>' if hidden_tsq_note else ''
     if not positions:
-        return visibility_note
+        return ''
     heading = f'<section><div class="report-section-heading"><h2><span class="number">6</span>{title}</h2></div>'
     import math
     import plotly.graph_objects as go
@@ -272,8 +265,8 @@ def positions_section(row, requested=None, title='Canonical and TVR Positions Al
         yaxis=dict(categoryorder='array',categoryarray=[escape(label) for label in labels],autorange='reversed',automargin=True))
     payload=figure.to_json().replace('<','\\u003c')
     display_note = (f'Dense view: all matches grouped into {bin_width_bp:,} bp position bins; color shows match count. ' if dense else 'Each tick marks the start of one complete exact canonical or retained variant match. ')
-    return (heading + visibility_note + '<div class="saved-histogram composition-plot"></div>'
+    return (heading + '<div class="saved-histogram composition-plot"></div>'
         f'<script type="application/json" class="histogram-figure">{payload}</script>'
         f'<p class="note">{display_note}Positions are pooled across post-filtered reads, aligned at the start of each combined variant-inclusive telomere interval. Distances use actual lengths without normalization; the axis extends to the longest represented telomere. '
-        'Exact canonical repeats are included for comparison. Variants must represent at least 1% of pooled telomere bases; rows are ordered by descending base percentage. Match positions can overlap between rows and are not base-composition percentages. '
+        'Exact canonical repeats are included for comparison. TSQ is shown whenever exported matches are available, without a minimum abundance threshold. Ordinary TVRs must represent at least 1% of pooled telomere bases; rows are ordered by descending base percentage. Match positions can overlap between rows and are not base-composition percentages. '
         'Distal/proximal orientation is not established by these exports.</p></section>')

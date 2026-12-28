@@ -188,10 +188,10 @@
       for(const row of available){const c=row.composition;total+=c.total;withEvents+=c.with_events??c.with_tvr;for(const [motif,n] of Object.entries(c.base_counts))bases[motif]=(bases[motif]||0)+n;}
       const eventLabel=section.dataset.repeatMethod==='mismatch'?'Reads with mismatch hits':'Reads with TVRs';
       // Reapply the display threshold after pooling the selected barcodes.
-      // Keep rare variants in one slice so all base percentages stay unchanged.
+      // Keep TSQ separate; group only rare ordinary TVRs without changing percentages.
       const displayed={...bases},baseTotal=Object.values(bases).reduce((a,b)=>a+b,0);
       if(section.dataset.repeatMethod!=='mismatch')for(const [motif,n] of Object.entries(bases)){
-        if((motif==='TSQ'||/^[ACGTRYSWKMBDHVN]+$/.test(motif))&&n>0&&1000*n<baseTotal){
+        if(motif!=='TSQ'&&/^[ACGTRYSWKMBDHVN]+$/.test(motif)&&n>0&&1000*n<baseTotal){
           displayed['Other variants']=(displayed['Other variants']||0)+n;delete displayed[motif];
         }
       }

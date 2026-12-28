@@ -107,7 +107,7 @@ def tsq_tandem_section(barcode, settings):
     x = sorted({2, *counts})
     figure = go.Figure(go.Bar(x=x, y=[counts[n]/len(reads) for n in x], name='TSQ', width=.7,
         marker=dict(color=motif_color('TSQ')), customdata=[[counts[n], len(reads)] for n in x],
-        hovertemplate='TSQ tandem repeats: %{x}\u00d7<br>Arrays: %{customdata[0]:,}<br>Telomeric reads: %{customdata[1]:,}<br>Average per read: %{y:.4f}<extra>TSQ</extra>'))
+        hovertemplate='TSQ tandem repeats: %{x}\u00d7<br>Arrays: %{customdata[0]:,}<br>Number of reads: %{customdata[1]:,}<br>TSQ arrays per read: %{y:.4f}<extra>TSQ</extra>'))
     figure.update_layout(template='plotly_white', height=410, showlegend=True, bargap=.25,
         margin=dict(l=75, r=25, t=45, b=65), font=dict(family='Segoe UI, Arial', color='#12203c'),
         legend=dict(orientation='h', x=.5, xanchor='center', y=1.12),

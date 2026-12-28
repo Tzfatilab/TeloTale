@@ -65,6 +65,101 @@ class MotifPolicyChecks(unittest.TestCase):
         summary, _ = self.compare((1, 6), [hit('AACCGC', 1), hit('AACCGC', 1, 'canonical')])
         self.assertEqual(summary['base_counts']['AACCGC (canonical)'], 6)
 
+    def test_tsq_has_no_position_abundance_cutoff(self):
+        row = dict(base_counts={'CCCTAA (canonical)': 999987, 'TSQ': 6, 'CCCTAAG': 7},
+            match_counts={'TSQ': 1}, motifs={'CCCTAAG': 1})
+        self.assertEqual(report.visible_position_motifs(row), {'CCCTAA (canonical)', 'TSQ'})
+        row['base_counts']['TSQ'] = 0
+        self.assertIn('TSQ', report.visible_position_motifs(row))
+        row['match_counts']['TSQ'] = 0
+        self.assertNotIn('TSQ', report.visible_position_motifs(row))
+        self.assertEqual(report.visible_position_motifs(None), set())
+
+    def test_rare_tsq_is_rendered_in_sparse_and_dense_position_figures(self):
+        import json
+        import re
+        from copy import deepcopy
+        row = dict(base_counts={'CCCTAA (canonical)': 999994, 'TSQ': 6}, match_counts={'TSQ': 1},
+            motifs={}, positions=[dict(motif=motif, offset_bp=offset, start=offset+1,
+                end=offset+6, telomere_length_bp=1000000, read='Read 1')
+                for motif, offset in (('CCCTAA (canonical)', 0), ('TSQ', 600))])
+        before = deepcopy(row)
+        for dense in (False, True):
+            source = deepcopy(row)
+            if dense:
+                for position in source['positions']:
+                    position['count'] = 1
+            html = report.positions_section(source, requested=True)
+            figure = json.loads(re.search(r'class="histogram-figure">(.*?)</script>', html).group(1))
+            labels = figure['data'][0]['y'] if dense else [trace['name'] for trace in figure['data']]
+            self.assertIn('TSQ', labels)
+            self.assertNotIn('TSQ positions are hidden', html)
+            if dense:
+                self.assertEqual(sum(figure['data'][0]['z'][labels.index('TSQ')]), 1)
+            else:
+                self.assertEqual(next(t['x'] for t in figure['data'] if t['name'] == 'TSQ'), [.6])
+        self.assertEqual(row, before)
+
+    def test_comparison_import_keeps_rare_tsq_positions_and_original_counts(self):
+        from types import SimpleNamespace
+        from telotale.reports.overview.comparisons import comparison_data
+        read = read_record(length=10000)
+        read.calls['tvr_inclusive'] = {'interval': Fact(A.AVAILABLE, dict(start=0, end=10000))}
+        converted = report_hits([hit('CCCTAA', 1, 'canonical'), hit('AACCGC', 9995)], 'AACCGC')
+        for item in converted:
+            item['method'] = 'tvr_inclusive'
+        read.tracks['motifs'] = Fact(A.AVAILABLE, dict(methods=['tvr_inclusive'], matches=converted))
+        barcode = Barcode('barcode', 'barcode01', [read])
+        barcode.metrics['filtered_length_records'] = Fact(A.AVAILABLE,
+            [dict(read_id=read.id, original_id=read.original_id, length_bp=10000)])
+        settings = Fact(A.AVAILABLE, {'nanotel_analysis': dict(telomere_pattern='CCCTAA',
+            tvr_patterns=['AACCGC'], max_mismatch=1)})
+        expected = summarize_tracks(read)
+        result = comparison_data(SimpleNamespace(barcodes=[barcode], settings=settings, organism=Fact(A.AVAILABLE, 'human')))
+        row = result['composition'][0]
+        self.assertEqual(row['base_counts'], expected['base_counts'])
+        self.assertEqual(row['match_counts'], expected['match_counts'])
+        positions = [position for position in row['positions'] if position['motif'] == 'TSQ']
+        self.assertEqual(len(positions), 1)
+        self.assertEqual((positions[0]['start'], positions[0]['end']), (9995, 10000))
+
+    def test_tsq_stays_separate_in_composition_and_included_barcode_updates(self):
+        import json
+        import subprocess
+        from tests.check_methylation_viewer import find_node
+        counts = {'CCCTAA (canonical)': 999990, 'TSQ': 6, 'CCCTAAG': 4}
+        displayed = report.composition_display_counts(counts)
+        self.assertEqual(displayed['TSQ'], 6)
+        self.assertEqual(displayed['Other variants'], 4)
+        self.assertEqual(sum(displayed.values()), sum(counts.values()))
+        node = find_node()
+        if not node:
+            self.skipTest('Node.js is required for included-barcode composition checks')
+        script = r"""
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const input=JSON.parse(fs.readFileSync(0,'utf8'));
+let selected=input.rows;
+const note={},section={dataset:{},querySelector:()=>null,querySelectorAll:()=>[],appendChild:()=>{}};
+global.document={createElement:()=>({...note})};
+global.included=()=>selected;global.label=id=>id;global.excluded=new Set();
+const a=input.source.indexOf('    const compositionGraph='),b=input.source.indexOf('    const controls=',a);
+assert(a>=0&&b>a);
+vm.runInThisContext(input.source.slice(a,b)+';global.updateComposition=compositionGraph;');
+const figure=()=>({data:[{type:'pie',labels:Object.keys(input.counts),values:Object.values(input.counts),marker:{colors:[]}}],layout:{meta:{}}});
+for(const rows of [input.rows,input.rows.slice(0,1)]){
+ selected=rows;const f=figure();updateComposition(f,section);
+ const pie=f.data[0],i=pie.labels.indexOf('TSQ');assert(i>=0);assert.strictEqual(pie.values[i],6);
+ assert.strictEqual(pie.values.reduce((a,b)=>a+b,0),rows.reduce((n,r)=>n+Object.values(r.composition.base_counts).reduce((a,b)=>a+b,0),0));
+ assert.strictEqual(pie.values[pie.labels.indexOf('Other variants')],4);
+}
+"""
+        source = (Path(__file__).resolve().parents[1]/'src/telotale/reports/assets/barcode_exclusion.js').read_text(encoding='utf-8')
+        rows = [dict(id='one', composition=dict(total=1, with_tvr=1, base_counts=counts)),
+                dict(id='two', composition=dict(total=1, with_tvr=0, base_counts={'CCCTAA (canonical)': 1000000}))]
+        process = subprocess.run([node, '-e', script], input=json.dumps(dict(source=source, counts=counts, rows=rows)),
+            capture_output=True, text=True, timeout=20)
+        self.assertEqual(process.returncode, 0, process.stderr)
+
     def test_tandem_promotion_is_local_and_requires_two_full_copies(self):
         canonical = hit('CCCTAA', 1, 'canonical')
         isolated = [canonical, hit('CCCTAAG', 1)]
