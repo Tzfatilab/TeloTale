@@ -15,7 +15,8 @@ class ProjectSourceInspectionChecks(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name) / 'Run with spaces'
+        # resolve(): on macOS the temporary folder /var/... is a link to /private/var/...
+        self.root = Path(temporary.name).resolve() / 'Run with spaces'
         self.results = self.root / 'results'
         self.nanotel = self.results / 'nanotel'
         self.nanotel.mkdir(parents=True)

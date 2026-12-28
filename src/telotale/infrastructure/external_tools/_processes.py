@@ -2,6 +2,7 @@
 import os
 import signal
 import subprocess
+import sys
 import time
 
 
@@ -124,7 +125,12 @@ def signal_tree(process, *, force=False):
             os.killpg(process.pid, signal.SIGKILL if force else signal.SIGTERM)
     except ProcessLookupError:
         pass
-    except OSError:
+    except OSError as error:
+        # macOS refuses to signal a process group whose only members have exited
+        # but are not yet reaped (zombies awaiting launchd). Every member is one
+        # of ours, so nothing is left to stop.
+        if sys.platform == 'darwin' and isinstance(error, PermissionError):
+            return
         # A process can exit between poll() and TerminateProcess on Windows.
         if os.name != 'nt' or process.poll() is None:
             raise

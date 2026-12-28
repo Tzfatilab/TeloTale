@@ -25,7 +25,8 @@ class ReportLocationChecks(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
-        self.run = Path(self.folder.name) / "Test run with spaces"
+        # resolve(): on macOS the temporary folder /var/... is a link to /private/var/...
+        self.run = Path(self.folder.name).resolve() / "Test run with spaces"
         self.results = self.run / "results"
         self.nanotel = self.results / "nanotel"
         self.nanotel.mkdir(parents=True)
