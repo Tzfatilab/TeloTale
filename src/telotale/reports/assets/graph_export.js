@@ -111,6 +111,10 @@
     if(layout.meta?.twoPopulationSummary&&(layout.annotations||[]).some(a=>a.name==='short-telomere-cutoff-label'))layout.margin.t=Math.max(36,layout.margin.t);
     if((layout.annotations||[]).some(a=>a.name==='group-statistics')){
       layout.margin.t=(layout.updatemenus||[]).length?170:130;layout.margin.l=125;height+=110;
+      // Each column's n / mean / short-% values need about 44 px at 12 px type;
+      // at a fixed 900 px, plots with many groups (46 chromosome ends) overlap them.
+      const groups=layout.annotations.filter(a=>a.name==='group-statistics').length;
+      width=Math.max(width,layout.margin.l+layout.margin.r+groups*44);
     }
     Object.entries(layout).forEach(([key,axis])=>{
       if(!/^[xy]axis\d*$/.test(key)||!axis)return;
