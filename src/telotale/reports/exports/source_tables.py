@@ -1,0 +1,139 @@
+"""Retain policy-selected source worksheets for legacy workbook exports."""
+import csv
+import json
+from pathlib import Path
+from itertools import chain
+from openpyxl import load_workbook
+from telotale.storage.discovery import source_files
+from telotale.storage.source_tables import append_text, retained_name, text_outputs
+from telotale.storage.source_schema import table_name
+
+
+def retain_source_tables(workbook, results_root, run, check_cancelled=None):
+    check_cancelled = check_cancelled or (lambda: None)
+    check_cancelled()
+    appended = 0
+    def retain_row(sheet, row):
+        nonlocal appended
+        appended += 1
+        if appended % 256 == 0:
+            check_cancelled()
+        append_text(sheet, row)
+    root = Path(results_root)
+    from telotale.reports.shared.organism import show_km, km_table
+    from telotale.reports.exports.source_policy import export_source_rows
+    include_km = show_km(run)
+    from telotale.storage.output_paths import report_workbook_candidates
+    candidates = report_workbook_candidates(root)
+    # Prefer native current tables. Preserve workbook-only sources on subsequent builds.
+    tables = {}
+    text_title = '_source_NanoTel text outputs'
+    text_records = {}
+    for path in candidates:
+        if not path.is_file():
+            continue
+        previous = load_workbook(path, read_only=True, data_only=True)
+        try:
+            if text_title in previous.sheetnames:
+                for name, part, content in list(previous[text_title].values)[1:]:
+                    text_records.setdefault((name, part), content or '')
+        finally:
+            previous.close()
+    for path in text_outputs(root):
+        name = path.relative_to(root.resolve()).as_posix()
+        text_records = {key: value for key, value in text_records.items() if key[0] != name}
+        content = path.read_text(encoding='utf-8-sig')
+        for part, offset in enumerate(range(0, max(1, len(content)), 30000), 1):
+            text_records[(name, part)] = content[offset:offset + 30000]
+    if text_records:
+        if text_title in workbook.sheetnames:
+            del workbook[text_title]
+        sheet = workbook.create_sheet(text_title)
+        rows = chain([['Path', 'Part', 'Text']],
+                     ([name, part, content] for (name, part), content in sorted(text_records.items())))
+        for row in export_source_rows(text_title, rows, include_km, check_cancelled):
+            retain_row(sheet, row)
+        sheet.sheet_state = 'hidden'
+    for path in source_files(root, '*.csv'):
+        name = table_name(path.name)
+        if name and (include_km or not km_table(name)):
+            if name in tables:
+                raise ValueError('Duplicate source table: ' + name)
+            tables[name] = path
+    for name, path in tables.items():
+        title = '_source_' + name
+        if title in workbook.sheetnames:
+            continue
+        sheet = workbook.create_sheet(title)
+        with path.open(encoding='utf-8-sig', newline='') as stream:
+            for row in export_source_rows(title, csv.reader(stream), include_km, check_cancelled):
+                retain_row(sheet, row)
+        sheet.sheet_state = 'hidden'
+    manifest = root / 'nanotel/report_sources.json'
+    if manifest.is_file():
+        title = '_source_Report sources'
+        if title in workbook.sheetnames:
+            del workbook[title]
+        sheet = workbook.create_sheet(title)
+        retain_row(sheet, ['Barcode', 'Original detail folder'])
+        for label, folder in sorted(json.loads(manifest.read_text(encoding='utf-8')).items()):
+            retain_row(sheet, [label, folder])
+        sheet.sheet_state = 'hidden'
+    for path in candidates:
+        if not path.is_file():
+            continue
+        previous = load_workbook(path, read_only=True, data_only=True)
+        try:
+            for source in previous:
+                name = source.title.removeprefix('_source_')
+                if not include_km and km_table(name):
+                    continue
+                if not source.title.startswith('_source_') or not retained_name(name) or source.title in workbook.sheetnames:
+                    continue
+                sheet = workbook.create_sheet(source.title)
+                for row in export_source_rows(source.title, source.values, include_km, check_cancelled):
+                    retain_row(sheet, row)
+                sheet.sheet_state = 'hidden'
+        finally:
+            previous.close()
+    if '_source_Barcode source counts' not in workbook.sheetnames:
+        sheet = workbook.create_sheet('_source_Barcode source counts')
+        sheet.append(['barcode', 'total_reads', 'detected_telomeric_reads', 'total_read_length_median_bp'])
+        for barcode in run.barcodes:
+            def value(key):
+                fact = barcode.metrics.get(key)
+                return fact.value if fact and fact.status == 'available' else None
+            sheet.append([barcode.label, value('total_reads'), value('detected_telomeric_reads'),
+                          value('total_read_length_median_bp')])
+        sheet.sheet_state = 'hidden'
+    # Legacy retained count tables predate the all-input read-length median.
+    # Carry the imported log/JSON value into the workbook before those original
+    # files are unavailable on a later workbook-only recalculation.
+    counts = workbook['_source_Barcode source counts']
+    headers = [cell.value for cell in counts[1]]
+    median_key = 'total_read_length_median_bp'
+    if median_key not in headers:
+        counts.cell(1, counts.max_column + 1, median_key)
+        headers.append(median_key)
+    if 'barcode' in headers:
+        label_column = headers.index('barcode') + 1
+        median_column = headers.index(median_key) + 1
+        by_label = {barcode.label: barcode for barcode in run.barcodes}
+        for row in range(2, counts.max_row + 1):
+            barcode = by_label.get(counts.cell(row, label_column).value)
+            fact = barcode.metrics.get(median_key) if barcode else None
+            if counts.cell(row, median_column).value is None and fact and fact.status == 'available':
+                counts.cell(row, median_column, fact.value)
+    if '_source_Run metadata' not in workbook.sheetnames:
+        sheet = workbook.create_sheet('_source_Run metadata')
+        metadata_rows = [['Field', 'Part', 'Value']]
+        metadata = {'settings': run.settings.value if run.settings.status == 'available' else {},
+                    'organism': run.organism.value if run.organism.status == 'available' else '',
+                    'stages': {key: fact.value for key, fact in run.stages.items() if fact.status == 'available'}}
+        for key, value in metadata.items():
+            encoded = json.dumps(value, ensure_ascii=True)
+            for offset in range(0, len(encoded), 30000):
+                metadata_rows.append([key, offset // 30000 + 1, encoded[offset:offset + 30000]])
+        for row in export_source_rows(sheet.title, metadata_rows, include_km, check_cancelled):
+            retain_row(sheet, row)
+        sheet.sheet_state = 'hidden'

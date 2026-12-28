@@ -8,14 +8,20 @@ Installing has four parts:
    for methylation). The app does not need R.
 4. Point the GUI at your Dorado models and reference genomes.
 
-**Which computer?** macOS (Apple Silicon or Intel) and Linux are supported
-directly. On Windows, install inside **WSL2** (a Linux system built into
+**Which computer?** Use the native instructions for macOS (Apple Silicon or Intel)
+or Linux; qualify the target desktop and tools before release. On Windows, install inside **WSL2** (a Linux system built into
 Windows 10 and 11), because samtools and minimap2 have no official Windows
 versions; see [Windows](#windows) below.
 
 The first download is large: the repository is about 250 MB, and the GUI
 library (PySide6) is several hundred MB more. On a slow connection each step can
 take several minutes with no visible progress. Let it finish.
+
+samtools indexing uses syntax compatible with 1.13 and newer. Modkit is needed
+for requested pileup; Dorado/model files are POD5 prerequisites. References and
+models remain external unless approved for distribution. See the
+[release checklist](packaging/README.md). WSLg does not certify standalone Linux
+or macOS desktops; POD5/GPU compatibility requires actual model/executable/kit tests.
 
 ## 1. Python 3.10 or newer
 
@@ -25,8 +31,8 @@ Check which version you have:
 python3 --version
 ```
 
-Version numbers are compared part by part, so 3.13 is newer than 3.9. Anything
-from 3.10 upward works.
+Use Python 3.10 or newer with dependency wheels available for your platform.
+A higher version number alone does not establish compatibility.
 
 **On macOS the built-in `python3` is often 3.9, which is too old.** Use one of
 these instead:
@@ -38,6 +44,12 @@ these instead:
 - **python.org:** download the macOS installer from https://www.python.org/downloads/.
 
 ## 2. Download and install the GUI
+
+**Updating an existing checkout after the package reorganization:** rerun
+`python -m pip install -e .` in the GUI environment. Regenerate old shortcuts
+if they still launch `dorado_gui.main`; the installed `telomere-analyzer` command
+is unchanged. Saved profiles and results do not need conversion.
+
 
 **TeloTale is a private repository for now.** You need a GitHub account that
 the lab has invited to `Tzfatilab/TeloTale`; accept the invitation in the email
@@ -130,7 +142,7 @@ py -m venv .venv
 ```
 
 If pip ends with `Successfully installed ... PySide6 ...`, the GUI is installed.
-`python -m dorado_gui.main`, run with the `.venv` Python from the project
+`python -m telotale.ui.main`, run with the `.venv` Python from the project
 folder, also starts it.
 
 ### Opening the GUI again later
@@ -176,7 +188,7 @@ bash packaging/linux/make_app.sh
 This adds **TeloTale** to the application menu and, when a desktop
 folder is available, creates a desktop shortcut with the chromosome icon.
 If prompted, right-click the shortcut and select **Allow Launching**.
-Messages are saved to `~/.local/state/telomere-analyzer/gui.log` (or under
+Messages are saved to `~/.local/state/telomere-analyzer/telotale.ui.log` (or under
 `XDG_STATE_HOME` when set). The launcher captures the terminal's `PATH`.
 Rerun the script after moving the project or changing tool locations.
 
@@ -205,7 +217,7 @@ in `PATH`:
 | Dorado and a compatible model | Basecalling and demultiplexing POD5 input |
 | samtools | BAM input and mapping |
 | minimap2 | Mapping to a reference |
-| modkit | Methylation pileup, when requested, and when reanalysing a run that had methylation |
+| modkit | Methylation pileup, when requested, and when refiltering a run that had methylation |
 
 Check what is already available:
 
@@ -224,9 +236,10 @@ legacy scripts or validation; otherwise skip the next section.
 Skip this section for the GUI workflow. R is needed only when running the
 legacy scripts directly or comparing Python results against R.
 
-The full list is in [R dependencies](packaging/R_DEPENDENCIES.md). The workflow
-does not download R packages while it runs, so install them first. This command
-installs only what is missing:
+For Python/R comparison tests, see the [validation requirements](tests/README.md#automated-quality-gates).
+The following broader installation also supports direct legacy-script execution.
+Install optional packages before running those scripts; this command installs only
+what is missing:
 
 ```bash
 Rscript -e '

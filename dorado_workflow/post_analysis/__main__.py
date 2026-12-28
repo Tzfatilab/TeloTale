@@ -1,6 +1,0 @@
-import sys
-
-from .pipeline import cli
-
-if __name__ == "__main__":
-    sys.exit(cli())

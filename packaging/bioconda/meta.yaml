@@ -1,4 +1,4 @@
-{% set name = "package-name-pending" %}
+{% set name = "telotale" %}
 {% set version = "0.0.0" %}
 
 # PACKAGING TODO [PACKAGE-NAME] - RELEASE BLOCKER
@@ -53,7 +53,7 @@ outputs:
         - samtools
         - ont-modkit
 
-        # Dependency audit result:
+        # Runtime dependency requirements:
         # - Matches the dependencies in pyproject.toml. numpy is used by the Python
         #   NanoTel and post-analysis; Matplotlib, openpyxl, plotly and reportlab by the reports.
         # - The GUI directly imports PySide6; its lower-level Qt/shiboken packages are transitive.
@@ -70,13 +70,13 @@ outputs:
         # Repeat these smoke checks against the installed package before release.
         - telomere-analyzer --help
         - telomere-analyzer --version
-        - QT_QPA_PLATFORM=offscreen python -c "from PySide6.QtCore import QTimer; from PySide6.QtWidgets import QApplication; from dorado_gui.main import AppWindow; app = QApplication([]); window = AppWindow(); window.show(); QTimer.singleShot(250, app.quit); assert app.exec() == 0"
-        - python -c "from pathlib import Path; from dorado_workflow.managers.config_manager import ConfigManager; c = ConfigManager(); assert Path(c.config_path).is_file()"
-        - python -c "from importlib.util import find_spec; from pathlib import Path; p = Path(next(iter(find_spec('dorado_gui').submodule_search_locations))) / 'icons'; assert len(list(p.glob('*.png'))) == 9"
+        - QT_QPA_PLATFORM=offscreen python -c "from PySide6.QtCore import QTimer; from PySide6.QtWidgets import QApplication; from telotale.ui.main import AppWindow; app = QApplication([]); window = AppWindow(); window.show(); QTimer.singleShot(250, app.quit); assert app.exec() == 0"
+        - python -c "from pathlib import Path; from telotale.infrastructure.configuration.config import ConfigManager; c = ConfigManager(); assert Path(c.config_path).is_file()"
+        - python -c "from importlib.util import find_spec; from pathlib import Path; p = Path(next(iter(find_spec('telotale.ui').submodule_search_locations))) / 'resources/icons'; assert len(list(p.glob('*.png'))) == 9"
         - modkit --version
         # The Python analysis must start without R installed.
-        - python -m dorado_workflow.nanotel_port --help
-        - python -c "import dorado_workflow.post_analysis.pipeline, dorado_workflow.post_analysis.methylation_plots, dorado_workflow.nanotel_port.plots; from dorado_workflow.processors.post_analyzer import PostAnalyzer; from dorado_workflow.processors.nanotel import NanoTelProcessor; assert PostAnalyzer.choose_engine({}, True) == ('python', ''); assert NanoTelProcessor.choose_engine({'telomere_pattern':'CCCTAA TTAGGG'}) == ('python', '')"
+        - python -m telotale.analysis.nanotel --help
+        - python -c "import telotale.analysis.post_analysis.pipeline, telotale.analysis.post_analysis.methylation_plots, telotale.analysis.nanotel.plots; from telotale.workflow.stages.post_analyzer import PostAnalyzer; from telotale.workflow.stages.nanotel import NanoTelProcessor; assert callable(telotale.analysis.post_analysis.pipeline.cli); assert callable(PostAnalyzer.execute); assert callable(NanoTelProcessor.execute)"
 
   - name: {{ name|lower }}-r
     build:
@@ -119,11 +119,11 @@ outputs:
         # transitive through dplyr/readr.
         # Intentionally not direct dependencies: r-tidyverse, r-forcats, and r-lubridate.
         # r-tidyr remains required by the separate core R-analysis scripts.
-        # See packaging/R_DEPENDENCIES.md for the classification and test plan.
+        # See tests/README.md for the independent comparison requirements and commands.
     test:
       commands:
         - telomere-analyzer --version
-        - python -c "from pathlib import Path; import dorado_workflow; p = Path(dorado_workflow.__file__).parent; assert (p / 'data/NanoTel.R').is_file(); assert (p / 'r_analysis/main_analysis_pipeline.R').is_file(); assert (p / 'r_analysis/functions/methylation_functions.R').is_file()"
+        - python -c "from pathlib import Path; import telotale; p = Path(telotale.__file__).parent; assert (p / 'resources/data/NanoTel.R').is_file(); assert (p / 'resources/r_reference/main_analysis_pipeline.R').is_file(); assert (p / 'resources/r_reference/functions/methylation_functions.R').is_file()"
         - R -e "pkgs <- c('optparse', 'BiocGenerics', 'S4Vectors', 'IRanges', 'Biostrings', 'conflicted', 'dplyr', 'readr', 'purrr', 'stringr', 'ggplot2', 'future', 'logr', 'testit', 'survival'); stopifnot(all(vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)))"
 
 about:

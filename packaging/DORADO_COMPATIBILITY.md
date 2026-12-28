@@ -1,82 +1,54 @@
-# Dorado Compatibility And Public Workflow Scope
+# Dorado compatibility and workflow scope
 
-This document records the supported user-facing workflow boundary and the external Dorado
-requirements. Dorado is not installed by the Python package or the Bioconda recipe.
+Dorado is external to the Python package and draft Bioconda recipe. The GUI uses
+it for POD5 basecalling/demultiplexing; existing FASTQ/BAM analysis does not invoke
+Dorado. See [installation](../INSTALL.md).
 
-## Public GUI Workflows
+## Workflow boundary
 
-The distributable application supports the three workflows exposed through the GUI:
+Desktop workflows include POD5 Basecalling, POD5 Basecalling followed by NanoTel,
+and NanoTel on existing FASTQ/BAM. Saved projects support Refilter and Rebuild
+reports only. Backend stage commands also support development/composition; their
+presence does not establish independent public support guarantees.
 
-1. POD5 input with Basecalling.
-2. POD5 input with Basecalling followed by NanoTel analysis.
-3. Existing FASTQ or BAM input with NanoTel analysis.
+The POD5 workflow invokes `dorado basecaller` and `dorado demux`. Basecalling may
+include alignment and modified-base calls according to settings. Other alignment
+uses minimap2/samtools, not `dorado aligner`. Verified mapped BAMs follow the shared
+[reuse policy](../docs/ARCHITECTURE.md#alignment-and-bam-reuse).
 
-The backend contains additional standalone workflow methods and CLI subcommands for development and
-internal composition. They are not part of the promised public user interface and should not be
-advertised as separately supported workflows.
+## Model and executable
 
-## Dorado Boundary
+The initial model configuration is `dna_r10.4.1_e8.2_400bps_sup@v5.2.0`.
+The model version is not the Dorado executable version. Record the tested
+`dorado --version`, model identifier/checksum and supported machine/tool setup
+before release. Test new combinations before promising compatibility; update
+configuration, installation instructions and this policy together.
 
-Dorado is required only for the two public workflows that start from POD5. Existing FASTQ/BAM input
-does not invoke Dorado. The GUI-reachable Dorado commands are:
+## Barcoding kit
 
-- `dorado basecaller`, which converts POD5 signal into BAM and can optionally call modified bases or
-  align against the selected chromosome-end reference.
-- `dorado demux`, which classifies the resulting reads and writes barcode-specific BAM files.
+Read-only defaults currently select `SQK-NBD114-96`. Settings & Configuration has
+a kit selector; profiles may select another kit. It must match library preparation
+and be supported by the installed Dorado. A wrong kit can reduce classification or
+send reads to `unclassified`. Record validated kit choices in release scope;
+the selector does not prove all listed combinations have been tested.
 
-The workflow does not invoke `dorado aligner`. Mapping outside basecalling is performed with
-minimap2 and samtools.
+## Methylation
 
-## Pinned Model And Dorado Version
+For POD5, the GUI offers no modified-base calling, `5mCpG`, and `5mCpG + 5hmCpG`.
+Confirm supported modes against the pinned model/executable and validate their
+complete signal-level path before release. BAM methylation is an explicit NanoTel
+option requiring modification tags and Modkit, not another Dorado run. Preserve
+tags through authorized mapping. FASTQ cannot carry them.
 
-The team has used one basecalling model and will keep it fixed for the initial package:
+Generated tagged BAMs exercise downstream mapping/pileup, not signal-level calling.
+Use approved POD5 input to verify generated BAMs, barcodes, summaries, optional
+alignment and MM/ML tags.
 
-- `dna_r10.4.1_e8.2_400bps_sup@v5.2.0`
+## Release requirements
 
-`v5.2.0` is the model version, not necessarily the Dorado application version. The exact output of
-`dorado --version` from the lab's working installation has not yet been recorded in this repository.
-
-- `PACKAGING TODO [DORADO-EXECUTABLE-VERSION]` - Record the exact tested Dorado executable version
-  before release and use that version in installation and compatibility instructions.
-- If the team changes either the Dorado executable version or the basecalling model, update this
-  document, the default configuration, user installation instructions, compatibility checks, and
-  POD5 integration-test record together.
-- Do not describe a newer Dorado release as supported merely because it is available. Support starts
-  after the GUI-reachable basecalling and demultiplexing workflow has been tested with it.
-
-## Barcoding Kit
-
-The current demultiplexing configuration supplies `--kit-name SQK-NBD114-24` to Dorado. The kit name
-tells Dorado which barcode sequences and arrangement to search for when assigning reads to
-`barcode01` through `barcode24`. It is not a software dependency or a file that this package ships.
-
-Using the wrong kit name can reduce classification or place reads in `unclassified`, because Dorado
-would search for barcodes that do not match the library preparation. The initial release therefore
-needs one of these explicit decisions:
-
-- Support only libraries prepared with `SQK-NBD114-24` and state that limitation to users; or
-- Support additional kits and add a reviewed user-facing kit selection mechanism.
-
-The current GUI has no kit selector, so `SQK-NBD114-24` remains the effective fixed kit until the
-team decides otherwise.
-
-## Methylation Decision
-
-The GUI currently offers no modified bases, `5mCpG`, and `5mCpG + 5hmCpG`. Whether both methylation
-modes belong in the supported public workflow remains `AWAITING DECISION`.
-
-Before approving either mode, verify that its Dorado modified-base code is compatible with the
-pinned SUP v5.2.0 model and test the complete GUI path using POD5 input. The existing sanitized BAM
-fixture has no `MM`/`ML` tags and cannot validate modified-base calling or Modkit pileup results.
-Bioconda's `ont-modkit` remains a runtime dependency so the downstream tool is available if the
-methylation workflow is approved.
-
-## Release Checks
-
-- Record `dorado --version` from the installation used by the lab.
-- Confirm whether `SQK-NBD114-24` is the only supported library-preparation kit.
-- Resolve the supported GUI methylation modes.
-- Run a small authorized POD5 fixture through basecalling and demultiplexing with the pinned Dorado
-  executable and model.
-- Verify the generated BAM, barcode outputs, summary, optional alignment, and modified-base tags.
-- Ensure public documentation and entry points expose only the three approved GUI workflows.
+- Record the executable, model and kit combinations to support.
+- Decide which modified-base modes are included.
+- Validate authentic POD5 basecalling/demultiplexing and applicable NanoTel/report paths.
+- Verify output populations, tags and failure/cancellation feedback.
+- Retest promised GPU/CPU and operating-system setups.
+- Keep the [release checklist](README.md), user instructions and inventory consistent.

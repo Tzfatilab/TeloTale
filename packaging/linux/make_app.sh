@@ -26,14 +26,14 @@ applications.mkdir(parents=True, exist_ok=True)
 icon = app / 'AppIcon.png'
 shutil.copyfile(repo / 'packaging/macos/AppIcon.png', icon)
 launcher = app / 'launch.sh'
-log = state / 'telomere-analyzer/gui.log'
+log = state / 'telomere-analyzer/telotale.ui.log'
 # Shell quoting preserves spaces and shell characters in installation paths.
 launcher.write_text('#!/usr/bin/env bash\nset -e\n'
                     + 'export PATH=' + shlex.quote(os.environ['PATH']) + '\n'
                     + 'mkdir -p ' + shlex.quote(str(log.parent)) + '\n'
                     + 'cd ' + shlex.quote(str(repo)) + '\n'
                     + 'exec ' + shlex.quote(str(repo / '.venv/bin/python'))
-                    + ' -m dorado_gui.main >>' + shlex.quote(str(log)) + ' 2>&1\n',
+                    + ' -m telotale.ui.main >>' + shlex.quote(str(log)) + ' 2>&1\n',
                     encoding='utf-8')
 launcher.chmod(0o755)
 

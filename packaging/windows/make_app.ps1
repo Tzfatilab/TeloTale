@@ -29,7 +29,7 @@ $content = @(
     '    [System.Windows.Forms.MessageBox]::Show("Reinstall the GUI and rerun packaging/windows/make_app.ps1.", "TeloTale not found") | Out-Null'
     '    exit 1'
     '}'
-    ('Start-Process -FilePath $guiPython -ArgumentList ''-m'', ''dorado_gui.main'' -WorkingDirectory ' + (Quote-Literal $repoDirectory))
+    ('Start-Process -FilePath $guiPython -ArgumentList ''-m'', ''telotale.ui.main'' -WorkingDirectory ' + (Quote-Literal $repoDirectory))
 )
 Set-Content -LiteralPath $launcher -Value $content -Encoding UTF8
 $shortcutShell = New-Object -ComObject WScript.Shell

@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "interface": {
+    "primary": "#2563EB",
+    "primary_hover": "#1D4ED8",
+    "primary_pressed": "#1E40AF",
+    "text": "#162238",
+    "text_secondary": "#64748B",
+    "text_muted": "#94A3B8",
+    "border": "#CBD5E1",
+    "surface": "#FFFFFF",
+    "surface_muted": "#F8FAFC",
+    "selection": "#EFF6FF",
+    "success": "#166534",
+    "warning": "#92400E",
+    "error": "#B91C1C"
+  },
+  "typography": {
+    "family": "Segoe UI, Arial, sans-serif",
+    "body": 14,
+    "small": 12,
+    "title": 18
+  },
+  "spacing": {
+    "compact": 4,
+    "normal": 8,
+    "section": 16
+  },
+  "scientific_theme": "reports/assets/visualization_theme.json"
+}

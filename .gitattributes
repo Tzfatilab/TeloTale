@@ -3,3 +3,6 @@
 *.fastq.gz binary
 packaging/macos/*.sh text eol=lf
 packaging/linux/*.sh text eol=lf
+scripts/*.sh text eol=lf
+tests/*.sh text eol=lf
+packaging/bioconda/*.sh text eol=lf

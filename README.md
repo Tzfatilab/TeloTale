@@ -2,17 +2,26 @@
 
 Analyze Oxford Nanopore telomere sequencing data through a graphical workflow
 for Human, Mouse and Zebrafish. Start from raw POD5 signals, basecalled BAM or
-FASTQ reads, or an existing NanoTel project.
+FASTQ reads. Saved projects can be processed through the CLI.
 
 The workflow combines Dorado basecalling and barcode separation, NanoTel
 telomere detection, optional chromosome mapping, and downstream filtering and
 statistics. Results are saved as an interactive HTML dashboard and an Excel
 workbook, with barcode summaries and read-level measurements.
 
-Use **Reanalyze** to change post-analysis filters and rebuild reports
+Use the CLI `refilter` (or `reanalyze`) and `reports` commands to change post-analysis filters and rebuild reports
 from saved NanoTel measurements without repeating basecalling or sequence-level
 telomere detection. The GUI is the installed entry point; backend commands remain
 available for source-based workflows.
+
+## Application architecture
+
+The GUI and command line share one installed package, `src/telotale`, and one
+request-based execution service. See [architecture](docs/ARCHITECTURE.md),
+[execution modes](docs/EXECUTION.md), [configuration](docs/CONFIGURATION.md),
+and the [developer guide](docs/DEVELOPMENT.md). Regression checks live in `tests/`.
+Remaining distribution requirements are in the [release checklist](packaging/README.md).
+
 
 ## Installation and tools
 
@@ -34,10 +43,10 @@ Python dependencies are declared in `pyproject.toml` (PySide6, openpyxl, reportl
 Install external tools separately and make them available in `PATH`:
 
 - Dorado for basecalling and demultiplexing, plus the appropriate model.
-- R is optional, for standalone legacy scripts and R/Python validation only; see [R dependencies](packaging/R_DEPENDENCIES.md).
+- R is optional, for standalone legacy scripts and R/Python validation only; see [validation requirements](tests/README.md#automated-quality-gates).
 - samtools for direct BAM reading, indexing and inspection.
 - minimap2 for new reference alignments.
-- modkit when methylation pileup is requested, and when reanalysing a run that had methylation.
+- modkit when methylation pileup is requested, and when refiltering a run that had methylation.
 
 Reference FASTA files and Dorado models must be supplied locally. See
 [packaging notes](packaging/README.md) for resource and distribution limitations.
@@ -51,7 +60,7 @@ telomere-analyzer
 From a source checkout:
 
 ```sh
-python -m dorado_gui.main
+python -m telotale.ui.main
 ```
 
 ### Choose input and analysis steps
@@ -64,21 +73,24 @@ the input folder and **Output Path**. Then select the required **Analysis Steps*
 | **POD5 (Raw Signals)** | **Basecalling**, optionally followed by **NanoTel Analysis** | Call bases and separate barcodes; add NanoTel to analyze telomeres. |
 | **BAM (Basecalled)** | **NanoTel Analysis** | Analyze BAM reads directly, keeping the original BAM and modification tags; no FASTQ copy is created. |
 | **FASTQ** | **NanoTel Analysis** | Analyze sequence reads; use barcode folders directly or demultiplex unsplit input with the configured kit. |
-| **NanoTel results** | **Reanalyze** | Refilter saved NanoTel measurements and regenerate reports. |
 
 For a complete POD5-to-telomere workflow, select both **Basecalling** and
-**NanoTel Analysis**. **Reanalyze** runs separately from those steps.
+**NanoTel Analysis**. Select Basecalling first for POD5; NanoTel becomes available
+after that selection. For BAM and FASTQ, Basecalling is disabled. Switching inputs
+clears incompatible step selections while retaining advanced parameter values.
+Saved-project operations are available only through the CLI.
 Basecalling retains demultiplexed BAM when alignment or modifications are
 requested. Otherwise, Dorado can emit FASTQ directly. Existing BAM is never
 converted into additional FASTQ files for NanoTel or basecalling-only runs.
-BAM remapping uses a tag-preserving pipe into Minimap2 without a FASTQ file.
+Explicitly requested alignment of unmapped BAM uses a tag-preserving pipe into Minimap2 without a FASTQ file.
 Mapping and base-modification options are available in their corresponding
 analysis panels and require the appropriate reference files and tools.
 
 For **BAM** input, enable **Run methylation** beside **Run mapping** in Analysis Options to analyze
 existing modification tags (MM/ML). It is off by default; tags alone do not start
-methylation analysis. This option requires Modkit and automatically selects
-reference mapping. NanoTel Analysis must be selected. With the option off, the
+methylation analysis. This option requires Modkit and a compatible mapped BAM.
+For unmapped BAM, select **Run mapping** explicitly; methylation alone never starts
+alignment. NanoTel Analysis must be selected. With the option off, the
 original BAM and its tags are still retained.
 
 For **BAM** and **FASTQ** input the app checks the reads for adapter and barcode
@@ -103,7 +115,7 @@ to override them for the next run.
 | **Latest telomere start (bp)** | Latest accepted telomere start in the analyzed read. The same value also sets the read-margin/edge-distance threshold internally. |
 | **Minimum density (%)** | Minimum telomeric repeat density, entered as a percentage in the GUI. |
 | **Short telomere cutoff (bp)** | Length strictly below which a telomere is counted as short. This reporting cutoff does not itself remove reads. |
-| **Run mapping** | Include chromosome mapping in the analysis. |
+| **Run mapping** | Permit mapping when needed; compatible mapped BAMs are reused even when this is off. |
 | **Allow 1 mismatch** | Allow one mismatch for canonical telomere motifs only. TVR and TSQ matches are always exact. |
 | **Summary only** | Generate the shared dashboard with barcode pages and read tables, plus Excel, while omitting individual-read pages and detailed NanoTel outputs. |
 
@@ -113,30 +125,27 @@ patterns. **Preset** forces exact matching and disables **Allow 1 mismatch**.
 **TSQ1** initially enables that checkbox; it can be cleared when Preset is not
 selected. Manual patterns must contain at least five A/C/G/T bases.
 
-### Reanalyze saved NanoTel results
+### Refilter saved NanoTel results
 
-1. Select **NanoTel results** and choose the original project or its `results` folder.
-2. Select **Reanalyze** under **Analysis Steps**.
-3. Adjust the four numeric analysis options. If the original run included mapping,
-   its saved alignments are refiltered automatically; there is no mapping toggle
-   or new alignment step in Reanalyze.
-4. Choose **Summary only** or a full report. **Output Path** defaults to `Recalculated results` inside the source project; each run creates its own timestamped folder there. You can choose another output location.
-5. Run the analysis to regenerate filtered results, Excel and the dashboard. If the
-   original run included methylation, it is recalculated from the refiltered reads,
-   using the reference FASTA saved with that run (or the organism's current reference
-   if that file is gone); without modkit or a reference, the log says why methylation
-   was skipped.
+Saved-project operations are CLI-only; the GUI accepts POD5, BAM and FASTQ.
+Run `python -m telotale.cli refilter PROJECT` (alias: `reanalyze`) to apply
+numeric filtering options to saved measurements and regenerate reports. Select
+`--summary-only` or `--full` as needed. Saved alignments are refiltered when the
+original run included mapping; no new alignment is performed. Outputs are
+written to a new run folder, preserving the original project. If the original
+run included methylation, the existing refilter service recalculates it using
+that run's reference; unavailable dependencies are explained in the log.
 
 Original TVR and mismatch settings are loaded from the source run and locked;
 changing them requires a new NanoTel detection run. The recorded trimming state
 is reused when available; legacy projects may require confirmation of whether
 the reads were trimmed.
 
-Reanalysis uses original before-filter NanoTel CSVs, including native sources
+Refiltering uses original before-filter NanoTel CSVs, including native sources
 compressed in `results/supporting_data/source_data.zip` (or the legacy
 `results/nanotel/supporting_data/source_data.zip` location), together with
 the recorded settings. Legacy source worksheets remain supported. New Excel
-files are presentation reports: keep the complete results folder for reanalysis;
+files are presentation reports: keep the complete results folder for refiltering;
 a standalone dashboard or workbook is insufficient.
 Mapping recalculation reuses the original unfiltered BAMs and alignment summary
 in `processing/aligned`, applying the current filters without running alignment
@@ -150,7 +159,7 @@ links, or ZIP extraction; keep that project available for future rebuilds.
 A full report can reuse saved read sequences and detail tracks. Recalculation
 does not recreate details that were never exported by the original run.
 
-A completed full reanalysis saves its dashboard, `nanotel_results.xlsx` and
+A completed full refiltering saves its dashboard, `nanotel_results.xlsx` and
 `barcode_summary.pdf` directly in `results/`, with one internal `supporting_data/source_data.zip` archive. The archive retains
 exact native numeric tables, analysis fields and original detail references.
 Loose sources are removed only after the archive has been saved and verified.
@@ -182,7 +191,7 @@ Original FASTQ inputs are not copied into `original_reads` in either Full or
 Summary mode; keep the original input folder for access to those sequences.
 Summary-only runs also remove local `reads` copies after successful report
 publication. Numeric summaries and saved mapping results remain available for
-reanalysis.
+refiltering.
 
 `barcode_summary.pdf` is saved automatically beside the Excel workbook in Full
 and Summary modes, including CLI runs. It uses the same summary values and
@@ -228,10 +237,14 @@ Use one source format per input folder; do not mix BAMs with FASTQ copies of the
 same reads. Direct BAM input supports single-end Nanopore reads; paired-end inputs
 are rejected explicitly. The engine CLI also accepts `--format bam`.
 
-For methylation, an existing BAM alignment is reused only when its reference
-names, lengths and M5 sequence checksums match the selected FASTA. Unmapped,
-mismatched or unverified BAMs are remapped with their modification tags intact;
-this full-read alignment and sorting can be the main runtime cost.
+Existing mapped or partially mapped BAMs are reused after their reference names,
+lengths and M5 sequence checksums match the selected FASTA. **Run mapping** permits
+new mapping when needed; it does not force existing alignments to be remapped.
+Mismatched or unverified external BAMs stop with an actionable error, never an
+automatic remap. Unmapped BAMs align only when mapping is explicitly selected.
+Partial BAMs keep their unmapped records. Sorting/index preparation, if necessary,
+uses run-owned files and preserves the original BAM and index. See
+[alignment policy](docs/ARCHITECTURE.md#alignment-and-bam-reuse) for reference provenance and supported inputs.
 
 TVR presets are separate for Human, Mouse and Zebrafish. Add sequences individually
 or paste a list; removal and restoring defaults support Undo. Empty presets are
@@ -264,15 +277,15 @@ Run these commands from the repository root. Common options `--config` and
 `--output-dir` are accepted before or after the subcommand.
 
 ```sh
-python -m dorado_workflow.main --help
-python -m dorado_workflow.main --config lab_config.json --output-dir runs pod5 Trial_75 /data/pod5 --organism mouse
-python -m dorado_workflow.main --config lab_config.json --output-dir runs fastq Trial_75 /data/fastq --organism human --trim-status untrimmed
-python -m dorado_workflow.main --config lab_config.json --output-dir runs nanotel Trial_75 /data/fastq
-python -m dorado_workflow.main --config lab_config.json --output-dir runs align Trial_75 /data/fastq --organism mouse
-python -m dorado_workflow.main --config lab_config.json --output-dir runs post-analysis Trial_75 --no-mapping --no-methylation
+python -m telotale.cli --help
+python -m telotale.cli --config lab_config.json --output-dir runs pod5 Trial_75 /data/pod5 --organism mouse
+python -m telotale.cli --config lab_config.json --output-dir runs fastq Trial_75 /data/fastq --organism human --trim-status untrimmed
+python -m telotale.cli --config lab_config.json --output-dir runs nanotel Trial_75 /data/fastq
+python -m telotale.cli --config lab_config.json --output-dir runs align Trial_75 /data/fastq --organism mouse
+python -m telotale.cli --config lab_config.json --output-dir runs post-analysis Trial_75 --no-mapping --no-methylation
 ```
 
-The workflow commands are `pod5`, `fastq`, `nanotel`, `align`, `post-analysis`, `reanalyze` and `reports`.
+The workflow commands are `pod5`, `fastq`, `nanotel`, `align`, `post-analysis`, `refilter` and `reports`.
 
 | Command | Command-specific options and behavior |
 | --- | --- |
@@ -281,13 +294,13 @@ The workflow commands are `pod5`, `fastq`, `nanotel`, `align`, `post-analysis`, 
 | `nanotel TRIAL INPUT` | Barcode FASTQ folders; Full runs detection only, Summary also filters and publishes reports; `--trim-status` (default: detected from the reads) |
 | `align TRIAL INPUT` | Align input sequences only; does not run NanoTel or publish reports |
 | `post-analysis TRIAL` | Process existing workspace outputs; filtration, mapping and methylation default to on; disable with `--no-filtration`, `--no-mapping`, `--no-methylation` |
-| `reanalyze PROJECT` | Restore a saved project or results folder, refilter and rebuild reports; see options below |
+| `refilter PROJECT` | Restore a saved project or results folder, refilter and rebuild reports; see options below |
 | `reports PROJECT` | Rebuild dashboard, Excel and PDF in place from saved results, including archived sources; no analysis or refiltering |
 
 The five fresh-run/workspace commands accept `--config`, `--output-dir` and
 `--organism`. Of those commands, every command except `align` also accepts `--summary-only` / `--full` and `--include-km` /
 `--no-include-km`; omitted values retain the configuration settings.
-Use `python -m dorado_workflow.main COMMAND --help` for a command's full syntax.
+Use `python -m telotale.cli COMMAND --help` for a command's full syntax.
 The top-level `--help` and `--version` options are also available.
 
 The built-in organisms are `mouse`, `human` and `zebrafish`; `--organism` also
@@ -325,14 +338,12 @@ FASTQ files cannot provide those tags.
 The `nanotel` command accepts a barcode folder, a root with barcode folders, or
 a BAM/FASTQ file with a barcodeNN identity in its name or parent. It performs detection only in
 Full mode. Its Summary mode also runs filtering to produce the compact reports.
-To retry report generation without rerunning analysis, choose **Reanalyze** in the
-GUI and select **Rebuild reports only (keep existing filters)**. This replaces the
-dashboard, Excel and barcode-summary PDF in the selected source project. Filter,
-cutoff and Summary-mode controls are disabled because their saved values are used.
-The equivalent CLI is:
+To retry report generation without rerunning analysis, use the CLI. This replaces
+the dashboard, Excel and barcode-summary PDF in the source project using saved
+filtering parameters and Full/Summary mode:
 
 ```sh
-python -m dorado_workflow.main reports /data/PROJECT
+python -m telotale.cli reports /data/PROJECT
 ```
 
 Full dashboards retain detailed pages, plots and analyzed sequences for all
@@ -349,14 +360,14 @@ generation resolves read-source folders once per render rather than once per rea
 FASTQ/BAM input discovery follows linked folders and ignores repeated file links
 and directory-link cycles while preserving logical barcode folder names.
 
-Use `reanalyze` to restore a saved project and rebuild filtered reports:
+Use `refilter` to restore a saved project and rebuild filtered reports:
 
 ```sh
-python -m dorado_workflow.main reanalyze /data/PROJECT
-python -m dorado_workflow.main reanalyze /data/PROJECT/results --summary-only --min-density 0.75 --short-telomere-threshold-bp 3000
+python -m telotale.cli refilter /data/PROJECT
+python -m telotale.cli refilter /data/PROJECT/results --summary-only --min-density 0.75 --short-telomere-threshold-bp 3000
 ```
 
-It uses the same saved-project service as GUI Reanalyze. Options are
+It uses the same saved-project service as GUI Refilter mode. Options are
 `--min-read-length` (bp; 0 disables the minimum-length filter),
 `--max-telomere-start` (bp, also sets edge distance), `--min-density` (fraction),
 `--short-telomere-threshold-bp`, `--summary-only` / `--full`, `--config`, and
@@ -373,10 +384,10 @@ A standalone dashboard or presentation-only workbook is insufficient.
 
 `post-analysis` operates on an existing analysis workspace and can read NanoTel
 summary CSVs inside `supporting_data/source_data.zip`. Use `reports` when only
-report files need rebuilding; use `reanalyze` to create a new refiltered project. There is no named GUI-profile selector on the CLI. Supply
+report files need rebuilding; use `refilter` to create a new refiltered project. There is no named GUI-profile selector on the CLI. Supply
 workflow configuration JSON explicitly; GUI App settings and the selected GUI
 profile are not loaded automatically by backend commands.
-The raw NanoTel CLI remains available as `Rscript dorado_workflow/data/NanoTel.R --help`.
+The raw NanoTel CLI remains available as `Rscript src/telotale/resources/data/NanoTel.R --help`.
 Its options are separate from the Python workflow CLI; for example, raw R accepts
 `--max_mismatch`, whereas the Python workflow reads that value from configuration.
 Both routes use the same NanoTel detection and repeat-composition implementation.
@@ -385,12 +396,12 @@ Python NanoTel processor; direct R invocation does not emit that warning.
 
 Standalone report helpers are also available for existing results. These rebuild
 reports or combine exported statistics; they do not run detection or refilter
-saved measurements like `reanalyze`:
+saved measurements like `refilter`:
 
 ```sh
-python -m dorado_workflow.reports.overview.dashboard RESULTS --output NEW_REPORT_FOLDER
-python -m dorado_workflow.reports.interactive RESULTS --output NEW_REPORT_FOLDER
-python -m dorado_workflow.reports.exports.kaplan_meier --output-dir OUTPUT_FOLDER BARCODE_KM_CSV
+python -m telotale.reports.overview.dashboard RESULTS --output NEW_REPORT_FOLDER
+python -m telotale.reports.interactive RESULTS --output NEW_REPORT_FOLDER
+python -m telotale.reports.exports.kaplan_meier --output-dir OUTPUT_FOLDER BARCODE_KM_CSV
 ```
 
 The interactive compatibility helper also accepts `--metadata FILE` for explicit
@@ -412,11 +423,13 @@ An empty filtered result is distinct from a failed analysis.
 
 ## Configuration and units
 
-Copy `dorado_workflow/configs/default_config.json` to a lab configuration file,
+Copy `src/telotale/resources/configs/default_config.json` to a lab configuration file,
 then set the paths for reference genomes, the Dorado model and the output root.
-Relative configured resource paths are resolved against `dorado_workflow/`,
-not against the shell's current directory. The GUI currently uses the bundled
-configuration plus its on-screen overrides; `--config` is a backend option.
+Relative configured resource paths are resolved against `src/telotale/resources/`
+(or the installed `telotale/resources/` directory),
+not against the shell's current directory. The GUI combines read-only defaults,
+shared App settings, the selected profile and explicit run choices. The backend
+also accepts `--config`. See [configuration](docs/CONFIGURATION.md).
 
 Existing setting names and defaults are retained. In `nanotel`:
 
@@ -429,7 +442,8 @@ Existing setting names and defaults are retained. In `nanotel`:
   `min_read_length` over `read_length` when both are present.
 - TVR presets, manual patterns and TSQ1 settings keep their current behavior.
 
-Operational constants are documented in `utils/analysis_constants.py`: 10,000
+Operational constants are documented in
+`src/telotale/infrastructure/configuration/constants.py`: 10,000
 reads per NanoTel chunk (progress estimation), four lines per unwrapped FASTQ
 record and a 0.05-second pipeline polling interval. They do not change biological
 thresholds. The four-line counter is a progress estimate, not a full FASTQ validator.
@@ -472,75 +486,66 @@ BAM and publishes the final filename only if every pipeline tool succeeds.
 
 ## Module responsibilities
 
-- `dorado_workflow/operators/`: stage orchestration and cancellation boundaries.
-- `dorado_workflow/processors/`: tool execution and stage-specific validation.
-- `dorado_workflow/managers/`: paths, configuration and barcode bookkeeping.
-- `dorado_workflow/data/NanoTel.R`: sequence-level telomere detection.
-- `dorado_workflow/post_analysis/`: Python filtering, mapping and methylation.
-- `dorado_workflow/r_analysis/`: legacy R references for independent comparisons.
-  `calculate_nanotel_summary_stats()` performs calculation without file output;
-  its existing caller handles writing and logging.
-- `dorado_workflow/reports/exports/`: shared streaming Excel report rendering.
-- `dorado_workflow/utils/`: logging, command execution, quoting, cancellation,
-  numerical-setting validation and operational constants.
-- `dorado_gui/services/`: GUI-to-workflow settings and dispatch.
-- `dorado_gui/gui/sections/execution_log_section.py`: log and progress presentation.
-- `dorado_gui/gui/widgets/advanced_controls.py`: reusable advanced-option controls.
+- `src/telotale/ui/`: presentation, settings forms and the Qt worker adapter.
+- `src/telotale/application/`: the shared execution API, requests, events and stage coordination.
+- `src/telotale/workflow/stages/`: scientific tool adapters and saved-project restoration.
+- `src/telotale/analysis/`: Python NanoTel, filtering, mapping and methylation algorithms.
+- `src/telotale/reports/`: dashboard charts and HTML, Excel and PDF exports.
+- `src/telotale/storage/`: immutable source discovery, archives and file-backed read tracks.
+- `src/telotale/infrastructure/`: configuration, external commands, logging and paths.
+- `src/telotale/resources/r_reference/`: independent legacy R comparison scripts.
+
+See [Architecture](docs/ARCHITECTURE.md) for dependency boundaries and
+[Execution](docs/EXECUTION.md) for New, Refilter and Reports modes.
 
 ## Verification
 
 Before release, validate an installed package and a representative sequencing
 run in Full and Summary modes. Check the generated HTML, Excel and PDF, then
-reload the saved results to confirm that reanalysis preserves source values.
-Temporary development test scripts are not distributed in this checkout.
+reload the saved results to confirm that refiltering preserves source values.
+Regression checks are maintained under `tests/`; see [test instructions](tests/README.md).
 
-## Follow-up work
+## Data retention and compatibility
 
-Review these separately before changing scientific behavior:
+Supporting data lives in `results/supporting_data/`. Refilter also accepts older
+`results/nanotel/supporting_data/` layouts. Keep supporting data with the results
+when moving a saved project.
 
-- Barcode-level concurrency is not implemented: NanoTel barcodes run sequentially,
-  while each barcode uses parallel workers internally (one per usable core in
-  Python, 8 in R).
-- Reconcile `read_length` and `min_read_length` precedence between GUI and R.
-- Investigate exact TVR matching when patterns are supplied as a scalar string
-  rather than a list; the core R branches are not identical.
-- Validate full plotting, parallel processing, mapping and methylation on real
-  lab data, including truncated/compressed FASTQ inputs and missing-value cases.
+Summary mode retains compact per-read mismatch composition counts, so Mismatch
+patterns remains available when one-mismatch analysis was requested and complete
+measurements exist. Match positions are not retained. Counts support new Refilter
+filter selections; runs without the required counts/details cannot reconstruct them.
 
-Supporting data is stored directly in `results/supporting_data/`. Reanalyze also
-recognizes older `results/nanotel/supporting_data/` projects. Keep this folder
-with the results when moving a saved project.
+### Methylation outputs
 
-Summary mode retains compact per-read mismatch composition counts, so the
-Mismatch patterns chart remains available when one-mismatch analysis was
-requested and complete measurements exist. No match positions are stored.
-These counts also support new filter selections during Reanalyze. Older
-Summary runs without motif details or these counts cannot reconstruct the chart.
+Modkit supplies pileup BED data; Python processes and reports it. Raw bedMethyl
+percentages (0-100) are normalized to fractions (0-1) before statistics. A value of
+100 is displayed as 100%, and site counts use the >50% and >75% thresholds.
+The merged `pileup-barcodeXX.bed` is processed once when present; otherwise distinct
+per-BAM BEDs are combined without counting a merged file again.
 
-### Python methylation outputs
+Interactive data lives in `processed_data/interactive_methylation_data.json`.
+The optional viewer `shiny_app/index.html` opens locally without a server and
+supports chromosome/cell-line filters and Export. Per-chromosome and overview
+PNGs use Matplotlib; the standalone interactive HTML output is also retained.
 
-Methylation processing and reporting run in Python; modkit remains the external
-pileup tool. Both Python and the R reference now normalize raw bedMethyl percentages
-(0–100) to fractions (0–1) before calculating statistics. Thus 100 is shown as
-100%, and the >50% / >75% site counts use the intended thresholds. Earlier reports
-created before this correction need regeneration from the saved pileup BED.
-For each barcode, the merged `pileup-barcodeXX.bed` is processed once when
-present; otherwise distinct per-BAM BED files are combined. This corrects an
-earlier data-loss bug where only the last BAM was retained. Regenerate affected
-methylation reports from the retained BED files.
+### Post-analysis compatibility
 
-Interactive data are saved as `processed_data/interactive_methylation_data.json`.
-The optional viewer is `shiny_app/index.html`, which opens directly in a browser
-and requires neither Shiny nor an R server. It supports chromosome/cell-line
-filters and the shared Export dropdown. Per-chromosome and overview PNGs are
-rendered with Matplotlib. The original interactive HTML output is also retained.
+`PostAnalyzer` launches the Python engine in `src/telotale/analysis/post_analysis/`.
+Runs save `results/reports/post_analysis_config.json`. Use the `post-analysis` CLI
+command; `r-analysis` remains an alias. Existing `r_pipeline_config.json` projects
+and `r_analysis` profile sections remain readable. These names do not select R.
+The retained scripts in `resources/r_reference/` are independent legacy references.
 
-### Post-analysis names and compatibility
+## Operational limits and release requirements
 
-The Python engine lives in `dorado_workflow/post_analysis/` and is launched by
-`PostAnalyzer`. New runs save `results/reports/post_analysis_config.json`.
-Use the `post-analysis` CLI command; `r-analysis` remains an alias. Existing
-projects containing `r_pipeline_config.json` and profiles using `r_analysis`
-are still readable. Saved measurements and result directory layouts are unchanged.
-The scripts under `dorado_workflow/r_analysis/` are independent legacy R references,
-not a runtime dependency of the GUI or Python workflows.
+Barcodes run sequentially; workers can process each barcode in parallel. Cancellation
+is cooperative at individual third-party/OS operations. Validate actual desktop,
+installed-package, Dorado/POD5 and production-scale behavior on promised environments;
+see [runtime limits](docs/EXECUTION.md#cancellation-and-practical-limits) and the
+[release checklist](packaging/README.md).
+
+The CLI `reanalyze PROJECT` spelling is an alias for `refilter PROJECT`; both
+use the canonical `refilter` execution mode. Use `reports PROJECT` to rebuild
+reports without scientific processing. The execution contracts remain `new`,
+`refilter` and `reports`; saved-project operations are not exposed in the GUI.

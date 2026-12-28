@@ -1,0 +1,71 @@
+"""Small, explicit per-barcode facts for offline overview selection."""
+import json
+
+from telotale.reports.shared.short_telomeres import short_cutoff_bp
+from telotale.reports.overview.comparisons import comparison_data
+
+
+def exclusion_payload(run, comparisons=None):
+    """Per-barcode source records used to rebuild overview statistics after exclusion.
+
+    Args:
+        run: Imported run model containing barcodes, reads and source evidence.
+        comparisons: Precomputed report comparisons; reused when supplied. Default: None.
+
+    Returns:
+        Per-barcode source records used to rebuild overview statistics after exclusion.
+    """
+    comparisons = comparison_data(run) if comparisons is None else comparisons
+    mismatch_mode = comparisons.get('repeat_method') == 'mismatch'
+    composition = {row['barcode']: row for row in comparisons[
+        'mismatch_composition' if mismatch_mode else 'composition']}
+    rows = []
+    for barcode in run.barcodes:
+        def value(key):
+            """Available metric value, otherwise the enclosing adapter's missing-value marker.
+
+            Args:
+                key: Lookup key or field name.
+
+            Returns:
+                Available metric value, otherwise the enclosing adapter's missing-value marker.
+            """
+            fact = barcode.metrics.get(key)
+            return fact.value if fact and fact.status == 'available' else None
+
+        lengths = value('filtered_length_records')
+        from telotale.reports.shared.mapping_labels import chromosome_ends
+        ends = chromosome_ends(barcode)
+        motif = composition.get(barcode.label)
+        from telotale.reports.shared.measurement_statistics import METHODS, method_statistics, selected_method, tvr_read_count, barcode_table_statistics
+        measurements = {method: {population: method_statistics(barcode, run.settings, method, population)
+                                  for population in ('before', 'after')} for method, _ in METHODS}
+        rows.append(dict(id=barcode.id, barcode_id=barcode.label,
+                         total=value('total_reads'), filtered=value('amount_of_telomeres'),
+                         population=getattr(barcode.metrics.get('amount_of_telomeres'), 'population', None),
+                         length_population=getattr(barcode.metrics.get('filtered_length_records'), 'population', None),
+                         lengths=[row['length_bp'] for row in lengths] if lengths is not None else None,
+                         after_lengths=method_statistics(barcode, run.settings, selected_method(run.settings), 'after')['lengths'],
+                         table_statistics=barcode_table_statistics(barcode, run.settings),
+                         measurements=measurements,
+                         tvr_counts={population: tvr_read_count(barcode, run.settings, population)
+                                     for population in ('before', 'after')},
+                         chromosomes=ends, cutoff=short_cutoff_bp(run.settings, barcode),
+                         composition=dict(base_counts=motif['base_counts'], total=motif['total'],
+                             with_tvr=None if mismatch_mode else motif['with_tvr'],
+                             with_events=motif['with_mismatch' if mismatch_mode else 'with_tvr']) if motif else None))
+    return rows
+
+
+def exclusion_data_html(run, comparisons=None):
+    """Exclusion data html.
+
+    Args:
+        run: Imported run model containing barcodes, reads and source evidence.
+        comparisons: Precomputed report comparisons; reused when supplied. Default: None.
+
+    Returns:
+        HTML markup for exclusion data html.
+    """
+    payload = json.dumps(exclusion_payload(run, comparisons=comparisons), ensure_ascii=True, allow_nan=False).replace('<', '\\u003c')
+    return '<script type="application/json" id="barcode-exclusion-data">' + payload + '</script>'

@@ -3,11 +3,7 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-# PACKAGING TODO [PACKAGE-NAME] - RELEASE BLOCKER
-# Missing: The final public distribution name selected by the team.
-# Needed for: Python package publication, the Bioconda recipe, and user install commands.
-# Replace: Change this temporary value everywhere listed in packaging/README.md.
-name = "package-name-pending"
+name = "telotale"
 
 # PACKAGING TODO [VERSION] - RELEASE BLOCKER
 # Missing: Agreement on the authoritative version and release process.
@@ -15,7 +11,7 @@ name = "package-name-pending"
 # Replace: Use the agreed release version; 0.0.0 must never be published.
 version = "0.0.0"
 
-description = "Draft packaging skeleton for the telomere analysis workflow"
+description = "TeloTale long-read telomere analysis application"
 readme = "README.md"
 requires-python = ">=3.10"
 
@@ -53,11 +49,15 @@ dependencies = [
 # Needed for: Package metadata and user support links.
 # Replace: Add a `[project.urls]` table when the public locations are confirmed.
 
+[project.optional-dependencies]
+# Optional developer tooling; never a runtime requirement.
+dev = ["ruff>=0.17,<0.18"]
+
 [project.scripts]
 # PACKAGING TODO [ENTRY-POINTS]
 # `telomere-analyzer` is an approved temporary GUI command and may change with the final package name.
 # Backend workflow subcommands remain internal and are not exposed as the supported user interface.
-telomere-analyzer = "dorado_gui.main:main"
+telomere-analyzer = "telotale.ui.main:main"
 
 [tool.setuptools]
 # Non-Python resources are included only through the explicit package-data allowlist below.
@@ -65,13 +65,14 @@ telomere-analyzer = "dorado_gui.main:main"
 include-package-data = false
 
 [tool.setuptools.packages.find]
-where = ["."]
-include = ["dorado_workflow*", "dorado_gui*"]
+where = ["src"]
+include = ["telotale*"]
 namespaces = true
 
 [tool.setuptools.package-data]
-dorado_workflow = [
-    "configs/default_config.json",
+telotale = [
+    "resources/configs/default_config.json",
+    "resources/design.json",
     "reports/assets/dashboard.css",
     "reports/assets/read_density.js",
     "reports/assets/read_browser.js",
@@ -95,33 +96,40 @@ dorado_workflow = [
     "reports/assets/barcode_header_design.js",
     "reports/assets/barcode_scale.js",
     "reports/assets/overview_layout.js",
-    "data/NanoTel.R",
-    "data/nanotel_histogram.R",
-    "r_analysis/main_analysis_pipeline.R",
-    "r_analysis/batch_mapping_analysis.R",
-    "r_analysis/batch_methylation_prep.R",
-    "r_analysis/batch_nanotel_analysis.R",
-    "r_analysis/functions/mapping_functions.R",
-    "r_analysis/functions/mapping_selection.R",
-    "r_analysis/functions/methylation_functions.R",
-    "r_analysis/functions/nanotel_functions.R",
-    "r_analysis/functions/utils.R",
+    "resources/data/NanoTel.R",
+    "resources/data/nanotel_histogram.R",
+    "resources/r_reference/main_analysis_pipeline.R",
+    "resources/r_reference/batch_mapping_analysis.R",
+    "resources/r_reference/batch_methylation_prep.R",
+    "resources/r_reference/batch_nanotel_analysis.R",
+    "resources/r_reference/functions/mapping_functions.R",
+    "resources/r_reference/functions/mapping_selection.R",
+    "resources/r_reference/functions/methylation_functions.R",
+    "resources/r_reference/functions/nanotel_functions.R",
+    "resources/r_reference/functions/utils.R",
+    "ui/resources/icons/bam.png",
+    "ui/resources/icons/basecalling.png",
+    "ui/resources/icons/checked.png",
+    "ui/resources/icons/fastq.png",
+    "ui/resources/icons/folder.png",
+    "ui/resources/icons/recalculate.svg",
+    "ui/resources/icons/nanotel.png",
+    "ui/resources/icons/pod5.png",
+    "ui/resources/icons/sub_basecalling.png",
+    "ui/resources/icons/sub_nanotel.png",
 ]
-dorado_gui = [
-    "icons/bam.png",
-    "icons/basecalling.png",
-    "icons/checked.png",
-    "icons/fastq.png",
-    "icons/folder.png",
-    "icons/recalculate.svg",
-    "icons/nanotel.png",
-    "icons/pod5.png",
-    "icons/sub_basecalling.png",
-    "icons/sub_nanotel.png",
-]
+
 
 # PACKAGING TODO [PACKAGE-DATA] - RELEASE BLOCKER FOR REFERENCES
 # Approved runtime config, NanoTel, R-analysis scripts, and GUI icons are included above.
 # Human reference is conditional on provenance completion.
 # Excluded: Dorado executable/model and full zebrafish genome.
 # Awaiting provenance: mouse chromosome-end reference. See packaging/RESOURCE_INVENTORY.md.
+
+# Start with correctness diagnostics that pass the existing baseline. Formatting,
+# unused exports and complexity require review, not repository-wide auto-fixes.
+[tool.ruff]
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E9", "F63", "F7", "F82"]

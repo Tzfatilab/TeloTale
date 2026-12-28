@@ -46,10 +46,9 @@ remain excluded until their inventory blockers are resolved. Do not add the Dora
 315 MB ONT model without explicit permission. Current decisions and checksums are tracked in
 `../RESOURCE_INVENTORY.md`.
 
-The historical rehearsal copied sanitized real-data fixtures into the Bioconda test environment through
-`test.source_files`. They are not installed in the Python wheel, source distribution, or runtime
-environment. Conda-build does preserve them under the downloadable Conda artifact's `info/test`
-metadata, where they contributed approximately 18.7 MB in the local rehearsal. The lab authorized
-public redistribution on 2026-08-05 after sample/run identifiers were replaced with anonymous test
-labels. See `../BIOCONDA_BUILD_REHEARSAL.md` for that historical build record. The current draft has
-smoke checks only and needs a fresh clean Conda build and representative-data validation.
+Sequencing fixtures are not runtime data. If a recipe uses `test.source_files`,
+conda-build can preserve those inputs in the downloadable artifact's `info/test`
+metadata. Include only approved, de-identified redistributable fixtures. Review
+provenance and distribution scope in the [inventory](../RESOURCE_INVENTORY.md).
+Build the draft in a clean environment and validate installed commands, GUI startup
+and representative workflows before submission.

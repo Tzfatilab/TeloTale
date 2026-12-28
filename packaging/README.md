@@ -1,70 +1,58 @@
-# Packaging Worklist
+# Packaging and release requirements
 
-This directory tracks the work required to distribute the project as an installable Python
-package and through Bioconda. The current files are a draft skeleton and must not be published.
+The Python package and Bioconda recipe are drafts. Do not publish `0.0.0` or submit
+a recipe with unresolved `PACKAGING TODO` release blockers.
 
-Every unresolved field is marked with `PACKAGING TODO`. Items marked `RELEASE BLOCKER` must be
-resolved before creating a public release or submitting a recipe to Bioconda.
+## Release decisions
 
-## How to update a placeholder
+| Requirement | Remaining work | Authoritative location |
+| --- | --- | --- |
+| Identity | Confirm package/command names and maintainers | `pyproject.toml`, `bioconda/meta.yaml` |
+| Version | Select version, authoritative source and tag policy | Python metadata, recipe and Git tag |
+| License | Approve license/SPDX identifier and add file/metadata | Root license file, Python metadata and recipe |
+| Attribution/support | Confirm authors, maintainers and public URLs | Python metadata and recipe |
+| Source archive | Supply tagged archive URL and exact checksum | `bioconda/meta.yaml` |
+| Resources | Resolve reference provenance, derivation and redistribution | [Resource inventory](RESOURCE_INVENTORY.md) |
+| Dorado/POD5 | Record executable/model/kit compatibility; validate real signals | [Dorado compatibility](DORADO_COMPATIBILITY.md) |
+| Installation | Build/install on declared Python and platform targets | [Installation](../INSTALL.md), Python metadata and recipe |
+| Integration | Validate source/installed paths, GUI/CLI and scientific outputs | [Test guide](../tests/README.md) |
 
-1. Record the team's decision in this checklist.
-2. Replace the temporary value or commented field in every affected file.
-3. Remove the corresponding `PACKAGING TODO` only after the replacement is tested.
+Replace placeholders only after decisions and validation. Keep instructions consistent
+with intended distribution and supported tool versions. A local checkout's reference
+or model files are not automatically present in a wheel.
 
-## Decision checklist
+## Package boundary
 
-| ID | Status | Missing information | Where to fill it in |
-| --- | --- | --- | --- |
-| `PACKAGE-NAME` | Waiting for team | Final public package and command names | `pyproject.toml`, `packaging/bioconda/meta.yaml`, recipe directory name |
-| `VERSION` | Waiting for team | Authoritative version source and tagging policy | `pyproject.toml`, package code, `meta.yaml`, Git release tag |
-| `LICENSE` | Release blocker | Approved project license and SPDX identifier | Root `LICENSE`, `pyproject.toml`, `meta.yaml` |
-| `AUTHORS` | Waiting for team | Author attribution | `pyproject.toml` |
-| `MAINTAINERS` | Waiting for team | Release and Bioconda maintainers | `pyproject.toml`, `meta.yaml` |
-| `PROJECT-URLS` | Waiting for public locations | Repository, documentation, issues, and publication links | `pyproject.toml`, `meta.yaml` |
-| `PYTHON-DEPENDENCIES` | Initial audit complete | Python 3.10+ and direct `PySide6` dependency recorded; retest after entry-point work | `pyproject.toml`, `meta.yaml` |
-| `R-DEPENDENCIES` | Declared and package-tested | Optional legacy NanoTel/`r_analysis` dependencies are recorded; GUI runtime uses Python | `R_DEPENDENCIES.md`, `meta.yaml` |
-| `NANOTEL-DEPENDENCIES` | Conda package test passed | Direct dependencies and the approved summary/filtration baseline passed from the built package | `R_DEPENDENCIES.md`, `BIOCONDA_BUILD_REHEARSAL.md`, `meta.yaml` |
-| `ENTRY-POINTS` | GUI launcher implemented | `telomere-analyzer` launches the installed GUI and exposes only help/version; final command name remains unresolved | `dorado_gui/main.py`, `pyproject.toml`, recipe tests |
-| `PACKAGE-DATA` | Approved core resources included | Config, Python runtime assets, legacy R reference scripts, and icons are packaged; references remain partly unresolved | `RESOURCE_INVENTORY.md`, `pyproject.toml`, installed-resource tests |
-| `SOURCE-URL` | Requires release | URL of the final tagged source archive | `meta.yaml` |
-| `SOURCE-SHA256` | Requires release | SHA256 of that exact source archive | `meta.yaml` |
-| `BIOCONDA-TESTS` | Historical build passed; revised recipe pending | Previous build evidence is retained; rebuild the Python-base/optional-R split and repeat clean-install, GUI and data checks before release | `BIOCONDA_BUILD_REHEARSAL.md`, `meta.yaml` |
-| `DORADO` | External; compatibility audit in progress | SUP v5.2.0 model is pinned; record the tested Dorado executable version and kit policy | `DORADO_COMPATIBILITY.md`, runtime checks |
-| `DORADO-MODEL` | External and pinned | Users obtain `dna_r10.4.1_e8.2_400bps_sup@v5.2.0` separately | `DORADO_COMPATIBILITY.md`, user documentation |
-| `EXTERNAL-RESOURCE-CONFIG` | Code/design work required | Shared per-user settings, GUI selectors, precedence, validation, and cross-platform tests | `RESOURCE_INVENTORY.md`, config manager, GUI settings |
-| `REFERENCES` | Partial decision | Human is CC0 pending derivation details; mouse awaits provenance; zebrafish is preferred to ship but temporarily excluded pending source/license and file review | `RESOURCE_INVENTORY.md`, package-data settings, notices |
-| `NANOTEL` | Approved and integration-tested | Lab-owned, packaged, and verified against the approved real-data regression baseline | `RESOURCE_INVENTORY.md`, `R_DEPENDENCIES.md`, recipe |
-| `RDS-MODEL` | Excluded | Awaiting a decision on deployment of the NanoTel statistical analysis | `RESOURCE_INVENTORY.md`, NanoTel runtime behavior |
-| `MODKIT` | Approved Conda dependency | Included in the base package; Modkit 0.6.4 pileup was checked with an official tagged-BAM fixture; representative lab-data validation remains | `meta.yaml`, integration tests |
-| `WINDOWS` | Deferred separate distribution | Bioconda is the primary release; a native Windows executable will be packaged and validated later through a separate process | User documentation and future Windows release work |
+`pyproject.toml` is authoritative for direct Python dependencies and the explicit
+package-data allowlist. The package includes code, approved defaults, report assets,
+icons and independent R reference scripts. Reference FASTAs, Dorado, model weights,
+user data and results are excluded by that allowlist. Resource inclusion still
+requires the inventory's approvals.
 
-## Current package boundary
+Production analysis/reporting use Python. samtools processes BAMs, minimap2 performs
+new mapping and Modkit performs requested pileup. Dorado and its pinned SUP model
+are external POD5 prerequisites. R libraries support only direct legacy scripts and
+comparison tests; see [validation requirements](../tests/README.md#automated-quality-gates). The draft Bioconda recipe
+separates the Python base package from an optional R extension.
 
-The current skeleton packages Python source plus the approved default configuration, report assets,
-legacy NanoTel/R reference scripts, and GUI icons. The GUI workflow does not execute R. References, trained models, executables, test data,
-development artifacts, and generated output remain excluded unless the resource inventory approves
-them explicitly.
+## Resource configuration
 
-Confirmed Conda runtime dependencies currently recorded in the draft recipe are `minimap2`,
-`samtools`, `ont-modkit`, `pyside6`, and the direct Python dependencies in `pyproject.toml`.
-R and its libraries are confined to the optional `<package>-r` legacy/validation extension. Dorado and its pinned SUP v5.2.0 model are external; the tested executable version and
-installation instructions remain unresolved.
+App settings provides shared model/reference paths. Profiles can retain custom
+paths or adopt shared choices using **Use app paths**. CLI accepts `--config`.
+Defaults stay read-only. See [configuration](../docs/CONFIGURATION.md).
+External files and credentials are not distribution resources.
 
-The root `requirements.txt` is a snapshot of the development environment and includes transitive or
-development tools that the application does not import directly. `pyproject.toml` is the authoritative
-list of direct Python runtime dependencies for the distributable package.
+## Validation before publication
 
-Detailed decisions, provenance, sizes, and checksums for non-Python files are maintained in
-[`RESOURCE_INVENTORY.md`](RESOURCE_INVENTORY.md).
-NanoTel and `r_analysis` dependency classifications and remaining execution tests are maintained in
-[`R_DEPENDENCIES.md`](R_DEPENDENCIES.md).
-Historical local Conda build and installed-package evidence are recorded in
-[`BIOCONDA_BUILD_REHEARSAL.md`](BIOCONDA_BUILD_REHEARSAL.md). That build predates the
-Python migration and does not validate the current split recipe; rebuild before release.
+Build the wheel/source archive and a fresh Conda package; inspect their payloads.
+Check commands/imports outside the checkout, assets, external resources and New,
+Refilter and Reports workflows in Full/Summary. Test the minimum supported Python
+and each promised OS/tool setup.
 
-## Publication gate
+Indexing uses positional output compatible with samtools 1.13 and newer; preserve
+temporary creation and atomic publication. Exercise mapped/partial reuse, sorting,
+source/index preservation, cancellation and real Modkit integration.
 
-Do not publish `package-name-pending`, version `0.0.0`, or a recipe containing unresolved release
-blockers. Before release, build and install the package in a clean environment and inspect the
-archives to confirm that only approved files are present.
+Native Windows tool builds and desktop platforms need separate qualification.
+Editable or WSLg checks do not certify every OS. Keep installed-wheel, actual desktop
+startup, authentic POD5 and production-scale performance gates explicit. Keep the checklist current with the supported release scope.

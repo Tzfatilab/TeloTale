@@ -14,7 +14,6 @@ dist/
 *.RData
 
 test/
-/tests/
 
 # Local working draft for team email questions; never commit its contents.
 /packaging/TEAM_EMAIL_QUESTIONS.local.md
@@ -25,8 +24,8 @@ test/
 # Local interactive-plot review examples; not part of the package.
 /analysis_plot_previews.local/
 
-dorado_workflow/data/references/ZebraFish/
-dorado_workflow/r_analysis/.Rproj.user/
+src/telotale/resources/data/references/ZebraFish/
+src/telotale/resources/r_reference/.Rproj.user/
 
 # Generated local analysis runs (keep results out of source control).
 Telomere Analyzer_*/
@@ -34,5 +33,8 @@ Telomere Analyzer_*/
 # R editor/session state; reference scripts are retained.
 .Rhistory
 *.Rproj
-dorado_workflow/r_analysis/47911FD4/
-dorado_workflow/r_analysis/shared/
+src/telotale/resources/r_reference/47911FD4/
+src/telotale/resources/r_reference/shared/
+
+# Editable/wheel build metadata.
+*.egg-info/

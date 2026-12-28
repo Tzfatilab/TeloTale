@@ -17,10 +17,10 @@ Status values:
 | Resource | Status | Reason and remaining work |
 | --- | --- | --- |
 | Python workflow and GUI source | `SHIP` | The installed `telomere-analyzer` command launches the GUI; backend-only workflow subcommands are not exposed as the public entry point. |
-| `dorado_workflow/data/NanoTel.R` | `SHIP` | Created and owned by the lab; included as package data and passed the approved real-data regression baseline in an isolated Linux environment. |
-| Core scripts under `dorado_workflow/r_analysis/` | `SHIP` | Retained for standalone legacy use and R/Python comparisons; the GUI runs the Python implementation. |
-| `dorado_workflow/configs/default_config.json` | `SHIP` | Included as read-only defaults. The GUI supplies input, output, organism, and run settings at runtime; external reference/model overrides still need a supported mechanism. |
-| GUI icons | `SHIP` | All nine PNG assets are included; installed discovery and offscreen startup of the real Conda-installed GUI passed. |
+| `src/telotale/resources/data/NanoTel.R` | `SHIP` | Created and owned by the lab; included as package data for standalone legacy use and independent comparisons. |
+| Core scripts under `src/telotale/resources/r_reference/` | `SHIP` | Retained for standalone legacy use and R/Python comparisons; the GUI runs the Python implementation. |
+| `src/telotale/resources/configs/default_config.json` | `SHIP` | Included as read-only defaults. The GUI supplies input, output, organism, and run settings at runtime; App settings and profiles supply external reference/model choices. |
+| GUI icons | `SHIP` | Nine PNG assets and the recalculation SVG are included. Keep icon paths in the explicit package-data allowlist. |
 | Human chromosome-end FASTA | `SHIP` after completing provenance | Upstream T2T data is CC0; record the exact source file and transformation procedure. |
 | Mouse chromosome-end FASTA and index | `AWAITING DECISION` | Exact upstream assembly, URL, terms, and transformation procedure are unknown. |
 | Zebrafish GRCz12tu reference FASTA | `AWAITING DECISION` | Preferred outcome is to ship it like the human and mouse references. It is temporarily excluded because the local file is absent and its exact source/redistribution record still needs confirmation. External download is a fallback only. |
@@ -34,74 +34,48 @@ Status values:
 ## How Installed Paths Work
 
 Package resources do not need a fixed path chosen by the team. Conda installs them beneath its
-environment prefix, for example under `site-packages/dorado_workflow/`, and the application locates
+environment prefix, for example under `site-packages/telotale/resources/`, and the application locates
 them relative to the installed Python modules.
 
-- The `PostAnalyzer` launches `dorado_workflow.post_analysis` with the
+- The `PostAnalyzer` launches `telotale.analysis.post_analysis` with the
   current Python interpreter; it does not invoke R.
 - When invoked directly, legacy R entry scripts determine their own directory and source the sibling files under
-  `r_analysis/functions/` relative to that directory.
-- `ConfigManager` resolves relative resource paths against the installed `dorado_workflow` package
+  `resources/r_reference/functions/` relative to that directory.
+- `ConfigManager` resolves relative resource paths against the installed `telotale/resources`
   directory rather than the user's current working directory.
 - The GUI supplies the selected input/output locations and analysis overrides in memory. It does not
   edit the installed default configuration.
 
 The legacy R reference files retained for compatibility and comparisons are:
 
-- `r_analysis/main_analysis_pipeline.R`
-- `r_analysis/batch_mapping_analysis.R`
-- `r_analysis/batch_methylation_prep.R`
-- `r_analysis/batch_nanotel_analysis.R`
-- all four `.R` files under `r_analysis/functions/`
+- `resources/r_reference/main_analysis_pipeline.R`
+- `resources/r_reference/batch_mapping_analysis.R`
+- `resources/r_reference/batch_methylation_prep.R`
+- `resources/r_reference/batch_nanotel_analysis.R`
+- the `.R` files under `resources/r_reference/functions/`
 
 Do not include `.RData`, `.Rhistory`, `r_analysis.Rproj`, the `47911FD4/` RStudio session directory,
 debug scripts, or notebook/session artifacts. They are development state.
 
-The remaining user-path issue is narrower: the GUI currently creates `ConfigManager` with
-`config_path=None` and has no selectors for overriding external reference FASTAs or a Dorado model.
-Packaged resources such as NanoTel need no user path. External resources need either GUI selectors or
-a per-user configuration file; users must never be instructed to edit files inside `site-packages`.
+## External resource configuration
 
-## External Resource Configuration TODO
+App settings and Settings & Configuration provide model/reference selectors. Shared
+paths and profile overrides are persisted without editing installed defaults.
+**Use app paths** adopts shared choices. CLI supports `--config`; explicit run options
+override selected configuration. Relative paths resolve under installed resources.
 
-Recommended approach: keep installed defaults read-only, store external-resource choices in a
-per-user configuration file, and expose those choices through a small GUI settings area. The CLI and
-GUI should use the same configuration loader and precedence rules.
-
-- [ ] Define the external-resource settings schema. Initial fields should cover the Dorado
-  executable, Dorado model directory, optional custom reference overrides by organism, and a
-  zebrafish-reference fallback only if redistribution cannot be approved.
-- [ ] Decide the cross-platform user configuration location. Recommended: use the `platformdirs`
-  package so Windows, Linux, and macOS follow their normal application-data conventions; add it to
-  `pyproject.toml` and the Bioconda recipe if selected.
-- [ ] Implement one loader that merges read-only package defaults with the per-user configuration.
-- [ ] Use this precedence order: explicit run/CLI value, saved user setting, packaged default, then
-  automatic executable discovery through `PATH` where applicable.
-- [ ] Add a GUI "External resources" settings area with file/directory selectors, current-value
-  display, validation, save, and reset-to-default actions.
-- [ ] Preserve CLI `--config` support and document whether an explicitly supplied file replaces or
-  overrides the saved user configuration.
-- [ ] Auto-detect the Dorado executable through `PATH`; require a user-selected path only when
-  detection fails or a specific executable must be used.
-- [ ] Validate selected resources before starting a workflow: existence, readability, expected file
-  type, supported organism, and compatible Dorado/model combination where this can be determined.
-- [ ] Show actionable missing-resource messages that identify the setting to fix without exposing
-  internal `site-packages` paths as something users should edit.
-- [ ] Ensure workflows that do not require Dorado, its model, or an external reference remain usable
-  when those resources are not configured.
-- [ ] Add tests for package-default resolution, per-user overrides, explicit `--config` overrides,
-  `PATH` detection, missing files, invalid files, and paths containing spaces.
-- [ ] Test the settings location and GUI behavior on Linux and Windows; add macOS coverage if macOS
-  becomes an officially supported platform.
-- [ ] Document backup/reset behavior and include the resolved non-sensitive resource paths in run
-  logs for reproducibility.
+Tools are discovered through configured mechanisms and PATH as applicable. Workflows
+validate required resources; non-POD5 input does not require a Dorado model. Missing
+resources need actionable errors. Verify selection, readability, persistence and path
+handling on each promised platform. See [configuration](../docs/CONFIGURATION.md)
+and [installation](../INSTALL.md).
 
 ## Where Shipping Is Declared
 
 This inventory records the decision and provenance, but it does not install files by itself.
 
 - `pyproject.toml` controls which non-Python files enter the Python wheel through
-  `[tool.setuptools.package-data]`. Because the resources live under `dorado_workflow/`, this is the
+  `[tool.setuptools.package-data]`. Because the resources live under `src/telotale/`, this is the
   main file-level inclusion point.
 - The source archive must also be inspected to ensure approved resources are present and excluded
   resources are absent. Add a manifest rule only if the standard build does not match the inventory.
@@ -113,21 +87,16 @@ This inventory records the decision and provenance, but it does not install file
 
 ## Lab-Owned NanoTel Script
 
-- Local path: `dorado_workflow/data/NanoTel.R`
+- Local path: `src/telotale/resources/data/NanoTel.R`
 - Ownership: created by the lab
 - Distribution decision: ship with the package
-- Size: 111,618 bytes
-- SHA256: `4EAA18CB4F5B3BD84E0166D8E0BA75E11A47BE2F6E7E2186DFD3317F603D1027`
+- Size: 140,443 bytes
+- SHA256: `8FE3261EB2F7651E3F236B467060C36CF1E47E8D83525C38E71453A61C0EC2E3`
 - Packaged path: resolved through `ConfigManager.get_nanotel_script_path()`
-- Verification: the sanitized FASTQ smoke test passed against the accepted CRAN/Bioconductor
-  dependency set in an isolated Linux Micromamba environment on 2026-08-05 and against the built
-  Conda package on 2026-08-06.
-- Remaining work: add the optional scenarios listed in `R_DEPENDENCIES.md` when approved fixtures
-  become available.
 
 ## Human T2T Chromosome-End Reference
 
-- Local path: `dorado_workflow/data/references/Human/T2T-CHM13-150KchrHeadTail-Yincluded-telo-trimmed.fasta`
+- Local path: `src/telotale/resources/data/references/Human/T2T-CHM13-150KchrHeadTail-Yincluded-telo-trimmed.fasta`
 - Size: 7,234,382 bytes
 - Records: 48 chromosome head/tail sequences
 - SHA256: `2756FBA0833F69256F38EDAA992ED99BC8C8E0A6306C05E2DF095AEA0CCF56FD`
@@ -145,7 +114,7 @@ Release blockers:
 
 ## Mouse Chromosome-End Reference
 
-- Local path: `dorado_workflow/data/references/Mouse/mouse.241018.v1.1.0.-40k_edges-telo-trimmed-Y-included.fasta`
+- Local path: `src/telotale/resources/data/references/Mouse/mouse.241018.v1.1.0.-40k_edges-telo-trimmed-Y-included.fasta`
 - Index path: the same filename with `.fai` appended
 - FASTA size: 1,435,475 bytes
 - Records: 35 chromosome head/tail sequences, including combined head references
@@ -167,7 +136,7 @@ the exact assembly before relying on that policy: https://www.ncbi.nlm.nih.gov/h
 
 ## Zebrafish GRCz12tu Reference
 
-- Configured path: `dorado_workflow/data/references/ZebraFish/GCF_049306965.1_GRCz12tu_genomic.fasta`
+- Configured path: `src/telotale/resources/data/references/ZebraFish/GCF_049306965.1_GRCz12tu_genomic.fasta`
 - Assembly: NCBI RefSeq `GCF_049306965.1`, GRCz12tu
 - Source record: https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_049306965.1/
 - Local state: missing from this checkout and ignored by the current Git configuration
