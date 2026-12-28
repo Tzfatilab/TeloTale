@@ -66,8 +66,12 @@ def chromosome_section(cells, *, cutoff_bp=None):
     figure.update_layout(layout)
     payload = figure.to_json().replace('<', '\\u003c')
     return (heading + '<p class="note">Small dots: individual reads (click to open) &middot; Diamonds: mean &middot; Vertical intervals: IQR (25th&ndash;75th percentile)</p>'
-        '<div class="saved-histogram composition-plot"></div>'
-        f'<script type="application/json" class="histogram-figure">{payload}</script>'
+        # The n / mean / short-% header needs about 44 px per chromosome end; with
+        # all 46 ends the page width overlaps them, so the plot scrolls instead.
+        # The figure script must stay the plot's next sibling (barcode_router.js).
+        f'<div class="chromosome-plot-scroll"><div class="saved-histogram composition-plot" '
+        f'style="min-width:{125 + 20 + 44 * len(cells)}px"></div>'
+        f'<script type="application/json" class="histogram-figure">{payload}</script></div>'
         '<p class="note">Post-filtered reads with unambiguous chromosome assignments. '
         'Quartiles use linear interpolation; a single read appears as a dot. '
         + 'Linear length axis.'
