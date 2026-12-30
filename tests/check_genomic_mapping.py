@@ -20,6 +20,28 @@ def assembly():
 
 
 class GenomicMappingChecks(unittest.TestCase):
+    def test_unverified_reference_never_uses_selected_fasta_or_stale_ncbi_snapshot(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)/'results'
+            (root/'reports').mkdir(parents=True)
+            reference=Path(folder)/'unrelated.fasta'
+            reference.write_text('>chr1\n'+'A'*1000+'\n')
+            (root/'reports/reference_metadata.json').write_text(json.dumps({
+                'reference_path':None,'assembly':assembly(),'sequences':{'chr1':{'accession':'NC_000001.11'}}}))
+            bam=Path(folder)/'processing/aligned/source.bam'
+            bam.parent.mkdir(parents=True)
+            header=b'@SQ\tSN:custom_scaffold\tLN:777\n'
+            with gzip.open(bam,'wb') as stream:
+                stream.write(b'BAM\x01'+struct.pack('<i',len(header))+header)
+            with patch('telotale.storage.reference_metadata.local_dictionary',side_effect=AssertionError('Unrelated FASTA')):
+                result=reference_metadata({'mapping_analysis':{'reference_verified':False,
+                    'reference_path':str(reference),'assembly_accession':'GCF_000001405.40'}},root,allow_network=False)
+            self.assertEqual(result['assembly'],{})
+            self.assertEqual(set(result['sequences']),{'custom_scaffold'})
+            self.assertEqual(result['sequences']['custom_scaffold']['length'],777)
+            self.assertIsNone(result['sequences']['custom_scaffold']['accession'])
+            self.assertTrue(any('unverified' in w for w in result['warnings']))
+
     def test_gdp_coordinates_and_staining_are_exact(self):
         text='#chromosome\tarm\tband\tiscn_start\tiscn_stop\tbp_start\tbp_stop\tstain\tdensity\n'
         text+='contig-A\tp\t1\t0\t50\t1\t100\tgpos\t75\ncontig-A\tq\t1\t50\t100\t101\t200\tacen\t\n'
@@ -238,9 +260,9 @@ assert(centromere.every(t=>t.fillcolor==='#EAB8C7'));
 assert(centromere.every(t=>t.x.length>8)); // curved waist, not a triangle
 assert.equal(JSON.stringify(alignment),source);
 
-assert(view.annotations.some(a=>a.text.includes('Aligned read span:<br>180')));
-assert(view.annotations.some(a=>a.text.includes('Reference span:<br>170')));
-assert(view.annotations.some(a=>a.text.includes('100S80M20I10D80M720S')));
+assert(view.annotations.some(a=>a.text.includes('180 bp of 1.00 kb (18.0%)')));
+assert(view.annotations.some(a=>a.text==='<b>170 bp</b>'));
+assert(view.annotations.some(a=>a.hovertext?.includes('100S80M20I10D80M720S')));
 assert(window.buildGenomicMapping(window.reportGenomicMapping(read,data,1),read,800).annotations.some(a=>a.text.includes('Marker enlarged')));
 const originalLocal=window.reportReferenceMetadata.sequences.local;
 window.reportReferenceMetadata.sequences.local={...originalLocal,local_length:1000,offset:0,reverse:false};
@@ -253,17 +275,70 @@ window.reportReferenceMetadata={};assert.equal(window.reportGenomicMapping(read,
 // Missing or incompatible reference metadata must render a local fallback,
 // rather than aborting the entire read view with an undefined interval.
 const fallback=window.buildGenomicMapping(window.reportGenomicMapping(read,data),read,800);
-assert(fallback.annotations.some(a=>a.text.includes('Local coordinates: 11')));
-assert(fallback.annotations.some(a=>a.text.includes('Reference metadata unavailable')));
-assert.deepEqual(fallback.axes,{});
+assert(fallback.annotations.some(a=>a.text.includes('11\u2013180')));
+assert(fallback.annotations.some(a=>a.text==='<b>Local reference</b>'));
+assert.equal(fallback.traces.length,1);assert.equal(fallback.traces[0].fill,undefined);
+assert.deepEqual(fallback.axes.xaxis3.range,[10,180]);
 assert(window.buildGenomicMapping(unknown,read,800).annotations.some(a=>a.text.includes('Reference coordinate convention unavailable')));
-assert(window.buildGenomicMapping(window.reportGenomicMapping(read,{alignments:[]}),read,800).annotations.some(a=>a.text.includes('No mapped alignment exported')));
+assert(window.buildGenomicMapping(window.reportGenomicMapping(read,{alignments:[]}),read,800).annotations.some(a=>a.text.includes('No alignment available for this read.')));
 
 assert.equal(window.reportGenomicMapping(read,{alignments:[]}).alignment,undefined);
 const circular={name:'plasmid-A',length:500,offset:0,topology:'circular',bands:[],accession:null};
 window.reportReferenceMetadata={sequences:{local:circular}};
 assert.equal(window.reportGenomicMapping(read,data).url,null);
 assert(window.buildGenomicMapping(window.reportGenomicMapping(read,data),read,800).annotations.some(a=>a.text.includes('Circular sequence')));
+// Local intervals never pretend to represent a whole chromosome.
+const compactModel=window.reportGenomicMapping(read,data);
+const compact=window.buildGenomicMapping(compactModel,read,800);
+assert.deepEqual(compact.axes.xaxis3.range,[10,180]);
+assert(compact.annotations.some(a=>a.text.includes('<b>local</b>')));
+assert(compact.annotations.some(a=>a.text==='<b>170 bp</b>'));
+assert(compact.annotations.some(a=>a.text.includes('180 bp of 1.00 kb (18.0%)')));
+assert.equal(compact.traces.length,1);assert.equal(compact.traces[0].line.width,2);
+assert.equal(compactModel.ideogram,false);
+const unknownQuery=window.reportGenomicMapping(read,{alignments:[{...alignment,query_interval:null,query_interval_reason:'Hard clips differ from analyzed sequence'}]});
+const unavailableView=window.buildGenomicMapping(unknownQuery,read,800);
+assert(unavailableView.annotations.some(a=>a.text.includes('Unavailable')&&a.hovertext?.includes('Hard clips')));
+assert.equal(unavailableView.traces.length,1);
+assert.equal(window.genomicConnector({},unknownQuery).length,0);
+const empty=window.buildGenomicMapping(window.reportGenomicMapping(read,{alignments:[]}),read,800);
+assert.equal(empty.traces.length,0);assert.deepEqual(empty.axes,{});
+assert.equal(empty.annotations.length,2);assert.equal(empty.shapes.length,1);
+window.reportReferenceMetadata={assembly:{accession:'GCF_000001405.40',name:'GRCh38'},sequences:{local:{...circular,accession:'NC_000001.11'}}};
+const ncbiNoBands=window.reportGenomicMapping(read,data);
+assert(ncbiNoBands.url);assert(!ncbiNoBands.ideogram);
+assert(window.buildGenomicMapping(ncbiNoBands,read,800).annotations.some(a=>a.text==='<b>NC_000001.11</b>'));
+// Both reference modes use the same four-column metadata hierarchy.
+for(const figure of [view,compact]) {
+  for(const label of ['Mapped read bases','Strand','MAPQ','CIGAR','Coordinates','Reference span'])
+    assert(figure.annotations.some(a=>a.text===label));
+  assert.equal(figure.shapes.filter(s=>s.name==='mapping-text-separator').length,3);
+  assert(figure.annotations.every(a=>a.bgcolor===undefined));
+  assert(figure.copyPosition.x>0&&figure.copyPosition.y>0);
+  const labels=figure.annotations.filter(a=>['Mapped read bases','Strand','MAPQ','CIGAR'].includes(a.text));
+  assert(labels.every(a=>a.y===labels[0].y));
+}
+assert(view.annotations.some(a=>a.text.includes('Reverse (\u2212)'.replace('\\u2212','\u2212'))||a.text.includes('Reverse')));
+assert(view.annotations.some(a=>a.text.includes('Reference locus')&&a.text.includes('1q1')));
+assert(view.annotations.some(a=>a.text==='Assembly ID'));
+assert(!compact.annotations.some(a=>a.text==='Assembly ID'||a.text.includes('View region in NCBI')));
+const longName='custom_scaffold_'+('x'.repeat(200));
+const longCigar='1M1I'.repeat(100);
+const longModel=window.reportGenomicMapping(read,{alignments:[{...alignment,reference:longName,cigar:longCigar}]});
+const longView=window.buildGenomicMapping(longModel,read,800,0,1,850);
+assert(longView.annotations.some(a=>a.hovertext===longCigar&&a.text.length<80));
+assert(longView.annotations.some(a=>a.hovertext?.includes(longName)&&a.text.includes('\u2026')));
+assert.deepEqual(longView.axes.xaxis3.range,[10,180]);
+assert.equal(JSON.stringify(alignment),source);
+// Connector endpoints respect both query strand and reference binding orientation.
+const axis=(range,offset,length)=>({range,_offset:offset,l2p:v=>(v-range[0])/(range[1]-range[0])*length});
+const layout={_size:{l:0,t:0,w:1000,h:800},xaxis2:axis([0,1],0,1000),
+ yaxis2:axis([0,2],0,100),xaxis3:axis([10,180],30,600),yaxis3:axis([0,1],500,30)};
+const forward=window.genomicConnector(layout,compactModel);assert.equal(forward.length,1);
+const reverse=window.genomicConnector(layout,{...compactModel,alignment:{...compactModel.alignment,query_strand:'-'}});
+assert.notEqual(forward[0].path,reverse[0].path);
+assert.equal(window.genomicConnector({...layout,xaxis2:axis([.5,1],0,1000)},compactModel).length,0);
+assert.notEqual(window.genomicConnector({...layout,_size:{...layout._size,w:1500}},compactModel)[0].path,forward[0].path);
 // The exported runtime must decode explicit track data without the browser cache.
 vm.runInThisContext(fs.readFileSync(process.argv[2],'utf8'));
 const exporter=fs.readFileSync(process.argv[3],'utf8');
@@ -296,12 +371,103 @@ vm.runInNewContext(densitySource.slice(boundaryStart,boundaryEnd),{
  traces:boundaryTraces,annotations:boundaryAnnotations,shapes:boundaryShapes});
 assert.equal(boundaryAnnotations.length,0);assert.equal(boundaryShapes.length,0);
 assert(boundaryTraces.some(t=>t.legendgroup==='called-boundary'&&t.name.includes('including TSQ')&&t.name.includes('0.600 kb')&&t.line.dash==='dash'));
-assert(boundaryTraces.some(t=>t.legendgroup==='canonical-boundary'&&t.name.includes('0.400 kb')&&t.line.dash==='dot'));
+assert(boundaryTraces.some(t=>t.legendgroup==='canonical-boundary'&&t.name.includes('0.400 kb')&&t.line.dash==='solid'));
+const canonicalBoundary=boundaryTraces.find(t=>t.legendgroup==='canonical-boundary');
+const calledBoundary=boundaryTraces.find(t=>t.legendgroup==='called-boundary');
+assert.deepEqual(Array.from(canonicalBoundary.x),[.4,.4]);
+assert.deepEqual(Array.from(calledBoundary.x),[.6,.6]);
+assert.equal(canonicalBoundary.marker.symbol,'diamond');assert.equal(calledBoundary.marker.symbol,'triangle-down');
+assert(canonicalBoundary.line.width>=3);
+assert(calledBoundary.y[1]>canonicalBoundary.y[1]&&canonicalBoundary.y[1]>1);
 console.log('Genomic mapping and standalone export JavaScript assertions passed');
 """
         asset=Path(__file__).parents[1]/'src/telotale/reports/assets/genomic_mapping.js'
         process=subprocess.run([command,'-e',script,str(asset),str(asset.with_name('read_density.js')),str(asset.with_name('graph_export.js')),str(asset.with_name('read_browser.js'))],capture_output=True,text=True,timeout=30)
         self.assertEqual(process.returncode,0,process.stderr)
+
+
+class QueryCoordinateChecks(unittest.TestCase):
+    def recover(self, cigar='3400H146S5000M30I100D4000M47184S', length=59760,
+                strand='+', reversed_read=False, **values):
+        from telotale.reports.interactive.query_alignment import query_alignment
+        return query_alignment(dict(alignment_cigar=cigar, alignment_direction=strand, **values),
+                               length, reversed_read, [])
+
+    def test_clips_insertions_deletions_and_supplementary_original_axis(self):
+        from telotale.infrastructure.external_tools.bam_metadata import cigar_query_interval
+        from telotale.workflow.stages.aligner import AlignmentProcessor
+        cigar='3400H146S5000M30I100D4000M47184S'
+        self.assertEqual(cigar_query_interval(cigar), (3546,12576,59760))
+        self.assertEqual(AlignmentProcessor._cigar_query_interval(cigar), (3546,12576,59760))
+        facts=self.recover()
+        self.assertEqual(facts['query_interval'].value['start'],3546)
+        self.assertEqual(facts['query_interval'].value['end'],12576)
+        self.assertNotEqual(12576-3546,9100)  # reference and query spans differ
+        for strand,reverse,start,end,query_strand in [('+',False,3546,12576,'+'),
+                ('-',False,47184,56214,'-'),('+',True,47184,56214,'-'),
+                ('-',True,3546,12576,'+')]:
+            with self.subTest(strand=strand,reverse=reverse):
+                f=self.recover(strand=strand,reversed_read=reverse)
+                self.assertEqual((f['query_interval'].value['start'],f['query_interval'].value['end']), (start,end))
+                self.assertEqual(f['query_strand'].value,query_strand)
+
+    def test_unknown_orientation_and_clipped_sequence_never_guess(self):
+        self.assertIn('orientation',self.recover(reversed_read=None)['query_interval'].reason)
+        self.assertIn('hard clips',self.recover(length=56360)['query_interval'].reason)
+        for cigar in ('*','10M2S10M','10S','0M'):
+            with self.subTest(cigar=cigar):
+                self.assertNotEqual(self.recover(cigar=cigar)['query_interval'].status,'available')
+
+    def test_csv_and_retained_workbook_recover_identical_query_intervals(self):
+        from dataclasses import asdict
+        import csv
+        from tests.check_detail_import import read_record
+        from telotale.reports.interactive.importers import ResultImporter
+        from telotale.reports.reads.density import read_track_data
+        from telotale.storage.models import Availability as A, Barcode, Evidence, Fact
+        cigar='3400H146S5000M30I100D4000M47184S'
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            (root/'barcode01_analysis.json').write_text(json.dumps({
+                'barcode':'barcode01','analyzed_read_reverse_complemented':False}))
+            path=root/'barcode01_combined.csv'
+            row=dict(read_id='read-1',alignment_genome='scaffold_Head',alignment_direction='+',
+                     alignment_cigar=cigar,alignment_mapq=60,alignment_genome_start=101,
+                     alignment_genome_end=9200,alignment_coordinate_convention='one_based_inclusive')
+            with path.open('w',newline='') as stream:
+                writer=csv.DictWriter(stream,fieldnames=list(row));writer.writeheader();writer.writerow(row)
+            importer=ResultImporter(root)
+            try:
+                importer.mapping_paths=[path]
+                original=read_record(length=59760)
+                barcode=Barcode('barcode','barcode01',reads=[original])
+                importer.mapping(barcode)
+                exported=read_track_data(original)['alignments'][0]
+                self.assertEqual(exported['query_interval']['start'],3546)
+                self.assertEqual(exported['query_interval']['end'],12576)
+                records=original.alignments.value
+                # A retained workbook may predate query-coordinate columns.
+                for record in records:
+                    record.pop('query_interval');record.pop('query_strand')
+                ev=Evidence('saved-workbook')
+                importer.mapping_paths=[]
+                importer.saved_statistics['Read mappings']=(None,[(dict(barcode='barcode01',read_id='1',
+                    Part=1,Value=json.dumps(asdict(Fact(A.AVAILABLE,records)))),ev)])
+                restored=read_record(length=59760)
+                importer.mapping(Barcode('barcode','barcode01',reads=[restored]))
+                self.assertEqual(read_track_data(restored)['alignments'][0]['query_interval'],exported['query_interval'])
+                self.assertEqual(restored.alignments.value[0]['cigar'].value,cigar)
+            finally:
+                importer.close()
+
+    def test_explicit_exports_remain_authoritative(self):
+        values=dict(alignment_query_start=20,alignment_query_end=40,alignment_query_length=59760,
+                    alignment_query_space='original_read',alignment_query_convention='zero_based_half_open')
+        self.assertEqual(self.recover(**values)['query_interval'].value['start'],20)
+        values['alignment_query_end']=10
+        self.assertEqual(self.recover(**values)['query_interval'].status,'invalid')
+        self.assertNotEqual(self.recover(alignment_query_space='trimmed_read')['query_interval'].status,'available')
+        self.assertNotEqual(self.recover(alignment_query_start=20)['query_interval'].status,'available')
 
 
 if __name__=='__main__':unittest.main()

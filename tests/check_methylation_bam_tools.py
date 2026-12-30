@@ -81,6 +81,26 @@ def main():
         sites=[line.split('\t') for line in bed.read_text().splitlines() if line and not line.startswith('#')]
         assert sites,'No methylation sites emitted'
         assert all(float(row[10])==100 for row in sites),{row[10] for row in sites}
+        # Reuse external alignments even when the selected reference is absent.
+        # No FASTA is supplied to pileup; modification calls must stay identical.
+        reused_output=work/'reused external mapping'
+        context.path_manager.get_aligned_dir_path=lambda:reused_output
+        context.config_manager.get_reference_path=lambda org:str(work/'absent.fasta')
+        external=AlignmentProcessor(context)
+        before=aligned.read_bytes()
+        plan=external.plan_input(aligned,'human',methylation_required=True)
+        assert not plan.reference_verified
+        result=external.execute(str(aligned),'human',alignment_plan=plan)
+        assert result.success,result.error
+        assert aligned.read_bytes()==before
+        reused=next(reused_output.glob('*.bam'))
+        assert reused.read_bytes()==before
+        local_bed=work/'external methylation.bed'
+        run_modkit_pileup(reused,local_bed,.75,.75,.75,120,reference_path=None)
+        local_sites=[line.split('\t') for line in local_bed.read_text().splitlines()
+                     if line and not line.startswith('#')]
+        assert sorted(local_sites)==sorted(sites),'Reference-free pileup changed modification calls'
+
         assert {row[5] for row in sites}=={'+','-'},{row[5] for row in sites}
         assert hashlib.sha256(source.read_bytes()).hexdigest()==original
         summary=dict(primary_alignments=len(primary),forward=sum(not int(r[1])&16 for r in primary),

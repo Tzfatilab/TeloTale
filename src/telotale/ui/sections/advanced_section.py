@@ -508,10 +508,10 @@ class AdvancedSection:
 
     def _build_bam_methylation_option(self):
         """Use the same checkbox styling as the adjacent NanoTel options."""
-        self.bam_methylation = QCheckBox("Run methylation")
+        self.bam_methylation = QCheckBox("Display methylation")
         self.bam_methylation_control = self.bam_methylation
         self.bam_methylation.setStyleSheet(qt_style(self.nanotel_mapping.styleSheet()))
-        self.bam_methylation.setAccessibleName("Run methylation")
+        self.bam_methylation.setAccessibleName("Display methylation")
         self.bam_methylation.toggled.connect(self._update_bam_methylation_state)
         self.bam_methylation.setToolTip(
             "Analyze existing BAM modification tags (MM/ML). Requires Modkit and a compatible mapped BAM, or explicit Run mapping. "

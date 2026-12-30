@@ -15,7 +15,8 @@
     const local = binding?.sequence_key ? {...metadata.chromosomes?.[binding.sequence_key],...binding} : binding;
     const interval = alignment?.normalized;
     let start = interval?.start, end = interval?.end;
-    const valid = interval?.convention==='zero_based_half_open' && interval.space==='reference' && integer(start) && integer(end) && start < end && local && end <= (local.local_length || local.length);
+    const referenceValid = interval?.convention==='zero_based_half_open' && interval.space==='reference' && integer(start) && integer(end) && start < end && (!local || end <= (local.local_length || local.length));
+    const valid = referenceValid && Boolean(local);
     const q=alignment?.query_interval;
     const queryValid=q?.space==='nanotel_analyzed_read' && q.convention==='zero_based_half_open' && integer(q.start) && integer(q.end) && q.end>q.start && q.end<=read.length;
     if (valid && local.accession) {
@@ -31,56 +32,119 @@
     if (valid && /^GC[AF]_\d+\.\d+$/.test(assembly?.accession || '') && /^[A-Za-z_]+\d+\.\d+$/.test(local.accession || '')) {
       url = 'https://www.ncbi.nlm.nih.gov/genome/gdv/browser/?'+new URLSearchParams({acc:assembly.accession,chr:local.accession,from:String(start+1),to:String(end)});
     }
-    return {records,alignment,local,assembly,valid,queryValid,start,end,bands,location,url,
+    return {records,alignment,local,assembly,valid,referenceValid,queryValid,start,end,bands,location,url,
+      ideogram:Boolean(valid && url && bands.length), heading:alignment?183:68, reservedHeight:alignment?265:150,
       reversed:valid && (start+end)/2 > local.length/2};
   };
-  window.buildGenomicMapping = (model, read, plotHeight) => {
+  // Shared text layout for the reference panel and selected-alignment row.
+  // Coordinates, traces and connector geometry are supplied by the existing model.
+  const mappingMetadata = (model, read, plotHeight, panelX, panelWidth) => {
+    const {alignment,local,assembly,start,end,location,url,reversed}=model;
+    const compact=!model.ideogram, endX=compact?.64:.75;
+    const labelY=compact?42:54, valueY=compact?21:30;
+    const annotations=[],shapes=[];
+    const text=(x,y,value,extra={})=>annotations.push({xref:'paper',yref:'paper',x:panelX(x),y:y/plotHeight,
+      xanchor:'left',yanchor:'middle',showarrow:false,text:value,font:{size:11,color:'#53677E'},...extra});
+    const bounded=(x,y,value,width,bold=false,extra={})=>{
+      const full=String(value), limit=Math.max(8,Math.floor(width/(bold?6.6:6)));
+      const visible=full.length>limit?full.slice(0,limit-1)+'\u2026':full;
+      text(x,y,bold?'<b>'+escape(visible)+'</b>':escape(visible),
+        {hovertext:escape(full),font:{size:12,color:bold?'#172C48':'#53677E'},...extra});
+    };
+    const q=alignment.query_interval;
+    const mapped=model.queryValid?q.end-q.start:null;
+    const mappedValue=mapped==null?'Unavailable':count(mapped)+' bp of '+(read.length/1000).toFixed(2)+' kb ('+(100*mapped/read.length).toFixed(1)+'%)';
+    const strand=alignment.strand==='-'?'Reverse (\u2212)':alignment.strand==='+'?'Forward (+)':'Unavailable';
+    const columns=[{label:'Mapped read bases',value:mappedValue,weight:.32,
+        hover:model.queryValid?'Read interval: '+count(q.start+1)+'\u2013'+count(q.end)+' bp':alignment.query_interval_reason},
+      {label:'Strand',value:strand,weight:.20},
+      {label:'MAPQ',value:alignment.mapq==null?'Unavailable':count(alignment.mapq),weight:.14},
+      {label:'CIGAR',value:alignment.cigar||'Unavailable',weight:.34}];
+    let x=.015;
+    columns.forEach((column,index)=>{
+      if(index)shapes.push({name:'mapping-text-separator',type:'line',xref:'paper',yref:'paper',
+        x0:panelX(x-.012),x1:panelX(x-.012),y0:(valueY-10)/plotHeight,y1:(labelY+8)/plotHeight,
+        line:{color:'#DAE3EF',width:1}});
+      const width=(endX-.015)*column.weight*panelWidth-(index===3?34:20);
+      text(x,labelY,column.label);
+      bounded(x,valueY,column.value,width,true,{hovertext:escape(column.hover||column.value),
+        font:{size:12,color:'#172C48',...(index===3?{family:'monospace'}:{})}});
+      x+=(endX-.015)*column.weight;
+    });
+    const right=compact?.68:.79, valueX=compact?.81:.875;
+    const name=String(local?.name||alignment.reference);
+    const locus=location ? (/^[pq]/.test(location)?name.replace(/^chr/i,''):'')+location : name;
+    bounded(right,183,'Reference locus \u00b7 '+locus,(.99-right)*panelWidth,true,
+      {font:{size:15,color:'#172C48'}});
+    const fields=[['Coordinates',model.referenceValid?count(start+1)+'\u2013'+count(end):'Unavailable'],
+      ['Reference span',model.referenceValid?count(end-start)+' bp':'Unavailable']];
+    if(url){
+      if(assembly?.name)fields.push(['Assembly',assembly.name]);
+      if(assembly?.accession)fields.push(['Assembly ID',assembly.accession]);
+      if(local?.accession)fields.push(['Sequence ID',local.accession]);
+    } else {
+      fields.push(['Reference type','Local reference']);
+      const length=local?.local_length||local?.length;
+      if(integer(length)&&length>0)fields.push(['Sequence length',count(length)+' bp']);
+    }
+    fields.forEach(([label,value],index)=>{
+      const y=149-index*25;
+      text(right,y,label);
+      bounded(valueX,y,value,(.99-valueX)*panelWidth,true);
+    });
+    if(url)text(right,17,'<a href="'+escape(url)+'" target="_blank">View region in NCBI \u2197</a>',{font:{size:12,color:blue}});
+    const notes=[];
+    if(model.ideogram && assembly?.cytoband_source?.startsWith('https://ftp.ncbi.nlm.nih.gov/pub/gdp/'))
+      notes.push('<a href="'+escape(assembly.cytoband_source)+'" target="_blank">NCBI cytobands \u2197</a>');
+    if(model.ideogram && reversed && model.bands.some(b=>b.arm==='q'))notes.push('q arm shown on the left');
+    if(model.ideogram && end-start<local.length*.005)notes.push('Marker enlarged for visibility');
+    if(local?.topology==='circular')notes.push('Circular sequence; linearized at reference origin');
+    if(notes.length)text(.015,compact?3:7,notes.join(' \u00b7 '),{font:{size:10,color:'#53677E'}});
+    return {annotations,shapes,copyPosition:{x:endX-.008,y:valueY}};
+  };
+  window.buildGenomicMapping = (model, read, plotHeight, panelLeft=0, panelRight=1, panelWidth=1400) => {
+    const panelX = x => panelLeft + (panelRight-panelLeft)*x;
     const {alignment,local,assembly,valid,start,end,bands,location,url,reversed} = model;
     const traces=[],shapes=[],annotations=[];
-    const top=(valid?205:130)/plotHeight;
-    const annotation = (x,y,text,extra={}) => annotations.push({xref:'paper',yref:'paper',x,y,
+    const compact=!model.ideogram;
+    const top=(compact ? (alignment?205:90) : 205)/plotHeight;
+    const annotation = (x,y,text,extra={}) => annotations.push({xref:'paper',yref:'paper',x:panelX(x),y,
       xanchor:'left',yanchor:'middle',showarrow:false,text,font:{size:12,color:'#172C48'},...extra});
-    shapes.push({type:'rect',xref:'paper',yref:'paper',x0:0,x1:1,y0:0,y1:top,
+    shapes.push({type:'rect',xref:'paper',yref:'paper',x0:panelLeft,x1:panelRight,y0:0,y1:top,
       fillcolor:'#F3F6FC',line:{color:'#DDE5EF',width:1},layer:'below'});
-    shapes.push({type:'line',xref:'paper',yref:'paper',x0:.77,x1:.77,y0:12/plotHeight,y1:(valid?185:112)/plotHeight,line:{color:'#DAE3EF',width:1}});
-    annotation(.015,(valid?183:108)/plotHeight,'<b>Genomic mapping</b>',{font:{size:17,color:'#172C48'}});
+    if (!compact) shapes.push({type:'line',xref:'paper',yref:'paper',x0:panelX(.77),x1:panelX(.77),y0:12/plotHeight,y1:(valid?185:112)/plotHeight,line:{color:'#DAE3EF',width:1}});
+    annotation(.015,model.heading/plotHeight,'<b>Genomic mapping</b>',{font:{size:17,color:'#172C48'}});
     if (!alignment) {
-      annotation(.02,65/plotHeight,'No mapped alignment exported.');
+      annotation(.02,34/plotHeight,'No alignment available for this read.');
       return {traces,shapes,annotations,axes:{}};
     }
-    const interval=alignment.normalized;
+    const metadata=mappingMetadata(model,read,plotHeight,panelX,panelWidth);
+    annotations.push(...metadata.annotations);shapes.push(...metadata.shapes);
+    const copyPosition=metadata.copyPosition;
+    if (compact) {
+      annotation(.015,132/plotHeight,'<b>'+escape(alignment.reference)+'</b>',
+        {hovertext:escape(alignment.reference),width:Math.max(80,panelWidth*.58),align:'left'});
+      shapes.push({type:'line',xref:'paper',yref:'paper',x0:panelX(.655),x1:panelX(.655),
+        y0:18/plotHeight,y1:160/plotHeight,line:{color:'#DAE3EF',width:1}});
+      if(!model.referenceValid) {
+        annotation(.015,86/plotHeight,'Reference coordinate convention unavailable');
+        return {traces,shapes,annotations,copyPosition,axes:{}};
+      }
+      traces.push({type:'scatter',mode:'lines',xaxis:'x3',yaxis:'y3',
+        x:[start,start,null,start,end,null,end,end],y:[.2,.8,null,.5,.5,null,.2,.8],
+        line:{color:blue,width:2},showlegend:false,hoverinfo:'skip',
+        meta:{singleReadVisual:true,preserveVisualForm:true}});
+      annotation(.03,58/plotHeight,count(start+1));
+      annotation(.62,58/plotHeight,count(end)+' bp',{xanchor:'right'});
+      return {traces,shapes,annotations,copyPosition,axes:{
+        xaxis3:{domain:[panelX(.03),panelX(.62)],range:[start,end],anchor:'y3',fixedrange:true,
+          showgrid:false,zeroline:false,showticklabels:false,showline:false},
+        yaxis3:{domain:[73/plotHeight,103/plotHeight],range:[0,1],anchor:'x3',fixedrange:true,
+          showgrid:false,zeroline:false,showticklabels:false,showline:false}}};
+    }
     const ref=escape(local?.name || alignment.reference);
-    annotation(.015,(valid?116:82)/plotHeight,'<b>'+ref+'</b>');
-    const info=[];
-    if(location) info.push('<b>'+escape(location)+'</b>');
-    info.push(escape(assembly?.name || (local ? 'Local reference' : 'Reference metadata unavailable')));
-    if(assembly?.accession)info.push(escape(assembly.accession));
-    if(valid)info.push(escape(local.accession || alignment.reference)+':<br>'+count(start+1)+'–'+count(end));
-    else if(interval?.convention==='zero_based_half_open' && interval.space==='reference' && integer(interval.start) && integer(interval.end) && interval.end>interval.start)info.push('Local coordinates: '+count(interval.start+1)+'–'+count(interval.end)+' bp');
-    else info.push('Reference coordinate convention unavailable');
-    if(valid) info.push('Reference span:<br>'+count(end-start)+' bp');
-    const query=alignment.query_interval;
-    if(model.queryValid)info.push('Aligned read span:<br>'+count(query.end-query.start)+' bp');
-    if(url)info.push('<a href="'+escape(url)+'" target="_blank">View region in NCBI ↗</a>');
-    annotation(.8,(valid?174:108)/plotHeight,info.join('<br>'),{align:'left',yanchor:'top',font:{size:12,color:'#172C48'}});
-    const q=alignment.query_interval;
-    const mapped=model.queryValid ? q.end-q.start : null;
-    const badges=[mapped==null ? 'Read mapping: unavailable' : 'Read mapping: '+(mapped/1000).toFixed(2)+' / '+(read.length/1000).toFixed(2)+' kb ('+(100*mapped/read.length).toFixed(1)+'%)',
-      'Strand: '+escape(alignment.strand || 'unavailable'), 'MAPQ: '+(alignment.mapq==null?'unavailable':count(alignment.mapq))];
-    const cigar=alignment.cigar;
-    badges.push('CIGAR: '+escape(cigar ? cigar.length>24?cigar.slice(0,21)+'…':cigar : 'unavailable'));
-    const badgeStyle={bgcolor:'#E6ECF6',borderpad:5,font:{size:11,color:'#172C48'}};
-    annotation(.015,54/plotHeight,badges[0],badgeStyle);
-    badges.slice(1).forEach((label,i)=>annotation(.015+i*.19,30/plotHeight,label,
-      {...badgeStyle,hovertext:i===2&&cigar?'Full CIGAR: '+escape(cigar):undefined}));
-    const notes=[];
-    if(assembly?.cytoband_source?.startsWith('https://ftp.ncbi.nlm.nih.gov/pub/gdp/') && bands.length)notes.push('<a href="'+escape(assembly.cytoband_source)+'" target="_blank">NCBI cytobands ↗</a>');
-    else notes.push(escape(local?.source || 'No sequence length; scale unavailable'));
-    if(reversed)notes.push('Reverse display orientation');
-    if(valid && end-start < local.length*.005)notes.push('Marker enlarged for visibility');
-    if(local?.topology)notes.push(local.topology==='circular'?'Circular sequence; linearized at reference origin':escape(local.topology));
-    annotation(.015,7/plotHeight,notes.join(' · '),{font:{size:10,color:'#53677E'}});
-    if(!valid)return {traces,shapes,annotations,axes:{}};
+    annotation(.015,116/plotHeight,'<b>'+ref+'</b>',{hovertext:ref,
+      width:Math.max(65,panelWidth*.11),align:'left'});
     const length=local.length;
     const polygon=(x,y,color,name,hover)=>traces.push({type:'scatter',mode:'lines',xaxis:'x3',yaxis:'y3',x,y,
       fill:'toself',fillcolor:color,line:{color:'#75869E',width:.5},name,showlegend:false,
@@ -140,23 +204,25 @@
     const arms=new Map();
     bands.forEach(b=>{if(b.arm==='p'||b.arm==='q'){const a=arms.get(b.arm)||[b.start,b.end];arms.set(b.arm,[Math.min(a[0],b.start),Math.max(a[1],b.end)]);}});
     arms.forEach(([a,b],arm)=>annotations.push({xref:'x3',yref:'y3',x:(a+b)/2,y:.08,text:escape(arm),showarrow:false,font:{size:11,color:'#172C48'}}));
-    return {traces,shapes,annotations,axes:{xaxis3:{domain:[.13,.74],range:reversed?[length,0]:[0,length],anchor:'y3',fixedrange:true,
+    return {traces,shapes,annotations,copyPosition,axes:{xaxis3:{domain:[panelX(.13),panelX(.74)],range:reversed?[length,0]:[0,length],anchor:'y3',fixedrange:true,
       showgrid:false,zeroline:false,showticklabels:false,showline:false},
       yaxis3:{domain:[77/plotHeight,153/plotHeight],range:[0,1],anchor:'x3',fixedrange:true,
       showgrid:false,zeroline:false,showticklabels:false,showline:false}}};
   };
   window.genomicConnector = (layout, model) => {
     const q=model.alignment?.query_interval;
-    if(!model.valid||!model.queryValid||!q||!layout.xaxis2||!layout.xaxis3||!layout.yaxis3)return [];
+    if(!model.referenceValid||!model.queryValid||!q||!layout.xaxis2||!layout.xaxis3||!layout.yaxis3)return [];
     const read=layout.xaxis2,genome=layout.xaxis3,ry=layout.yaxis2,gy=layout.yaxis3;
     if(q.end/1000<Math.min(...read.range)||q.start/1000>Math.max(...read.range))return [];
+    // A compact interval shows exact boundaries, not a rescaled partial span.
+    if(!model.ideogram && (q.start/1000<Math.min(...read.range)||q.end/1000>Math.max(...read.range)))return [];
     const px=(axis,v)=>(axis._offset+axis.l2p(v)-layout._size.l)/layout._size.w;
     const py=(axis,v)=>1-(axis._offset+axis.l2p(v)-layout._size.t)/layout._size.h;
     const a=px(read,Math.max(Math.min(...read.range),q.start/1000));
     const b=px(read,Math.min(Math.max(...read.range),q.end/1000));
-    const queryReverse=(model.alignment.query_strand==='-') !== Boolean(model.local.reverse);
+    const queryReverse=(model.alignment.query_strand==='-') !== Boolean(model.local?.reverse);
     const c=px(genome,queryReverse?model.end:model.start),d=px(genome,queryReverse?model.start:model.end);
-    const y=py(ry,-.15),z=py(gy,.75);
+    const y=py(ry,-.15),z=py(gy,model.ideogram?.75:.5);
     return [{name:'genomic-connector',type:'path',xref:'paper',yref:'paper',
       path:`M ${a},${y} L ${c},${z} L ${d},${z} L ${b},${y} Z`,layer:'below',
       fillcolor:tint(.065),line:{color:tint(.35),width:.6}}];

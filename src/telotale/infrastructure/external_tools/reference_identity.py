@@ -1,8 +1,9 @@
 """Compare a selected FASTA with the reference dictionary recorded in a BAM.
 
-Names and lengths protect coordinate compatibility. Reusing an external BAM
-also requires per-contig M5 checksums: identical lengths do not prove that the
-underlying reference sequences are identical.
+Names and lengths protect coordinate compatibility. Attaching a selected FASTA
+to external BAM coordinates also requires per-contig M5 checksums: identical
+lengths do not prove that the underlying reference sequences are identical.
+BAM reuse itself does not require an accompanying FASTA.
 """
 import gzip
 import hashlib

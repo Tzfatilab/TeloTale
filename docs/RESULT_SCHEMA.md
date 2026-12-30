@@ -111,18 +111,23 @@ is inferred. Unknown and malformed measurements stay distinguishable.
 * Normalized intervals are **0-based half-open**, `[start,end)`, in bp.
 * Visible normalized positions are **1-based inclusive**, explicitly labeled:
   normalized `[0,120)` displays `1–120 bp`.
-* NanoTel R summary intervals originate from IRanges and use 1-based inclusive
-  coordinates. Their space is `nanotel_analyzed_read`, not original FASTQ or
-  genomic coordinates. Reverse-complement/crop transforms are not recorded by
-  these summaries, so original-read orientation remains unavailable.
-* Reference intervals are a distinct `reference` space, associated with an
-  exact reference label. No reference/read projection is attempted.
+* NanoTel summary intervals use the `nanotel_analyzed_read` space. Older summaries
+  without explicit orientation metadata cannot establish original-read orientation.
+* Reference intervals remain in a distinct `reference` space with an exact reference
+  label. They are never substituted for aligned query intervals: insertions and
+  deletions can make the two spans different.
+* Aligned query intervals use explicit original-read coordinates, or are recovered
+  from CIGAR only when its full length (including hard clips) matches the analyzed
+  read and NanoTel's analyzed orientation is explicitly known. Reverse transforms
+  mirror both half-open endpoints and strand. Cropping offsets are never guessed;
+  invalid explicit coordinates are not replaced by a CIGAR-derived value.
 * Raw coordinate strings/numbers and their conventions remain preserved.
 * Negative, reversed, non-integer or out-of-read-bounds intervals are invalid.
 * Reported lengths remain authoritative. Disagreement with interval width emits
   a warning but never replaces the length or detected boundary.
-* Relative positions, aligned density/TVR tracks and orientation transformations
-  are deferred until explicit source associations/transforms exist.
+* Density and motif tracks retain their exported analyzed-read coordinates.
+  Connectors between query and reference axes require a verified query interval
+  and orientation; unavailable transforms remain visible as unavailable metadata.
 
 ## IDs, routing and provenance
 

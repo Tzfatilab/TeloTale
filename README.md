@@ -86,7 +86,7 @@ Explicitly requested alignment of unmapped BAM uses a tag-preserving pipe into M
 Mapping and base-modification options are available in their corresponding
 analysis panels and require the appropriate reference files and tools.
 
-For **BAM** input, enable **Run methylation** beside **Run mapping** in Analysis Options to analyze
+For **BAM** input, enable **Display methylation** beside **Run mapping** in Analysis Options to analyze
 existing modification tags (MM/ML). It is off by default; tags alone do not start
 methylation analysis. This option requires Modkit and a compatible mapped BAM.
 For unmapped BAM, select **Run mapping** explicitly; methylation alone never starts
@@ -237,11 +237,13 @@ Use one source format per input folder; do not mix BAMs with FASTQ copies of the
 same reads. Direct BAM input supports single-end Nanopore reads; paired-end inputs
 are rejected explicitly. The engine CLI also accepts `--format bam`.
 
-Existing mapped or partially mapped BAMs are reused after their reference names,
-lengths and M5 sequence checksums match the selected FASTA. **Run mapping** permits
-new mapping when needed; it does not force existing alignments to be remapped.
-Mismatched or unverified external BAMs stop with an actionable error, never an
-automatic remap. Unmapped BAMs align only when mapping is explicitly selected.
+Existing mapped or partially mapped BAMs are reused in their original reference
+coordinates, including custom references and BAMs without M5 checksums. A selected
+FASTA is not required for reuse. **Run mapping** permits new mapping when needed;
+it does not force existing alignments to be remapped. Selected FASTA annotations
+require matching reference names, lengths and M5 checksums (or same-run alignment
+provenance). Otherwise reports use local BAM coordinates and Modkit receives no
+unverified FASTA. Unmapped BAMs align only when mapping is explicitly selected.
 Partial BAMs keep their unmapped records. Sorting/index preparation, if necessary,
 uses run-owned files and preserves the original BAM and index. See
 [alignment policy](docs/ARCHITECTURE.md#alignment-and-bam-reuse) for reference provenance and supported inputs.

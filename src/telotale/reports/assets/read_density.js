@@ -214,6 +214,12 @@ window.renderReadTracks = (parent, read, options = {}) => {
   }
   chart.reportInteractiveRead={...read,track_data:data,reportTrackOptions:options};
   chart.className = 'read-density-chart';
+  // Extend the mapping background to the card border without shifting upper axes.
+  const panelStyle = getComputedStyle(panel);
+  const insetLeft = parseFloat(panelStyle.paddingLeft)||0;
+  const insetRight = parseFloat(panelStyle.paddingRight)||0;
+  const plotLeft = 90+insetLeft, plotRight = 10+insetRight;
+  Object.assign(chart.style,{marginLeft:-insetLeft+'px',width:'calc(100% + '+(insetLeft+insetRight)+'px)'});
   const traces = [], shapes = [], annotations = [];
   const extent = read.length / 1000;
   const exact = data.intervals.exact;
@@ -322,23 +328,26 @@ window.renderReadTracks = (parent, read, options = {}) => {
     const calledEnd=called[1]/1000;
     // Boundary traces carry their explanations in the side legend and hover;
     // no titles or arrows are placed over the density curves.
-    traces.push({type:'scatter',mode:'lines',x:[calledEnd,calledEnd],y:[0,1.05],
+    traces.push({type:'scatter',mode:'lines+markers',x:[calledEnd,calledEnd],y:[0,1.15],
       name:boundaryLabel+'<br>'+calledEnd.toFixed(3)+' kb',
       legendgroup:'called-boundary',legendrank:0,showlegend:true,
       meta:{visualRole:'boundary',preserveVisualForm:true},
-      line:{color:window.reportSingleReadStyle.semantic('boundary'),width:1.5,dash:'dash'},
+      line:{color:window.reportSingleReadStyle.semantic('boundary'),width:2,dash:'dash'},
+      marker:{symbol:'triangle-down',size:[0,9],color:window.reportSingleReadStyle.semantic('boundary'),line:{color:'#FFFFFF',width:1}},
       hovertemplate:boundaryLabel+'<br>'+calledEnd.toFixed(3)+' kb<extra></extra>'});
     if (exact && called !== exact && exact[1] !== called[1]) {
       const canonicalEnd=exact[1]/1000;
-      traces.push({type:'scatter',mode:'lines',x:[canonicalEnd,canonicalEnd],y:[0,1],
+      traces.push({type:'scatter',mode:'lines+markers',x:[canonicalEnd,canonicalEnd],y:[0,1.10],
         name:'Canonical telomere end (no mismatches)<br>'+canonicalEnd.toFixed(3)+' kb',
         legendgroup:'canonical-boundary',legendrank:-1,
         meta:{visualRole:'canonical_boundary',preserveVisualForm:true},
-        line:{color:window.reportSingleReadStyle.semantic('canonical_boundary'),width:1,dash:'dot'},
+        line:{color:window.reportSingleReadStyle.semantic('canonical_boundary'),width:3,dash:'solid'},
+        marker:{symbol:'diamond',size:[0,9],color:window.reportSingleReadStyle.semantic('canonical_boundary'),line:{color:'#FFFFFF',width:1}},
         hovertemplate:'Canonical telomere end (no mismatches)<br>'+canonicalEnd.toFixed(3)+' kb<extra></extra>'});
     }
   }
 
+  const motifLane = 1.7;
   // Compact shared lanes match the reference layout. Canonical intervals are
   // drawn first; overlapping variants remain available through legend toggles.
   // Function: intervalTrace.
@@ -362,17 +371,17 @@ window.renderReadTracks = (parent, read, options = {}) => {
     const gaps=[];let cursor=inclusive[0];
     spans.forEach(([a,b])=>{if(a>cursor)gaps.push([cursor,a]);cursor=Math.max(cursor,b);});
     if(cursor<inclusive[1])gaps.push([cursor,inclusive[1]]);
-    if(gaps.length)traces.push(intervalTrace({label:'Unassigned bases',color:window.reportSingleReadStyle.semantic('unassigned')},gaps,2,true));
+    if(gaps.length)traces.push(intervalTrace({label:'Unassigned bases',color:window.reportSingleReadStyle.semantic('unassigned')},gaps,motifLane,true));
   }
   const shownMotifLabels = new Set();
   motifs.forEach(m => {
-    traces.push(intervalTrace(m, m.positions, 2, !shownMotifLabels.has(m.label)));
+    traces.push(intervalTrace(m, m.positions, motifLane, !shownMotifLabels.has(m.label)));
     shownMotifLabels.add(m.label);
   });
   const mapping = window.readMappingSummary(read, data);
   const genomic = window.reportGenomicMapping(read, data, options.alignmentIndex || 0);
   const selected = genomic.alignment;
-  [[2, 'Motif type'], [1, 'Sequence']].forEach(([y, text]) =>
+  [[motifLane, 'Motif type'], [1, 'Sequence']].forEach(([y, text]) =>
     annotations.push({xref:'paper',yref:'y2',x:0,y,text,showarrow:false,
       xanchor:'right',xshift:-12,font:{size:12,color:window.reportSingleReadStyle.semantic('summary')}}));
   const selectedSpan = mapping.spans.find(a=>a===selected);
@@ -391,16 +400,19 @@ window.renderReadTracks = (parent, read, options = {}) => {
     annotations.push({xref: 'paper', yref: 'y', x: 0.5, y: 0.5,
       text: 'Density samples unavailable', showarrow: false});
   }
-  if (!motifs.length) annotations.push({xref: 'x2', yref: 'y2', x: extent / 2, y: 2,
+  if (!motifs.length) annotations.push({xref: 'x2', yref: 'y2', x: extent / 2, y: motifLane,
     text: selectedMotifs == null ? 'Motif positions unavailable' : 'No exported motif matches', showarrow: false});
   const narrow = parent.clientWidth < 850;
-  const bottomMargin = narrow ? 300 : 60;
-  const tracksHeight = 135;
-  const trackGap = 20;
-  const genomicHeight = genomic.valid ? 265 : 180;
+  const bottomMargin = narrow ? 300 : 16;
+  const tracksHeight = 117;
+  const trackGap = 3;
+  const genomicHeight = genomic.reservedHeight;
   const densityHeight = narrow ? 360 : 300;
   const plotHeight = genomicHeight + tracksHeight + trackGap + densityHeight;
-  const genomicView = window.buildGenomicMapping(genomic, read, plotHeight);
+  const mappingPanelLeft = width => -plotLeft / Math.max(1, width-plotLeft-plotRight);
+  const mappingPanelRight = width => 1+plotRight / Math.max(1, width-plotLeft-plotRight);
+  const genomicShapeStart = shapes.length, genomicAnnotationStart = annotations.length;
+  const genomicView = window.buildGenomicMapping(genomic, read, plotHeight, mappingPanelLeft(chart.clientWidth), mappingPanelRight(chart.clientWidth), chart.clientWidth);
   traces.push(...genomicView.traces);shapes.push(...genomicView.shapes);annotations.push(...genomicView.annotations);
   // Boundary descriptions live in the legend, so no extra title space is needed.
   const topMargin = 24;
@@ -490,14 +502,26 @@ window.renderReadTracks = (parent, read, options = {}) => {
     };
   }
   traces.forEach(trace=>{trace.meta={...trace.meta,singleReadVisual:true,preserveVisualForm:true};});
+  let cigarCopy=null;
+  if(selected?.cigar) {
+    const copy=add('button','\u29c9',panel);cigarCopy=copy;
+    copy.setAttribute('aria-label','Copy full CIGAR');
+    Object.assign(copy.style,{position:'absolute',zIndex:'5',padding:'2px 5px',background:'transparent',border:'none',fontSize:'18px'});copy.type='button';copy.title=selected.cigar;
+    copy.addEventListener('click',async()=>{
+      try {if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(selected.cigar);
+        else {const field=add('textarea',selected.cigar,panel);field.select();const ok=document.execCommand('copy');field.remove();if(!ok)throw Error('Copy unavailable');}
+        copy.textContent='Copied';
+      } catch {copy.textContent='Copy unavailable';}
+    });
+  }
   const rendered=Plotly.newPlot(chart, traces, {
     template: 'plotly_white', height, barmode: 'overlay',
-    margin: {l: 90, r: 10, t: topMargin, b: bottomMargin},
+    margin: {l: plotLeft, r: plotRight, t: topMargin, b: bottomMargin},
     font: {family: 'Segoe UI, Arial', color: window.reportVisualization.theme.font.color},
     xaxis: {domain: [0, narrow ? 1 : .78], range: [0, extent], anchor: 'y', showticklabels: false, matches: 'x2'},
     yaxis: {domain: [(genomicHeight+tracksHeight+trackGap)/plotHeight, 1], range: [-0.035, 1.18], title: {text: 'Density'}, dtick: 0.2},
     xaxis2: {domain: [0, narrow ? 1 : .78], range: [0, extent], anchor: 'y2', title: {text: 'Read position (kb)', standoff: 10}, zeroline: false},
-    yaxis2: {domain: [genomicHeight/plotHeight, (genomicHeight+tracksHeight)/plotHeight], range: [-.5, 2.5], showticklabels: false, showgrid: false, zeroline: false, fixedrange: true},
+    yaxis2: {domain: [genomicHeight/plotHeight, (genomicHeight+tracksHeight)/plotHeight], range: [-.5, 2.1], showticklabels: false, showgrid: false, zeroline: false, fixedrange: true},
     legend: narrow ? {orientation: 'h', x: 0, y: -0.18, font: {size: 11}} :
       {x: .81, y: 1, font: {size: 12}, bgcolor: 'rgba(255,255,255,0.9)'},
     // Keep motif colors next to the motif strip, separate from density curves.
@@ -513,10 +537,15 @@ window.renderReadTracks = (parent, read, options = {}) => {
       const next = parent.clientWidth < 850, width = Math.round(chart.clientWidth);
       if (!chart.isConnected || width < 1 || (next === compact && Math.abs((chart._fullLayout?.width||0)-width) < 1)) return;
       compact = next;
-      const bottom = next ? 300 : 60, resizedHeight = topMargin + bottom + plotHeight;
+      const bottom = next ? 300 : 16, resizedHeight = topMargin + bottom + plotHeight;
       chart.style.height = resizedHeight + 'px';
+      const mappingView = window.buildGenomicMapping(genomic, read, plotHeight, mappingPanelLeft(width), mappingPanelRight(width), width);
+      const resizedShapes = [...chart.layout.shapes], resizedAnnotations = [...chart.layout.annotations];
+      mappingView.shapes.forEach((shape,index)=>{resizedShapes[genomicShapeStart+index]=shape;});
+      mappingView.annotations.forEach((annotation,index)=>{resizedAnnotations[genomicAnnotationStart+index]=annotation;});
       await Plotly.relayout(chart, {
-        width, autosize: true, height: resizedHeight, 'margin.l': 90, 'margin.r': 10, 'margin.b': bottom, 'xaxis.domain':[0,next?1:.78], 'xaxis2.domain':[0,next?1:.78],
+        ...mappingView.axes, shapes:resizedShapes, annotations:resizedAnnotations,
+        width, autosize: true, height: resizedHeight, 'margin.l': plotLeft, 'margin.r': plotRight, 'margin.b': bottom, 'xaxis.domain':[0,next?1:.78], 'xaxis2.domain':[0,next?1:.78],
         legend: next ? {orientation:'h',x:0,y:-.18,yanchor:'top',font:{size:11}}
           : {orientation:'v',x:.81,y:1,font:{size:12},bgcolor:'rgba(255,255,255,0.9)'},
         legend2: next ? {orientation:'h',x:0,y:-.42,yanchor:'top',font:{size:11}}
@@ -537,17 +566,26 @@ window.renderReadTracks = (parent, read, options = {}) => {
       chart.reportDispose=()=>{cancelAnimationFrame(frame);observer.disconnect();};
     }
     if(mappingControls)chart.appendChild(mappingControls);
+    if(cigarCopy)chart.appendChild(cigarCopy);
+    const positionCigarCopy=()=>{
+      if(!cigarCopy||!genomicView.copyPosition||!chart._fullLayout)return;
+      const size=chart._fullLayout._size;
+      const left=mappingPanelLeft(chart.clientWidth),right=mappingPanelRight(chart.clientWidth);
+      Object.assign(cigarCopy.style,{left:(size.l+size.w*(left+(right-left)*genomicView.copyPosition.x)-cigarCopy.offsetWidth)+'px',
+        top:(size.t+size.h-genomicView.copyPosition.y-cigarCopy.offsetHeight/2)+'px'});
+    };
     const positionMappingControls=()=>{
       if(!mappingControls||!chart._fullLayout)return;
       const size=chart._fullLayout._size;
       // Match the genomic panel heading in plot pixels, including after resize.
-      Object.assign(mappingControls.style,{left:(size.l+size.w*.30)+'px',
-        top:(size.t+size.h-(genomic.valid?183:108)-mappingControls.offsetHeight/2)+'px',
-        maxWidth:(size.w*.44)+'px'});
+      Object.assign(mappingControls.style,{left:(size.l+size.w*(mappingPanelLeft(chart.clientWidth)+(mappingPanelRight(chart.clientWidth)-mappingPanelLeft(chart.clientWidth))*(genomic.ideogram?.30:.46)))+'px',
+        top:(size.t+size.h-genomic.heading-mappingControls.offsetHeight/2)+'px',
+        maxWidth:(size.w*(genomic.ideogram?.44:.18))+'px'});
     };
     let connectorBusy=false;
     const updateConnector=()=>{
       positionMappingControls();
+      positionCigarCopy();
       if(connectorBusy||!chart.isConnected)return;
       const connector=window.genomicConnector(chart._fullLayout,genomic);
       const before=(chart.layout.shapes||[]).filter(s=>s.name==='genomic-connector');
@@ -612,18 +650,9 @@ window.renderReadTracks = (parent, read, options = {}) => {
   }).catch(() => {
     chart.textContent = 'The exported density graph could not be displayed.';
   });
-  if(selected?.cigar) {
-    const copy=add('button','Copy CIGAR',panel);copy.type='button';copy.title=selected.cigar;
-    copy.addEventListener('click',async()=>{
-      try {if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(selected.cigar);
-        else {const field=add('textarea',selected.cigar,panel);field.select();const ok=document.execCommand('copy');field.remove();if(!ok)throw Error('Copy unavailable');}
-        copy.textContent='Copied';
-      } catch {copy.textContent='Copy unavailable';}
-    });
-  }
   if (sequence) add('p', 'Sequence: analyzed NanoTel orientation. Zoom in to see A, C, G and T letters (green, blue, gold and red); ambiguous bases are gray.', panel).className = 'note';
   const boundaryNote=exact&&called!==exact&&exact[1]!==called[1]
-    ? ' Purple dotted line: canonical telomere end without mismatches ('+(exact[1]/1000).toFixed(3)+' kb). Dark dashed line: end of the selected telomere call ('+(called[1]/1000).toFixed(3)+' kb), as labeled above.' : '';
+    ? ' Purple solid line: canonical telomere end without mismatches ('+(exact[1]/1000).toFixed(3)+' kb). Dark dashed line: end of the selected telomere call ('+(called[1]/1000).toFixed(3)+' kb), as labeled above.' : '';
   add('p', 'NanoTel-exported window densities and call boundaries; no new detection. Variant-inclusive density includes canonical matches plus the named variant category (TVRs or TSQ). Blue and orange lines show canonical and mismatch-inclusive density, respectively. The purple band and motifs mark canonical sequence; green marks mismatch extension and motifs. Black marks the sub-telomere; the blue bracket shows the selected aligned read span. Genomic mapping uses an independent reference axis; no chromosome offset or cytoband is inferred from a reference name. Motif colors can overlap; toggle the legend to inspect them. Unmarked bases are not classified as genomic sequence.'+boundaryNote, panel).className = 'note';
   return rendered;
 };

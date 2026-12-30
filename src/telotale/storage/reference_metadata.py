@@ -98,13 +98,16 @@ def reference_metadata(settings, results_root=None, *, allow_network=True, check
     check = check_cancelled or (lambda: None)
     root = Path(results_root) if results_root is not None else None
     snapshot = root / 'reports/reference_metadata.json' if root else None
-    path = params.get('reference_path')
+    verified = params.get('reference_verified')
+    path = params.get('reference_path') if verified is not False else None
     reference = Path(path).expanduser() if path else None
     if reference is not None and not reference.is_absolute():
         reference = (root.parent if root and root.name == 'results' else root or Path.cwd()) / reference
     result = dict(assembly={}, sequences={}, warnings=[])
+    if verified is False:
+        result['warnings'].append('Selected FASTA identity is unverified; using original BAM coordinates without NCBI annotations.')
     if reference is None or not reference.is_file():
-        if snapshot and snapshot.is_file():
+        if verified is not False and snapshot and snapshot.is_file():
             try:
                 cached = json.loads(snapshot.read_text(encoding='utf-8'))
                 if (isinstance(cached, dict) and cached.get('reference_path') == path

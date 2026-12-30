@@ -104,6 +104,16 @@ class PostAnalysisExecutionChecks(unittest.TestCase):
                     self.assertNotIn('reference_path', config['mapping_analysis'])
         self.assertEqual(self.context.config_manager.get_reference_path.call_count, 4)
 
+    def test_unverified_bam_reference_is_not_forwarded_to_modkit_or_reports(self):
+        result = self.execute(alignment_reference_verified=False)
+        self.assertTrue(result.success, result.error)
+        config = self.saved_config()
+        self.assertFalse(config['mapping_analysis']['reference_verified'])
+        self.assertIsNone(config['mapping_analysis']['reference_path'])
+        self.assertTrue(config['run_mapping_analysis'])
+        self.assertTrue(config['run_methylation_analysis'])
+        self.context.config_manager.get_reference_path.assert_not_called()
+
     def test_refiltering_marker_enables_flat_output(self):
         marker = self.results / 'reports/post_analysis_source.json'
         marker.parent.mkdir(parents=True)

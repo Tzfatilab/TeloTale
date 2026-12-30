@@ -102,7 +102,7 @@ def _log_bam_state(log, bam_path: str, bam_is_aligned, bam_has_modifications) ->
         else "without modifications" if bam_has_modifications is False
         else "unknown modifications"
     )
-    log(f"BAM input {modification_state}; alignment and reference will be verified from the actual records.")
+    log(f"BAM input {modification_state}; alignment status will be checked from the actual records; existing mappings are retained.")
 
 
 def _finish_pipeline_run(result, run_started_at: float, context, log) -> RunResult:

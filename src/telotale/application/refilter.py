@@ -29,10 +29,10 @@ def _refilter_methylation(source, context, mapping, log):
     """Rerun methylation when the original run had it, from the saved alignments.
 
     Refiltering keeps the original stages: the refiltered reads change, so the
-    pileup over them must be recalculated, or the new project would carry no
-    (or stale) methylation. It needs modkit and the alignment reference; when
-    either is missing, filtering and mapping still run and the log says why
-    methylation was not rerun.
+    pileup over them must be recalculated. Modkit is required; runs explicitly
+    recorded without a verified FASTA retain their reference-free pileup route.
+    Other saved projects require the alignment reference as before. Missing
+    prerequisites skip methylation with a reason and preserve filtering/mapping.
 
     Args:
         source: Inspected source project.
@@ -58,7 +58,8 @@ def _refilter_methylation(source, context, mapping, log):
         reference = Path(config_manager.get_reference_path(organism))
     except (KeyError, TypeError):
         reference = None
-    if reference is None or not reference.is_file():
+    needs_reference = source.settings.get("mapping_analysis", {}).get("reference_verified") is not False
+    if needs_reference and (reference is None or not reference.is_file()):
         log("Refilter: methylation not rerun; the alignment reference FASTA is not available.")
         return False
     available, _ = context.command_executor.validate_tools(["modkit"])

@@ -45,9 +45,14 @@ class BamDecision:
 
 @dataclass(frozen=True)
 class AlignmentPlan:
-    """Immutable authority for whether alignment may be invoked."""
+    """Immutable alignment decisions and identity of the selected FASTA.
+
+    ``reference_verified`` permits reference-dependent metadata; it does not
+    determine whether existing mapped records may be reused.
+    """
     input_type: str
     mapping_enabled: bool
     subtelomeric: bool = False
     bams: tuple[BamDecision, ...] = ()
     message: str = ''
+    reference_verified: bool = False

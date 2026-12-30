@@ -37,7 +37,8 @@ current and retained legacy layouts.
 
 NanoTel reads BAM primary mapped/unmapped reads directly in original sequence
 orientation, without BAM-to-FASTQ conversion. Tags remain on the source for explicit
-methylation analysis. Compatible mapped BAMs are reused with Run mapping off.
+methylation analysis. Mapped BAMs are reused in their original reference coordinates with Run mapping off.
+The selected FASTA is used only when its identity is verified against the BAM.
 Unmapped BAMs require explicit mapping permission; methylation does not silently
 grant it. See [alignment policy](ARCHITECTURE.md#alignment-and-bam-reuse).
 

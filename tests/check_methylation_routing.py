@@ -197,14 +197,26 @@ class MethylationRoutingChecks(unittest.TestCase):
         align.assert_not_called()
         link.assert_called_once_with(self.source, outputs[0])
 
-    def test_different_and_unverified_alignments_fail_without_remapping(self):
+    def test_different_and_unverified_alignments_reuse_without_remapping(self):
         for header in (self.header(False), self.header().replace('chr1_Head', 'wrong')):
             with patch('telotale.workflow.stages.aligner.inspect_alignment_bam', return_value=self.metadata(header=header)), \
-                 patch.object(self.aligner, '_align_one_file') as align:
-                with self.assertRaisesRegex(ValueError, 'reference mismatch'):
-                    self.aligner._reuse_or_align_bams(self.source.parent.parent, 'human')
+                 patch.object(self.aligner, '_align_one_file') as align, \
+                 patch('telotale.workflow.stages.aligner.link_source') as link, \
+                 patch.object(self.aligner, '_index_bam'):
+                outputs = self.aligner._reuse_or_align_bams(self.source.parent.parent, 'human')
                 align.assert_not_called()
+                link.assert_called_once_with(self.source, outputs[0])
         self.assertEqual(self.source.read_bytes(), b'original BAM placeholder')
+
+    def test_modkit_uses_original_bam_tags_without_an_unverified_fasta(self):
+        with patch.object(mapping,'bam_has_modified_base_tags',return_value=True), \
+             patch.object(mapping.subprocess,'run',side_effect=AssertionError('No unrelated reference lookup')), \
+             patch.object(mapping,'run_command') as run:
+            mapping.run_modkit_pileup(self.source,self.root/'local.bed',.75,.6,.8,120,reference_path=None)
+        arguments = run.call_args.args[0]
+        self.assertNotIn('--ref',arguments)
+        self.assertIn(str(self.source),arguments)
+        self.assertIn('C:0.75',arguments)
 
     def test_unmapped_input_alignment_requires_explicit_stage_request(self):
         with patch('telotale.workflow.stages.aligner.inspect_alignment_bam', return_value=self.metadata(mapped=0, unmapped=4)), \

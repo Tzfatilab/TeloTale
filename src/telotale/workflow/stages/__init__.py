@@ -11,7 +11,7 @@ This package provides:
 - BasecallerProcessor: Dorado basecalling
 - DemuxProcessor: Dorado demultiplexing
 - NanoTelProcessor: NanoTel telomere analysis
-- AlignmentProcessor: verified BAM reuse or explicitly authorized minimap2 alignment
+- AlignmentProcessor: existing BAM reuse or explicitly authorized minimap2 alignment
 - PostAnalyzer: post-analysis pipeline
 """
 

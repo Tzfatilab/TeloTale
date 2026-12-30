@@ -89,8 +89,14 @@ class PostAnalyzer(ProcessorBase):
 
     def execute(self, run_filtration: bool = True,
                 run_mapping: bool = True,
-                run_methylation: bool = True) -> ProcessorResult:
-        """Validate, run and collect post-analysis, preserving recoverable results."""
+                run_methylation: bool = True, *,
+                alignment_reference_verified: Optional[bool] = None) -> ProcessorResult:
+        """Run post-analysis while retaining alignment reference provenance.
+
+        ``alignment_reference_verified=False`` keeps the BAM's local coordinates
+        and excludes the selected FASTA from Modkit and genomic annotations.
+        None preserves saved/default behavior for existing standalone callers.
+        """
         self.log_start()
         # Validation may fail after NanoTel produced results worth preserving.
         nanotel_params = self.context.config_manager.get_nanotel_params()
@@ -102,7 +108,7 @@ class PostAnalyzer(ProcessorBase):
             pipeline_config = self._base_pipeline_config()
             nanotel_params = self.context.config_manager.get_nanotel_params()
             self._configure_pipeline(pipeline_config, nanotel_params,
-                                     run_filtration, run_mapping, run_methylation)
+                                     run_filtration, run_mapping, run_methylation, alignment_reference_verified)
             self._run_pipeline(pipeline_config)
             # Capture counts before Summary export removes CSV intermediates.
             stats = self._collect_statistics()
@@ -133,7 +139,7 @@ class PostAnalyzer(ProcessorBase):
         return pipeline_config
 
     def _configure_pipeline(self, pipeline_config, nanotel_params,
-                            run_filtration, run_mapping, run_methylation) -> None:
+                            run_filtration, run_mapping, run_methylation, alignment_reference_verified=None) -> None:
         """Merge saved parameters and explicit stage requests into the trial config."""
         config_mgr = self.context.config_manager
         pipeline_config['nanotel_analysis'].update(nanotel_params)
@@ -151,7 +157,13 @@ class PostAnalyzer(ProcessorBase):
             post_analysis_params.get('run_methylation_analysis', True) and run_methylation)
         pipeline_config['stop_on_error'] = post_analysis_params.get('stop_on_error', True)
         pipeline_config['mapping_analysis'].update(mapping_params)
-        if run_mapping or pipeline_config['run_methylation_analysis']:
+        if alignment_reference_verified is not None:
+            pipeline_config['mapping_analysis']['reference_verified'] = alignment_reference_verified
+        if pipeline_config['mapping_analysis'].get('reference_verified') is False:
+            # Existing BAM coordinates remain valid without the selected FASTA.
+            # Do not feed an unrelated FASTA to Modkit or genomic annotations.
+            pipeline_config['mapping_analysis']['reference_path'] = None
+        elif run_mapping or pipeline_config['run_methylation_analysis']:
             # Retain the alignment reference for genomic report coordinates and Modkit.
             pipeline_config['mapping_analysis']['reference_path'] = config_mgr.get_reference_path(
                 pipeline_config['organism'])

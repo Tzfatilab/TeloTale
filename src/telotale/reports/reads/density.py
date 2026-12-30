@@ -155,7 +155,7 @@ def read_track_data(read, folder=None):
         if 'tsq_inclusive' not in result['density'] and 'tvr_inclusive' in result['density']:
             result['density']['tsq_inclusive'] = result['density']['tvr_inclusive']
     # Reference mappings are shown as annotations, never projected onto read
-    # coordinates without an exported query interval and transformation.
+    # coordinates without a verified query interval and analyzed-read orientation.
     if read.alignments.status == 'available':
         for record in read.alignments.value:
             alignment = {key: value.value for key, value in record.items()

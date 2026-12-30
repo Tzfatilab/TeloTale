@@ -1,10 +1,11 @@
-"""Centralized alignment decisions, verified BAM reuse and forbidden remapping."""
+"""Centralized alignment decisions, source BAM reuse and reference provenance."""
 import hashlib
 import csv
 import json
 import os
 from pathlib import Path
 import random
+import re
 import shutil
 import subprocess
 import tempfile
@@ -28,6 +29,7 @@ from telotale.application.run_options import RunInputs, RunOutput, StageSelectio
 from telotale.application.cli_requests import from_arguments
 from telotale.application.orchestrator import WorkflowOperator
 from telotale.infrastructure.configuration.config import ConfigManager
+from telotale.infrastructure.configuration.snapshots import PIPELINE_CONFIG_NAME
 from telotale.storage.discovery import source_files
 
 
@@ -74,17 +76,28 @@ class AlignmentPolicyChecks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'separate mapped and unmapped'):
             self.plan(self.bam(), self.bam(0, 2), mapping_requested=True)
 
-    def test_reference_mismatch_and_missing_metadata_never_authorize_remapping(self):
+    def test_external_reference_mismatch_or_missing_digest_reuses_source_coordinates(self):
         for header in ((), ('@SQ\tSN:chr1p\tLN:1000',), ('@SQ\tSN:mouse\tLN:1000\tM5:'+'a'*32,),
                        ('@SQ\tSN:chr1p\tLN:999\tM5:'+'a'*32,), ('@SQ\tSN:chr1p\tLN:1000\tM5:'+'b'*32,)):
-            with self.subTest(header=header), self.assertRaisesRegex(ValueError, 'No|no automatic remapping'):
-                self.plan(self.bam(header=header), mapping_requested=True)
+            for methylation in (False, True):
+                with self.subTest(header=header, methylation=methylation):
+                    plan = self.plan(self.bam(header=header), mapping_requested=True,
+                                     methylation_required=methylation)
+                    self.assertEqual(plan.bams[0].action, AlignmentAction.REUSE)
+                    self.assertFalse(plan.reference_verified)
+                    self.assertFalse(plan.subtelomeric)
 
-    def test_same_run_reference_provenance_still_requires_names_and_lengths(self):
+    def test_same_run_provenance_only_enriches_matching_reference(self):
         bare = ('@SQ\tSN:chr1p\tLN:1000',)
-        self.assertEqual(self.plan(self.bam(header=bare), trusted_reference=True).bams[0].action, AlignmentAction.REUSE)
-        with self.assertRaises(ValueError):
-            self.plan(self.bam(header=('@SQ\tSN:other\tLN:1000',)), trusted_reference=True)
+        self.assertTrue(self.plan(self.bam(header=bare), trusted_reference=True).reference_verified)
+        plan = self.plan(self.bam(header=('@SQ\tSN:other\tLN:1000',)), trusted_reference=True)
+        self.assertEqual(plan.bams[0].action, AlignmentAction.REUSE)
+        self.assertFalse(plan.reference_verified)
+
+    def test_mapped_bam_without_selected_reference_is_reused(self):
+        plan = plan_alignment(input_type='bam', bams=(self.bam(),))
+        self.assertEqual(plan.bams[0].action, AlignmentAction.REUSE)
+        self.assertFalse(plan.reference_verified)
 
     def test_header_alone_cannot_prove_mapped_records(self):
         self.assertFalse(self.plan(self.bam(0, 4)).mapping_enabled)
@@ -388,17 +401,22 @@ class RealAlignmentPolicyChecks(unittest.TestCase):
             result = self.processor.execute(str(self.input.parent), 'human', alignment_plan=plan)
         self.assertTrue(result.success, result.error)
 
-    def test_mapped_reference_mismatch_and_unknown_digest_fail_without_minimap(self):
-        for options in (dict(wrong=True), dict(digest=False)):
+    def test_external_mapped_bam_reuses_without_selected_reference_or_digest(self):
+        for options in (dict(wrong=True), dict(digest=False), dict()):
             with self.subTest(options=options):
                 source = self.bam(**options)
                 before = source.read_bytes()
-                with patch.object(self.processor, '_align_one_file') as align:
-                    result = self.processor.execute(str(self.input.parent), 'human')
-                self.assertFalse(result.success)
-                self.assertIn('reference mismatch', result.error)
-                align.assert_not_called()
+                with patch.object(self.context.config_manager, 'get_reference_path', return_value=self.root/'absent.fa'), \
+                     patch.object(self.processor, '_align_one_file', side_effect=AssertionError('No remapping')):
+                    plan = self.processor.plan_input(self.input.parent, 'human')
+                    self.assertFalse(plan.reference_verified)
+                    result = self.processor.execute(str(self.input.parent), 'human', alignment_plan=plan)
+                self.assertTrue(result.success, result.error)
+                output = self.root/'aligned/aligned_barcode01_1.bam'
+                self.assertEqual(output.read_bytes(), before)
                 self.assertEqual(source.read_bytes(), before)
+                output.unlink()
+                Path(str(output)+'.bai').unlink()
 
     def test_corrupt_bam_does_not_turn_failed_inspection_into_unmapped(self):
         path = self.input/'source.bam'
@@ -528,6 +546,46 @@ class RealAlignmentPolicyChecks(unittest.TestCase):
             code = _run_command(args, operation=RunOperation.READS)
         self.assertEqual(code, 0)
         self.assertTrue((self.root/'cli/reuse/processing/aligned/aligned_barcode01_1.bam').is_file())
+
+    def test_custom_reference_and_missing_m5_complete_with_original_mapping(self):
+        source = self.telomeric_bam()
+        sam = subprocess.check_output(['samtools','view','-h',str(source)],text=True)
+        sam = re.sub(r'\tM5:[^\t\n]+', '', sam)
+        original = self.root/'custom.sam'
+        original.write_text(sam)
+        subprocess.run(['samtools','view','-b','-o',str(source),str(original)],check=True,capture_output=True)
+        before = source.read_bytes()
+        request = self.workflow_request()
+        # Keep the BAM's reference and supply an unrelated current FASTA.
+        self.reference.write_text('>different_reference\n'+'A'*200+'\n')
+        with patch.object(AlignmentProcessor, '_align_one_file', side_effect=AssertionError('No remapping')), \
+             patch.object(AlignmentProcessor, '_run_subtelomeric_alignment', side_effect=AssertionError('No cut alignment')):
+            result = run_outcome(request)
+        self.assertTrue(result.success, result)
+        self.assertTrue(result.reports_succeeded)
+        self.assertEqual(source.read_bytes(), before)
+        config = json.loads((result.output_paths['results_dir']/'reports'/PIPELINE_CONFIG_NAME).read_text())
+        self.assertFalse(config['mapping_analysis']['reference_verified'])
+        self.assertIsNone(config['mapping_analysis']['reference_path'])
+        bam = result.output_paths['results_dir'].parent/'processing/aligned/aligned_barcode01_1.bam'
+        self.assertEqual(bam.read_bytes(),before)
+        self.assertIn('chr1_Head',subprocess.check_output(['samtools','view',str(bam)],text=True))
+        with patch.object(AlignmentProcessor, '_align_one_file', side_effect=AssertionError('No remapping')), \
+             patch.object(AlignmentProcessor, '_run_subtelomeric_alignment', side_effect=AssertionError('No cut alignment')):
+            updated=run_outcome(RunRequest(mode=RunMode.REFILTER,
+                inputs=RunInputs(str(result.output_paths['results_dir']),'project'),
+                output=RunOutput(str(self.root/'external-refilter')),configuration=request.config_data,
+                state=InputState('trimmed'),filtering=FilteringOptions(min_read_length=100)))
+        self.assertTrue(updated.success,updated)
+        self.assertTrue(updated.reports_succeeded)
+        saved=json.loads((updated.output_paths['results_dir']/'reports'/PIPELINE_CONFIG_NAME).read_text())
+        self.assertFalse(saved['mapping_analysis']['reference_verified'])
+        self.assertIsNone(saved['mapping_analysis']['reference_path'])
+        self.assertEqual(source.read_bytes(),before)
+        for results in (result.output_paths['results_dir'],updated.output_paths['results_dir']):
+            rows=next(source_files(results/'nanotel','filtered_summary*.csv')).read_text(encoding='utf-8-sig')
+            self.assertIn('telomeric-read',rows)
+
 
     def test_new_and_refilter_reuse_actual_bam_without_any_aligner(self):
         source = self.telomeric_bam()

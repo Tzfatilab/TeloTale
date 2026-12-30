@@ -2,7 +2,7 @@
 Alignment Processor Module
 ==========================
 
-Executes shared alignment plans: verified BAM reuse or explicitly authorized mapping.
+Executes shared alignment plans: existing BAM reuse or explicitly authorized mapping.
 """
 
 from pathlib import Path
@@ -20,6 +20,7 @@ from telotale.infrastructure.system.cpu import minimap2_threads, sort_threads
 from telotale.analysis.inputs.barcodes import BarcodeManager
 import os
 import re
+from telotale.infrastructure.external_tools.bam_metadata import cigar_query_interval
 import subprocess
 import tempfile
 
@@ -110,8 +111,8 @@ class AlignmentProcessor(ProcessorBase):
             input_dir: Path to directory containing BAM or FASTQ files
             organism: Organism type ('mouse' or 'human') for reference selection
             input_type: 'bam', 'fastq', or 'auto' (auto-detect)
-            verify_reference: Legacy argument; all fresh mapped BAMs now require
-                verified identity, and unverified input is never remapped.
+            verify_reference: Retained compatibility argument; mapped BAMs reuse their
+                own coordinates, while FASTA identity governs annotations.
             alignment_plan: Authoritative plan prepared before detection, if available.
             link_inputs_only: Restrict execution to reuse without BAM rewriting;
                 linking never falls back to copying input files.
@@ -238,18 +239,20 @@ class AlignmentProcessor(ProcessorBase):
                     f'{metadata.mapped:,} mapped, {metadata.unmapped:,} unmapped primary reads; '
                     f'{metadata.mapped_records if metadata.mapped_records is not None else metadata.mapped:,} mapped records in total.')
             if any(bam.has_alignment for bam in facts):
+                # A selected FASTA may enrich existing mappings, but is not
+                # needed to reuse them. Never substitute it for the BAM reference.
                 try:
                     reference = Path(self.context.config_manager.get_reference_path(organism))
-                except (KeyError, TypeError) as error:
-                    raise ValueError('No selected reference is available to verify the BAM. Select its original organism/reference; no remapping was started.') from error
-                if not reference.is_file():
-                    raise ValueError('Selected reference FASTA is unavailable; existing alignment cannot be verified. '
-                                     'Select its original organism/reference. No remapping was started.')
-                expected = fasta_dictionary(reference, self.context.command_executor.check_cancelled)
+                    if reference.is_file():
+                        expected = fasta_dictionary(reference, self.context.command_executor.check_cancelled)
+                except (KeyError, TypeError, OSError, ValueError):
+                    expected = None
         plan = plan_alignment(input_type=kind, mapping_requested=mapping_requested,
             methylation_required=methylation_required, bams=tuple(facts), reference=expected,
             subtelomeric_queries=subtelomeric_queries, trusted_reference=trusted_reference)
-        if plan.mapping_enabled and expected is None:
+        needs_alignment = plan.mapping_enabled and (kind != 'bam' or any(
+            entry.action == AlignmentAction.ALIGN for entry in plan.bams))
+        if needs_alignment and expected is None:
             try:
                 reference = Path(self.context.config_manager.get_reference_path(organism))
             except (KeyError, TypeError) as error:
@@ -608,21 +611,7 @@ class AlignmentProcessor(ProcessorBase):
         Returns:
             Tuple containing `start`, `end`, `length`. May be None when no usable result is available.
         """
-        if not cigar or not re.fullmatch(r'(?:[1-9]\d*[MIDNSHP=X])+', cigar):
-            return None
-        ops = [(int(n), op) for n, op in re.findall(r'(\d+)([MIDNSHP=X])', cigar)]
-        core = [i for i, (_, op) in enumerate(ops) if op not in {'S', 'H'}]
-        if not core or any(op in {'S', 'H'} for _, op in ops[core[0]:core[-1]+1]):
-            return None
-        leading = sum(n for n, _ in ops[:core[0]])
-        aligned = sum(n for n, op in ops[core[0]:core[-1]+1] if op in {'M', 'I', '=', 'X'})
-        length = sum(n for n, op in ops if op in {'M', 'I', 'S', 'H', '=', 'X'})
-        if not aligned:
-            return None
-        start, end = leading, leading + aligned
-        if reverse:
-            start, end = length-end, length-start
-        return start, end, length
+        return cigar_query_interval(cigar, reverse)
 
     @staticmethod
     def _cigar_reference_length(cigar: str) -> int:

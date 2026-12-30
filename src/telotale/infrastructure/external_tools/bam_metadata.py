@@ -1,5 +1,6 @@
 """Read-only, cancellable BAM integrity/header/count inspection."""
 import json
+import re
 from pathlib import Path
 from telotale.contracts.alignment import BamMetadata
 from telotale.infrastructure.external_tools.shell import format_command
@@ -52,3 +53,30 @@ def inspect_alignment_bam(path, barcode, executor):
     if signature != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns):
         raise ValueError(f'BAM changed during inspection: {path}')
     return BamMetadata(path, barcode, mapped, total-mapped, order, tuple(header), signature, mapped_records)
+
+
+def cigar_query_interval(cigar: str, reverse: bool = False) -> tuple[int, int, int] | None:
+    """Return the aligned half-open span and full original read length from SAM CIGAR.
+
+    Hard and soft clips contribute original-read offsets and length. Insertions
+    consume query bases; deletions and skipped reference bases do not. Reverse
+    alignments are mirrored from reference-facing CIGAR onto the original read.
+    Return None for missing, malformed or internally clipped alignments. The
+    caller must verify this full length against its analyzed sequence before
+    applying the coordinates to that sequence.
+    """
+    if not isinstance(cigar, str) or not re.fullmatch(r'(?:[1-9]\d*[MIDNSHP=X])+', cigar):
+        return None
+    ops = [(int(n), op) for n, op in re.findall(r'(\d+)([MIDNSHP=X])', cigar)]
+    core = [i for i, (_, op) in enumerate(ops) if op not in {'S', 'H'}]
+    if not core or any(op in {'S', 'H'} for _, op in ops[core[0]:core[-1]+1]):
+        return None
+    leading = sum(n for n, _ in ops[:core[0]])
+    aligned = sum(n for n, op in ops[core[0]:core[-1]+1] if op in {'M', 'I', '=', 'X'})
+    length = sum(n for n, op in ops if op in {'M', 'I', 'S', 'H', '=', 'X'})
+    if not aligned:
+        return None
+    start, end = leading, leading + aligned
+    if reverse:
+        start, end = length-end, length-start
+    return start, end, length

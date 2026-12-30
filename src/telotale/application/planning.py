@@ -15,7 +15,7 @@ def _derive_analysis_flags(
         # Modified-base calls exist before alignment too. Mapping is required
         # to place them in reference coordinates; keep the original tagged BAM.
         if run_bam_methylation and bam_has_modifications is not True:
-            raise ValueError("Run methylation requires modification tags (MM/ML) detected in BAM input.")
+            raise ValueError("Display methylation requires modification tags (MM/ML) detected in BAM input.")
         has_methylation = bool(run_bam_methylation)
         # Mapping permission remains explicit. Reuse and downstream prerequisites
         # are resolved from per-file observations by workflow.alignment_policy.

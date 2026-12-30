@@ -68,19 +68,23 @@ authorize reuse/remapping. The immutable plan passes through NanoTel to alignmen
 
 | Input/request | Decision |
 | --- | --- |
-| Mapped BAM, verified reference identity | Reuse with Run mapping on or off |
-| Partially mapped BAM, verified identity | Reuse all records; retain unmapped records without fill-in alignment |
-| Incompatible/unverified external mapped BAM | Actionable error; never automatic remapping |
+| Mapped BAM | Reuse its original coordinates with Run mapping on or off |
+| Partially mapped BAM | Reuse all records; retain unmapped records without fill-in alignment |
+| External mapped BAM with a different/unverified selected FASTA | Reuse BAM; do not attach the selected FASTA or its NCBI annotations |
 | Unmapped BAM without mapping/methylation | NanoTel/reporting without alignment |
 | Unmapped BAM with explicit mapping permission | Existing cut-query or tag-preserving workflow as appropriate |
 | Unmapped BAM requesting methylation without mapping permission | Error requesting permission or compatible mapped BAM |
 | Refilter | Restore validated saved provenance; no aligner |
 | Reports-only | No BAM inspection, planning or aligner |
 
-**Run mapping permits necessary new alignment; it is not force-remapping.** External
-reuse requires matching reference SN/LN/M5 identity. Same-run Dorado and validated
-saved-project provenance are explicit limited trust contexts, not filename-based or
-general missing-checksum exceptions.
+**Run mapping permits necessary new alignment; it is not force-remapping.**
+Reuse is based on observed mapped records, not the currently selected FASTA.
+The plan carries `reference_verified` separately: reference-dependent annotations
+and FASTA forwarding require matching SN/LN/M5 identity or same-run alignment
+provenance. Without verification, the saved pipeline records a null reference
+path, reports retain exact local BAM coordinates, and Modkit uses existing
+modification tags without `--ref`. Refilter preserves this decision; Reports-only
+uses the saved settings without inspecting or realigning BAMs.
 
 Original BAMs/indexes remain read-only. Sorting creates run-owned derivatives.
 Indexing uses `samtools index <bam> <temporary-index>` and atomic final replacement,
@@ -109,6 +113,13 @@ Summary omits detailed read tracks and excluded-read browser records. Its filter
 read table and all scientific figures remain; minimal columnar excluded-read cells
 are retained solely for the existing offline Excel export and decoded on export.
 Server workbook exports retain their complete existing populations in both modes.
+
+The shared CIGAR query-span utility lives in `infrastructure.external_tools.bam_metadata`.
+Workflow alignment summaries and report adapters use this parser; report adapters
+apply only explicitly established analyzed-read orientation and length checks.
+Reference resolution belongs to `storage.reference_metadata`. Browser assets own
+local interval/NCBI ideogram presentation and metadata layout without selecting or
+ranking scientific alignments.
 
 Summary publication/recovery share `reports.summary.publish_summary_artifacts`.
 Import, validation, aggregation, rendering and publication receive cancellation and

@@ -297,7 +297,7 @@ class WorkflowOperator:
 
     def run_post_analysis(self, run_filtration=True, run_mapping=False,
                           run_methylation=False, *, source=None,
-                          check_cancelled=None, step=None):
+                          check_cancelled=None, step=None, alignment_plan=None):
         """Shared pipeline tail for normal runs and existing-project recovery.
 
         Source restoration is only needed when entering from a previous project;
@@ -311,6 +311,7 @@ class WorkflowOperator:
             source: Existing source artifact or source data. Default: None.
             check_cancelled: Callback raising when workflow cancellation is requested. Default: None.
             step: Optional stage label included in progress messages. Default: None.
+            alignment_plan: Observed alignment provenance for this run, when available.
 
         Returns:
             ProcessorResult on success, or None when post-analysis fails.
@@ -322,9 +323,16 @@ class WorkflowOperator:
             if run_mapping:
                 source.prepare_mapping(self, check_cancelled)
         check_cancelled()
+        reference_options = {}
+        if alignment_plan is not None:
+            reference_options['alignment_reference_verified'] = alignment_plan.reference_verified
+        elif source is not None:
+            verified = source.settings.get('mapping_analysis', {}).get('reference_verified')
+            if type(verified) is bool:
+                reference_options['alignment_reference_verified'] = verified
         result = self._run_step('post_analyzer', 'Post-analysis', self.post_analyzer,
                                run_filtration=run_filtration, run_mapping=run_mapping,
-                               run_methylation=run_methylation, step=step)
+                               run_methylation=run_methylation, step=step, **reference_options)
         analysis_enabled = self.context.config_manager.get_post_analysis_params().get('run_nanotel_analysis', True)
         if result is None:
             self._recover_post_analysis_failure(run_filtration, run_mapping, run_methylation)
@@ -420,7 +428,7 @@ class WorkflowOperator:
         result = self.run_post_analysis(
                                 run_filtration=True,
                                 run_mapping=do_mapping,
-                                run_methylation=methylation_enabled)
+                                run_methylation=methylation_enabled, alignment_plan=plan)
         if result is None:
             return False
         if methylation_enabled:
@@ -501,7 +509,7 @@ class WorkflowOperator:
                                 run_filtration=True,
                                 run_mapping=do_mapping,
                                 run_methylation=run_methylation,
-                                step=f"Step {final_step}/{total_steps}")
+                                step=f"Step {final_step}/{total_steps}", alignment_plan=plan)
         if result is None:
             return False
         if run_methylation:

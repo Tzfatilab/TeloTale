@@ -707,10 +707,10 @@ class AppWindow(
         if requested and self.bam_has_modifications is not True:
             self._show_error_dialog("Methylation unavailable", [
                 "No modification tags (MM/ML) were detected in the sampled BAM reads. "
-                "Select BAM input containing modified-base calls, or turn off Run methylation."
+                "Select BAM input containing modified-base calls, or turn off Display methylation."
                 if self.bam_has_modifications is False else
                 "BAM modification tags could not be verified. Check the input and samtools, "
-                "or turn off Run methylation."
+                "or turn off Display methylation."
             ])
             return False
         return True

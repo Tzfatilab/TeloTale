@@ -24,6 +24,7 @@ from telotale.infrastructure.configuration.snapshots import saved_pipeline_confi
 from telotale.storage.labels import barcode_from_summary_filename
 from telotale.reports.shared.mapping_labels import annotate_alignment
 from telotale.reports.interactive.coordinates import normalize_interval, interval_endpoints
+from telotale.reports.interactive.query_alignment import query_alignment
 from telotale.reports.interactive.identities import ReadIndex, serial_number
 from telotale.reports.interactive.supplementary import import_statistics, chromosome_fact, detected_chromosomes
 from telotale.storage.models import Availability as A, Barcode, Evidence, Fact, Read, Run, Source, safe_id, unavailable, validate
@@ -1044,6 +1045,29 @@ class ResultImporter:
             for read in cancellable_items(barcode.reads, self.check_cancelled):
                 read.alignments = unavailable("Ambiguous combined mapping sources", A.INVALID)
             return
+        reversed_read = None
+        orientation_evidence = []
+        analysis_paths = self.files(barcode.label + '_analysis.json')
+        if len(analysis_paths) == 1:
+            try:
+                analysis = json.loads(analysis_paths[0].read_text(encoding='utf-8-sig'))
+                if analysis.get('barcode') == barcode.label:
+                    flag = analysis.get('analyzed_read_reverse_complemented')
+                    if type(flag) is bool:
+                        reversed_read = flag
+                        orientation_evidence = [Evidence(self.source(analysis_paths[0], 'json').id,
+                            fields=['analyzed_read_reverse_complemented'])]
+            except (OSError, ValueError, TypeError, AttributeError):
+                barcode.warnings.append('Analyzed-read orientation metadata could not be read')
+        if not analysis_paths:
+            # Summary-only cleanup retains orientation in its source worksheets.
+            # Use the explicit boolean; never guess from the alignment strand.
+            table = self.saved_statistics.get('NanoTel analysis facts')
+            orientation = [(r,e) for r,e in cancellable_items(table[1], self.check_cancelled) if r.get('Barcode')==barcode.label
+                and r.get('Source field')=='analyzed_read_reverse_complemented'] if table else []
+            if len(orientation)==1 and type(orientation[0][0].get('Value')) is bool:
+                reversed_read=orientation[0][0]['Value']
+                orientation_evidence=[orientation[0][1]]
         if not paths:
             table = self.saved_statistics.get('Read mappings')
             if table:
@@ -1079,6 +1103,12 @@ class ResultImporter:
                         records=[{k:restored(f) for k,f in cancellable_items(alignment.items(), self.check_cancelled)} for alignment in cancellable_items(saved['value'], self.check_cancelled)]
                         for record in cancellable_items(records, self.check_cancelled):
                             annotate_alignment(record, self.metadata.get("organism"), [ev])
+                            query = record.get('query_interval')
+                            if query is None or query.status in {A.MISSING, A.NOT_EXPORTED}:
+                                row = {'alignment_cigar': record.get('cigar', unavailable('Missing CIGAR')).value,
+                                       'alignment_direction': record.get('strand', unavailable('Missing strand')).value}
+                                record.update(query_alignment(row, read.metrics['read_length'].value,
+                                    reversed_read, [ev] + orientation_evidence))
                         read.alignments=Fact(A.AVAILABLE,records,evidence=[e for _,e in cancellable_items(parts, self.check_cancelled)])
                         barcode.evidence.append(ev)
                     except (ValueError,TypeError,KeyError,AttributeError):
@@ -1091,29 +1121,6 @@ class ResultImporter:
         for read in cancellable_items(barcode.reads, self.check_cancelled):
             index.setdefault(read.original_id.split()[0], []).append(read)
         matches = {}
-        reversed_read = None
-        orientation_evidence = []
-        analysis_paths = self.files(barcode.label + '_analysis.json')
-        if len(analysis_paths) == 1:
-            try:
-                analysis = json.loads(analysis_paths[0].read_text(encoding='utf-8-sig'))
-                if analysis.get('barcode') == barcode.label:
-                    flag = analysis.get('analyzed_read_reverse_complemented')
-                    if type(flag) is bool:
-                        reversed_read = flag
-                        orientation_evidence = [Evidence(self.source(analysis_paths[0], 'json').id,
-                            fields=['analyzed_read_reverse_complemented'])]
-            except (OSError, ValueError, TypeError, AttributeError):
-                barcode.warnings.append('Analyzed-read orientation metadata could not be read')
-        if not analysis_paths:
-            # Summary-only cleanup retains orientation in its source worksheets.
-            # Use the explicit boolean; never guess from the alignment strand.
-            table = self.saved_statistics.get('NanoTel analysis facts')
-            orientation = [(r,e) for r,e in cancellable_items(table[1], self.check_cancelled) if r.get('Barcode')==barcode.label
-                and r.get('Source field')=='analyzed_read_reverse_complemented'] if table else []
-            if len(orientation)==1 and type(orientation[0][0].get('Value')) is bool:
-                reversed_read=orientation[0][0]['Value']
-                orientation_evidence=[orientation[0][1]]
         for path in cancellable_items(paths, self.check_cancelled):
             _, rows, source = self.csv_table(path)
             barcode.evidence.append(Evidence(source.id))
@@ -1136,7 +1143,6 @@ class ResultImporter:
                     "arm": unavailable("Reference has no explicit chromosome-end label"),
                     **interval}
                 annotate_alignment(alignment, self.metadata.get("organism"), [ev])
-                from telotale.reports.interactive.query_alignment import query_alignment
                 alignment.update(query_alignment(row, targets[0].metrics['read_length'].value,
                     reversed_read, [ev] + orientation_evidence))
                 # SAM reserves 255 for unavailable MAPQ; it is not a high-quality

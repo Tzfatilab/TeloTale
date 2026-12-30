@@ -366,6 +366,14 @@ class RefilteringMethylationChecks(unittest.TestCase):
         self.assertFalse(self.decide(with_methylation, references={'human': '/missing/ref.fasta'})[0])
         self.assertIn('reference FASTA is not available', self.messages[-1])
 
+    def test_external_bam_without_verified_fasta_keeps_reference_free_methylation(self):
+        settings={'run_methylation_analysis':True,
+                  'mapping_analysis':{'reference_verified':False,'reference_path':None}}
+        run,_=self.decide(settings,references={})
+        self.assertTrue(run)
+        self.assertIn('recalculated',self.messages[-1])
+        self.assertFalse(self.decide(settings,references={},modkit=False)[0])
+
     def test_saved_reference_wins_over_a_changed_registration(self):
         other = Path(self.temp.name) / 'other.fasta'
         other.write_text('>chrX\nACGT\n')
