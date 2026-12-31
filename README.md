@@ -171,7 +171,10 @@ sources are retained separately under `reports/post_analysis_sources`.
 The dashboard provides an overview and individual barcode pages with statistics,
 length plots and searchable, sortable read tables. Available mapping and repeat
 details depend on the selected analyses and saved source data. Full reports also
-provide individual-read views; **Summary only** omits those views.
+provide individual-read views; **Summary only** omits those views. For mapped reads,
+these views show where the read maps on the chromosome; with the bundled human and
+mouse references they add NCBI chromosome names, cytobands and a genome browser link
+(see [genomic mapping](docs/VISUALIZATION.md#single-read-genomic-mapping)).
 
 Barcode display names can be edited while keeping the original barcode ID
 visible. Excluding a barcode removes it from overview graphs and the Key Statistics
